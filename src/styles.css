@@ -142,3 +142,277 @@
     color: var(--color-foreground);
   }
 }
+
+/* ---------------------------------------------------------------
+ * Windows 98 chatroom design tokens + layout primitives.
+ * 98.css supplies the widget chrome; these tokens supply the
+ * desktop shell, bubbles and media cards.
+ * --------------------------------------------------------------- */
+:root {
+  --win-desktop: oklch(0.42 0.062 196.5);
+  --win-desktop-alt: oklch(0.33 0.05 200);
+  --win-surface: oklch(0.83 0.003 240);
+  --win-ink: oklch(0.15 0 0);
+  --win-navy: oklch(0.32 0.11 264);
+  --win-bubble: oklch(1 0 0);
+  --win-bubble-mine: oklch(0.93 0.04 190);
+  --win-error: oklch(0.5 0.19 27);
+  --win-shadow: 4px 4px 0 oklch(0 0 0 / 35%);
+}
+
+.desktop-main {
+  min-height: 100dvh;
+  display: block;
+}
+
+.desktop {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: radial-gradient(circle at 30% 20%, var(--win-desktop), var(--win-desktop-alt));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.win-dialog {
+  width: min(380px, 100%);
+  box-shadow: var(--win-shadow);
+}
+
+.win-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.win-dialog-actions button {
+  min-width: 84px;
+}
+
+.win-error {
+  color: var(--win-error);
+  margin: 8px 0 0;
+}
+
+.win-hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: oklch(0 0 0 / 45%);
+}
+
+/* Chat window */
+.win-chat {
+  width: min(760px, 100%);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  box-shadow: var(--win-shadow);
+}
+
+.win-chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.win-chat-icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: var(--win-bubble-mine);
+  border: 1px solid var(--win-ink);
+}
+
+.win-msg-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.win-msg-list {
+  height: min(56dvh, 460px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--win-bubble);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.win-msg {
+  max-width: 82%;
+}
+
+.win-msg-mine {
+  align-self: flex-end;
+}
+
+.win-msg-meta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+
+.win-msg-meta span {
+  opacity: 0.65;
+}
+
+.win-bubble {
+  border: 2px solid;
+  border-color: oklch(1 0 0) oklch(0.35 0 0) oklch(0.35 0 0) oklch(1 0 0);
+  background: var(--win-surface);
+  padding: 6px 8px;
+}
+
+.win-msg-mine .win-bubble {
+  background: var(--win-bubble-mine);
+}
+
+.win-msg-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.win-thumb {
+  padding: 2px;
+  margin-top: 4px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.win-thumb img {
+  display: block;
+  max-width: 180px;
+  max-height: 140px;
+  object-fit: cover;
+}
+
+.win-video {
+  display: block;
+  margin-top: 4px;
+  max-width: 260px;
+  width: 100%;
+  border: 1px solid var(--win-ink);
+  background: oklch(0 0 0);
+}
+
+.win-file-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px;
+  text-decoration: none;
+  color: inherit;
+  border: 2px solid;
+  border-color: oklch(1 0 0) oklch(0.35 0 0) oklch(0.35 0 0) oklch(1 0 0);
+}
+
+.win-file-icon {
+  width: 20px;
+  height: 24px;
+  flex: none;
+  background: var(--win-bubble);
+  border: 1px solid var(--win-ink);
+  box-shadow: inset -4px 4px 0 oklch(0.75 0.03 240);
+}
+
+.win-new-messages {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+.win-actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.win-actionbar input[type="text"] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.win-link {
+  border: none;
+  background: none;
+  padding: 0;
+  min-width: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.win-link:focus,
+.win-link:active {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Camera + preview */
+.win-camera {
+  width: min(460px, 100%);
+}
+
+.win-camera-stage {
+  border: 2px solid;
+  border-color: oklch(0.35 0 0) oklch(1 0 0) oklch(1 0 0) oklch(0.35 0 0);
+  background: oklch(0 0 0);
+}
+
+.win-camera-stage video {
+  display: block;
+  width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+}
+
+.win-preview {
+  width: min(720px, 100%);
+}
+
+.win-preview-body {
+  display: flex;
+  justify-content: center;
+  background: oklch(0.2 0 0);
+}
+
+.win-preview-body img {
+  max-width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+}
