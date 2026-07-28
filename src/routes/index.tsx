@@ -11,17 +11,17 @@ const NAME_KEY = "retro-chat-name";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Win98 Chatroom — Retro Realtime Chat" },
+      { title: "window chat" },
       {
         name: "description",
         content:
-          "A password-protected Windows 98 style chatroom with realtime messages, file sharing and in-app camera snapshots.",
+          "Kind Prompt Companion helps users follow prompts accurately and efficiently.",
       },
-      { property: "og:title", content: "Win98 Chatroom — Retro Realtime Chat" },
+      { property: "og:title", content: "window chat" },
       {
         property: "og:description",
         content:
-          "Log on to a nostalgic Windows 98 chatroom: realtime messages, media sharing and privacy-first snapshots.",
+          "Kind Prompt Companion helps users follow prompts accurately and efficiently.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
