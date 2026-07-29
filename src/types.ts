@@ -12,6 +12,8 @@ export interface ChatMessage {
   created_at: string;
 }
 
-export interface ChatSession {
-  roomId: string;
+export interface RoomSummary {
+  id: string;
+  name: string;
+  admin_user_id: string | null;
 }

@@ -4,24 +4,25 @@ import { useEffect, useState } from "react";
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
+import { ensureAnonSession } from "@/lib/rooms";
 
-const SESSION_KEY = "retro-chat-room";
+const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "window chat" },
+      { title: "WindowChat — Retro Windows 98 Chat Rooms" },
       {
         name: "description",
         content:
-          "Kind Prompt Companion helps users follow prompts accurately and efficiently.",
+          "WindowChat is a Windows 98 style chatroom with private password-protected rooms, realtime messages, photos, files and camera snapshots.",
       },
-      { property: "og:title", content: "window chat" },
+      { property: "og:title", content: "WindowChat — Retro Windows 98 Chat Rooms" },
       {
         property: "og:description",
         content:
-          "Kind Prompt Companion helps users follow prompts accurately and efficiently.",
+          "Create or join private retro chat rooms with realtime messaging, file sharing and camera snapshots.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -32,13 +33,27 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [ready, setReady] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [screenName, setScreenName] = useState<string | null>(null);
 
   useEffect(() => {
-    setRoomId(sessionStorage.getItem(SESSION_KEY));
-    setScreenName(localStorage.getItem(NAME_KEY));
-    setReady(true);
+    let active = true;
+    ensureAnonSession()
+      .then((id) => {
+        if (!active) return;
+        setUserId(id);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!active) return;
+        setRoomId(localStorage.getItem(ROOM_KEY));
+        setScreenName(localStorage.getItem(NAME_KEY));
+        setReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!ready) {
@@ -51,7 +66,7 @@ function Index() {
         <h1 className="sr-only">Windows 98 retro chatroom</h1>
         <LoginModal
           onSuccess={(id) => {
-            sessionStorage.setItem(SESSION_KEY, id);
+            localStorage.setItem(ROOM_KEY, id);
             setRoomId(id);
           }}
         />
@@ -77,10 +92,12 @@ function Index() {
     <main className="desktop-main">
       <h1 className="sr-only">Chatroom {roomId}</h1>
       <ChatRoom
+        key={roomId}
         roomId={roomId}
+        userId={userId}
         screenName={screenName}
         onSignOut={() => {
-          sessionStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(ROOM_KEY);
           setRoomId(null);
         }}
         onChangeName={() => {

@@ -58,21 +58,59 @@ export type Database = {
           },
         ]
       }
-      rooms: {
+      room_members: {
         Row: {
-          created_at: string
           id: string
-          password_hash: string
+          joined_at: string
+          room_id: string
+          user_id: string
         }
         Insert: {
-          created_at?: string
-          id: string
-          password_hash: string
+          id?: string
+          joined_at?: string
+          room_id: string
+          user_id: string
         }
         Update: {
-          created_at?: string
           id?: string
-          password_hash?: string
+          joined_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          admin_user_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string | null
+          password_hash: string | null
+        }
+        Insert: {
+          admin_user_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id: string
+          name?: string | null
+          password_hash?: string | null
+        }
+        Update: {
+          admin_user_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string | null
+          password_hash?: string | null
         }
         Relationships: []
       }
@@ -81,7 +119,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_room: {
+        Args: { p_name: string; p_password: string }
+        Returns: string
+      }
+      join_room: {
+        Args: { p_password: string; p_room_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

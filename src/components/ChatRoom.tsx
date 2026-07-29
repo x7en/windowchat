@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { CameraModal } from "@/components/CameraModal";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,14 +15,17 @@ import {
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
-import type { ChatMessage } from "@/types";
+import { clearRoomMessages, deleteRoom, getRoom } from "@/lib/rooms";
+import type { ChatMessage, RoomSummary } from "@/types";
 
 interface ChatRoomProps {
   roomId: string;
+  userId: string | null;
   screenName: string;
   onSignOut: () => void;
   onChangeName: () => void;
 }
+
 
 function MessageBody({
   message,
@@ -70,7 +74,7 @@ function MessageBody({
   );
 }
 
-export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
+export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -80,10 +84,15 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
   const [pinned, setPinned] = useState(true);
   const [unread, setUnread] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [room, setRoom] = useState<RoomSummary | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"delete-room" | "clear-messages" | null>(null);
+
+  const isAdmin = Boolean(userId && room?.admin_user_id === userId);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pinnedRef = useRef(true);
+
 
   const scrollToBottom = useCallback(() => {
     const node = listRef.current;
@@ -111,6 +120,39 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    getRoom(roomId)
+      .then((value) => {
+        if (active) setRoom(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [roomId]);
+
+  async function handleDeleteRoom() {
+    setConfirmAction(null);
+    try {
+      await deleteRoom(roomId);
+      onSignOut();
+    } catch {
+      setWarning("The room could not be deleted. Try again.");
+    }
+  }
+
+  async function handleClearMessages() {
+    setConfirmAction(null);
+    try {
+      await clearRoomMessages(roomId);
+      setMessages([]);
+    } catch {
+      setWarning("The messages could not be cleared. Try again.");
+    }
+  }
+
 
   useEffect(() => {
     const channel = supabase
@@ -234,7 +276,7 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
         <div className="title-bar">
           <div className="title-bar-text">
             <span className="win-chat-icon" aria-hidden="true" />
-            {roomId} - Chatroom
+            {room?.name ?? roomId} - Chatroom
           </div>
           <div className="title-bar-controls">
             <button aria-label="Minimize" type="button" onClick={() => setMinimized(true)} />
@@ -303,13 +345,37 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
 
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
+          <p className="status-bar-field">Room: {roomId}</p>
           <p className="status-bar-field">{messages.length} messages</p>
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
               Change name
             </button>
           </p>
+          {isAdmin ? (
+            <>
+              <p className="status-bar-field">
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction("clear-messages")}
+                >
+                  Clear all messages
+                </button>
+              </p>
+              <p className="status-bar-field">
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction("delete-room")}
+                >
+                  Delete room
+                </button>
+              </p>
+            </>
+          ) : null}
         </div>
+
       </div>
 
       {cameraOpen ? (
@@ -324,7 +390,28 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
         />
       ) : null}
 
+      {confirmAction === "delete-room" ? (
+        <ConfirmDialog
+          title="Delete Room"
+          message={`Delete "${room?.name ?? roomId}" permanently? All messages will be removed.`}
+          confirmLabel="Delete"
+          onConfirm={handleDeleteRoom}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
+      {confirmAction === "clear-messages" ? (
+        <ConfirmDialog
+          title="Clear All Messages"
+          message="Delete every message in this room? This cannot be undone."
+          confirmLabel="Clear"
+          onConfirm={handleClearMessages}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+
     </div>
   );
 }
