@@ -74,7 +74,7 @@ function MessageBody({
   );
 }
 
-export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
+export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -84,10 +84,15 @@ export function ChatRoom({ roomId, screenName, onSignOut, onChangeName }: ChatRo
   const [pinned, setPinned] = useState(true);
   const [unread, setUnread] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [room, setRoom] = useState<RoomSummary | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"delete-room" | "clear-messages" | null>(null);
+
+  const isAdmin = Boolean(userId && room?.admin_user_id === userId);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pinnedRef = useRef(true);
+
 
   const scrollToBottom = useCallback(() => {
     const node = listRef.current;
