@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { CameraModal } from "@/components/CameraModal";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,14 +15,17 @@ import {
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
-import type { ChatMessage } from "@/types";
+import { clearRoomMessages, deleteRoom, getRoom } from "@/lib/rooms";
+import type { ChatMessage, RoomSummary } from "@/types";
 
 interface ChatRoomProps {
   roomId: string;
+  userId: string | null;
   screenName: string;
   onSignOut: () => void;
   onChangeName: () => void;
 }
+
 
 function MessageBody({
   message,
