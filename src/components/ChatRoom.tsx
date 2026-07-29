@@ -276,7 +276,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         <div className="title-bar">
           <div className="title-bar-text">
             <span className="win-chat-icon" aria-hidden="true" />
-            {roomId} - Chatroom
+            {room?.name ?? roomId} - Chatroom
           </div>
           <div className="title-bar-controls">
             <button aria-label="Minimize" type="button" onClick={() => setMinimized(true)} />
@@ -345,13 +345,37 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
+          <p className="status-bar-field">Room: {roomId}</p>
           <p className="status-bar-field">{messages.length} messages</p>
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
               Change name
             </button>
           </p>
+          {isAdmin ? (
+            <>
+              <p className="status-bar-field">
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction("clear-messages")}
+                >
+                  Clear all messages
+                </button>
+              </p>
+              <p className="status-bar-field">
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction("delete-room")}
+                >
+                  Delete room
+                </button>
+              </p>
+            </>
+          ) : null}
         </div>
+
       </div>
 
       {cameraOpen ? (
