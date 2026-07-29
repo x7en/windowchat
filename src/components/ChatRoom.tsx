@@ -122,6 +122,39 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   }, [load]);
 
   useEffect(() => {
+    let active = true;
+    getRoom(roomId)
+      .then((value) => {
+        if (active) setRoom(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [roomId]);
+
+  async function handleDeleteRoom() {
+    setConfirmAction(null);
+    try {
+      await deleteRoom(roomId);
+      onSignOut();
+    } catch {
+      setWarning("The room could not be deleted. Try again.");
+    }
+  }
+
+  async function handleClearMessages() {
+    setConfirmAction(null);
+    try {
+      await clearRoomMessages(roomId);
+      setMessages([]);
+    } catch {
+      setWarning("The messages could not be cleared. Try again.");
+    }
+  }
+
+
+  useEffect(() => {
     const channel = supabase
       .channel(`room-${roomId}`)
       .on(
