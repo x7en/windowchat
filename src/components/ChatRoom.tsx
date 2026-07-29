@@ -390,7 +390,28 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         />
       ) : null}
 
+      {confirmAction === "delete-room" ? (
+        <ConfirmDialog
+          title="Delete Room"
+          message={`Delete "${room?.name ?? roomId}" permanently? All messages will be removed.`}
+          confirmLabel="Delete"
+          onConfirm={handleDeleteRoom}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
+      {confirmAction === "clear-messages" ? (
+        <ConfirmDialog
+          title="Clear All Messages"
+          message="Delete every message in this room? This cannot be undone."
+          confirmLabel="Clear"
+          onConfirm={handleClearMessages}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+
     </div>
   );
 }
