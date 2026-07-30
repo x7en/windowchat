@@ -147,6 +147,8 @@ export type Database = {
         Args: { p_name: string; p_password: string; p_recovery_phrase: string }
         Returns: string
       }
+      is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
+      is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string }
         Returns: boolean
