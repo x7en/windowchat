@@ -15,7 +15,14 @@ import {
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
-import { clearRoomMessages, deleteRoom, getRoom } from "@/lib/rooms";
+import {
+  clearRoomMessages,
+  deleteRoom,
+  fetchOtherMembersLastRead,
+  getRoom,
+  markRoomRead,
+} from "@/lib/rooms";
+
 import type { ChatMessage, RoomSummary } from "@/types";
 
 interface ChatRoomProps {
@@ -86,6 +93,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [minimized, setMinimized] = useState(false);
   const [room, setRoom] = useState<RoomSummary | null>(null);
   const [confirmAction, setConfirmAction] = useState<"delete-room" | "clear-messages" | null>(null);
+  const [onlineCount, setOnlineCount] = useState(1);
+  const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
+
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
 
@@ -132,6 +142,48 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       active = false;
     };
   }, [roomId]);
+
+  // Ephemeral presence: who else is currently in this room.
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase.channel(`presence-${roomId}`, {
+      config: { presence: { key: userId } },
+    });
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        setOnlineCount(Object.keys(channel.presenceState()).length);
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          channel.track({ screen_name: screenName, online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [roomId, userId, screenName]);
+
+  // Read receipts: keep my own last_read_at fresh, and poll other members'.
+  useEffect(() => {
+    let active = true;
+
+    async function tick() {
+      await markRoomRead(roomId);
+      const value = await fetchOtherMembersLastRead(roomId);
+      if (active) setOthersLastRead(value);
+    }
+
+    tick();
+    const timer = window.setInterval(tick, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [roomId]);
+
+
 
   async function handleDeleteRoom() {
     setConfirmAction(null);
@@ -294,6 +346,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 ) : null}
                 {messages.map((message) => {
                   const mine = message.sender_name === screenName;
+                  const seen =
+                    mine && othersLastRead !== null && othersLastRead >= message.created_at;
                   return (
                     <div key={message.id} className={mine ? "win-msg win-msg-mine" : "win-msg"}>
                       <div className="win-msg-meta">
@@ -303,9 +357,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                       <div className="win-bubble">
                         <MessageBody message={message} onOpenImage={setPreview} />
                       </div>
+                      {seen ? <div className="win-msg-meta"><span>Seen</span></div> : null}
                     </div>
                   );
                 })}
+
               </div>
 
               {!pinned && unread ? (
@@ -347,6 +403,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           <p className="status-bar-field">Signed in as {screenName}</p>
           <p className="status-bar-field">Room: {roomId}</p>
           <p className="status-bar-field">{messages.length} messages</p>
+          <p className="status-bar-field">{onlineCount} online</p>
+
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
               Change name

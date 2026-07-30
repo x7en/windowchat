@@ -44,8 +44,10 @@ export async function uploadChatMedia(
   blob: Blob,
   fileName: string,
 ): Promise<string> {
-  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `${roomId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+  const extMatch = /\.([a-zA-Z0-9]+)$/.exec(fileName);
+  const ext = extMatch ? extMatch[1].toLowerCase() : "bin";
+  const path = `${roomId}/${crypto.randomUUID()}.${ext}`;
+
 
   const { error: uploadError } = await supabase.storage
     .from("chat-media")

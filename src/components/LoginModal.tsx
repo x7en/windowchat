@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { createRoom, joinRoom, listMyRooms } from "@/lib/rooms";
+import { createRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
 import type { RoomSummary } from "@/types";
 
 interface LoginModalProps {
@@ -11,8 +11,11 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   const [mode, setMode] = useState<"join" | "create">("join");
   const [roomId, setRoomId] = useState("");
   const [password, setPassword] = useState("");
+  const [recovering, setRecovering] = useState(false);
+  const [recoveryPhrase, setRecoveryPhrase] = useState("");
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [myRooms, setMyRooms] = useState<RoomSummary[]>([]);
@@ -34,11 +37,18 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     setError(null);
     setBusy(true);
     try {
-      const ok = await joinRoom(roomId.trim(), password);
+      const id = roomId.trim();
+      const ok = recovering
+        ? await reclaimAdmin(id, recoveryPhrase)
+        : await joinRoom(id, password);
       if (ok) {
-        onSuccess(roomId.trim());
+        onSuccess(id);
       } else {
-        setError("Room not found, or the password is incorrect.");
+        setError(
+          recovering
+            ? "Incorrect recovery phrase."
+            : "Room not found, or the password is incorrect.",
+        );
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -50,9 +60,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    if (newRecoveryPhrase.trim().length < 8) {
+      setError("Admin recovery phrase must be at least 8 characters.");
+      return;
+    }
     setBusy(true);
     try {
-      const id = await createRoom(roomName.trim(), newPassword);
+      const id = await createRoom(roomName.trim(), newPassword, newRecoveryPhrase.trim());
       onSuccess(id);
     } catch {
       setError("The room could not be created. Try another name.");
@@ -100,14 +114,39 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       required
                     />
                   </div>
-                  <div className="field-row-stacked" style={{ width: "100%" }}>
-                    <label htmlFor="room-password">Password:</label>
+                  {recovering ? (
+                    <div className="field-row-stacked" style={{ width: "100%" }}>
+                      <label htmlFor="room-recovery">Recovery Phrase:</label>
+                      <input
+                        id="room-recovery"
+                        type="password"
+                        value={recoveryPhrase}
+                        onChange={(event) => setRecoveryPhrase(event.target.value)}
+                        required
+                      />
+                    </div>
+                  ) : (
+                    <div className="field-row-stacked" style={{ width: "100%" }}>
+                      <label htmlFor="room-password">Password:</label>
+                      <input
+                        id="room-password"
+                        type="password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                      />
+                    </div>
+                  )}
+                  <div className="field-row">
                     <input
-                      id="room-password"
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
+                      id="recover-admin"
+                      type="checkbox"
+                      checked={recovering}
+                      onChange={(event) => {
+                        setRecovering(event.target.checked);
+                        setError(null);
+                      }}
                     />
+                    <label htmlFor="recover-admin">I&apos;m the admin, recovering access.</label>
                   </div>
                   {error ? (
                     <p role="alert" className="win-error">
@@ -122,6 +161,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       type="button"
                       onClick={() => {
                         setPassword("");
+                        setRecoveryPhrase("");
                         setError(null);
                       }}
                     >
@@ -152,6 +192,23 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       onChange={(event) => setNewPassword(event.target.value)}
                     />
                   </div>
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="new-room-recovery">
+                      Admin Recovery Phrase (min. 8 characters):
+                    </label>
+                    <input
+                      id="new-room-recovery"
+                      type="text"
+                      autoComplete="off"
+                      value={newRecoveryPhrase}
+                      onChange={(event) => setNewRecoveryPhrase(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <p className="win-hint" style={{ marginTop: 0 }}>
+                    This is not the room password. Save it somewhere safe — it&apos;s the only way
+                    to regain admin control if you switch devices or clear browser data.
+                  </p>
                   {error ? (
                     <p role="alert" className="win-error">
                       {error}
@@ -173,6 +230,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       <li key={room.id}>
                         <button type="button" className="win-link" onClick={() => onSuccess(room.id)}>
                           {room.name} ({room.id})
+                          {room.unread ? ` [${room.unread} new]` : ""}
                         </button>
                       </li>
                     ))}
