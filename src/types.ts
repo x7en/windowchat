@@ -16,4 +16,7 @@ export interface RoomSummary {
   id: string;
   name: string;
   admin_user_id: string | null;
+  last_read_at?: string;
+  unread?: number;
 }
+

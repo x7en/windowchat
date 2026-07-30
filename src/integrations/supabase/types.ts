@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      auth_attempts: {
+        Row: {
+          attempted_at: string
+          id: string
+          room_id: string
+        }
+        Insert: {
+          attempted_at?: string
+          id?: string
+          room_id: string
+        }
+        Update: {
+          attempted_at?: string
+          id?: string
+          room_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string | null
@@ -62,18 +80,21 @@ export type Database = {
         Row: {
           id: string
           joined_at: string
+          last_read_at: string
           room_id: string
           user_id: string
         }
         Insert: {
           id?: string
           joined_at?: string
+          last_read_at?: string
           room_id: string
           user_id: string
         }
         Update: {
           id?: string
           joined_at?: string
+          last_read_at?: string
           room_id?: string
           user_id?: string
         }
@@ -89,6 +110,7 @@ export type Database = {
       }
       rooms: {
         Row: {
+          admin_recovery_hash: string | null
           admin_user_id: string | null
           created_at: string
           created_by: string | null
@@ -97,6 +119,7 @@ export type Database = {
           password_hash: string | null
         }
         Insert: {
+          admin_recovery_hash?: string | null
           admin_user_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -105,6 +128,7 @@ export type Database = {
           password_hash?: string | null
         }
         Update: {
+          admin_recovery_hash?: string | null
           admin_user_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -120,11 +144,17 @@ export type Database = {
     }
     Functions: {
       create_room: {
-        Args: { p_name: string; p_password: string }
+        Args: { p_name: string; p_password: string; p_recovery_phrase: string }
         Returns: string
       }
+      is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
+      is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string }
+        Returns: boolean
+      }
+      reclaim_admin: {
+        Args: { p_recovery_phrase: string; p_room_id: string }
         Returns: boolean
       }
     }
