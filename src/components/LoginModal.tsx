@@ -1,10 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { createRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
+import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
 import type { RoomSummary } from "@/types";
 
 interface LoginModalProps {
   onSuccess: (roomId: string) => void;
+}
+
+interface Invite {
+  roomId: string;
+  roomName: string;
+  password: string;
+  encryptionKey: string;
 }
 
 export function LoginModal({ onSuccess }: LoginModalProps) {
@@ -13,12 +21,15 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   const [password, setPassword] = useState("");
   const [recovering, setRecovering] = useState(false);
   const [recoveryPhrase, setRecoveryPhrase] = useState("");
+  const [joinKey, setJoinKey] = useState("");
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [myRooms, setMyRooms] = useState<RoomSummary[]>([]);
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -32,17 +43,41 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     };
   }, []);
 
+  function openRoom(id: string) {
+    if (!readRoomKey(id)) {
+      setMode("join");
+      setRoomId(id);
+      setError("This device doesn't have the encryption key for that room. Paste it below.");
+      return;
+    }
+    onSuccess(id);
+  }
+
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
       const id = roomId.trim();
+      const key = joinKey.trim();
+      try {
+        await importRoomKey(key);
+      } catch {
+        setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
+        return;
+      }
+
       const ok = recovering
         ? await reclaimAdmin(id, recoveryPhrase)
         : await joinRoom(id, password);
       if (ok) {
-        onSuccess(id);
+        const normalized = id
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+        storeRoomKey(normalized, key);
+        onSuccess(normalized);
       } else {
         setError(
           recovering
@@ -66,13 +101,79 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     }
     setBusy(true);
     try {
+      const { exported } = await generateRoomKey();
       const id = await createRoom(roomName.trim(), newPassword, newRecoveryPhrase.trim());
-      onSuccess(id);
+      storeRoomKey(id, exported);
+      setInvite({
+        roomId: id,
+        roomName: roomName.trim(),
+        password: newPassword,
+        encryptionKey: exported,
+      });
     } catch {
       setError("The room could not be created. Try another name.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (invite) {
+    const inviteText = [
+      `Room: ${invite.roomName} (${invite.roomId})`,
+      invite.password ? `Password: ${invite.password}` : "Password: (none)",
+      `Encryption Key: ${invite.encryptionKey}`,
+    ].join("\n");
+
+    return (
+      <div className="desktop">
+        <div className="window win-dialog">
+          <div className="title-bar">
+            <div className="title-bar-text">Room Created — Copy Invite</div>
+            <div className="title-bar-controls">
+              <button aria-label="Close" type="button" disabled />
+            </div>
+          </div>
+          <div className="window-body">
+            <p style={{ marginTop: 0 }}>
+              Share these details with anyone who should join. This is shown once.
+            </p>
+            <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
+              <p style={{ margin: 0 }}>
+                <strong>Room:</strong> {invite.roomName} ({invite.roomId})
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>Password:</strong> {invite.password || "(none)"}
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>Encryption Key:</strong> {invite.encryptionKey}
+              </p>
+            </div>
+            <p className="win-hint">
+              The encryption key never reaches the server. If every device loses it, that room&apos;s
+              history is unrecoverable — no exceptions.
+            </p>
+            <div className="win-dialog-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(inviteText).catch(() => undefined);
+                  setCopied(true);
+                }}
+              >
+                {copied ? "Copied" : "Copy Invite"}
+              </button>
+              <button type="button" onClick={() => onSuccess(invite.roomId)}>
+                Enter Room
+              </button>
+            </div>
+          </div>
+          <div className="status-bar">
+            <p className="status-bar-field">Dial-Up Networking</p>
+            <p className="status-bar-field">End-to-end encrypted</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -136,6 +237,20 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       />
                     </div>
                   )}
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="room-key">Encryption Key:</label>
+                    <input
+                      id="room-key"
+                      type="text"
+                      autoComplete="off"
+                      value={joinKey}
+                      onChange={(event) => setJoinKey(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <p className="win-hint" style={{ marginTop: 0 }}>
+                    Ask the room admin for the key. It is stored on this device only.
+                  </p>
                   <div className="field-row">
                     <input
                       id="recover-admin"
@@ -154,7 +269,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim()}>
+                    <button type="submit" disabled={busy || !roomId.trim() || !joinKey.trim()}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button
@@ -162,6 +277,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       onClick={() => {
                         setPassword("");
                         setRecoveryPhrase("");
+                        setJoinKey("");
                         setError(null);
                       }}
                     >
@@ -228,7 +344,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                   <ul className="tree-view" style={{ maxHeight: 120, overflowY: "auto" }}>
                     {myRooms.map((room) => (
                       <li key={room.id}>
-                        <button type="button" className="win-link" onClick={() => onSuccess(room.id)}>
+                        <button type="button" className="win-link" onClick={() => openRoom(room.id)}>
                           {room.name} ({room.id})
                           {room.unread ? ` [${room.unread} new]` : ""}
                         </button>
