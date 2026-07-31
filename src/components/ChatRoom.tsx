@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
+import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
 import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -11,10 +12,12 @@ import {
   formatFileSize,
   formatTimestamp,
   mediaTypeForFile,
+  resolveMediaUrl,
   sendMessage,
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
+import { decryptText, loadRoomKey, readRoomKey } from "@/lib/roomCrypto";
 import {
   clearRoomMessages,
   deleteRoom,
@@ -33,19 +36,60 @@ interface ChatRoomProps {
   onChangeName: () => void;
 }
 
+const MIME_BY_TYPE: Record<string, string> = {
+  image: "image/jpeg",
+  video: "video/mp4",
+  audio: "audio/webm",
+};
+
+// Downloads + decrypts an attachment into a temporary object URL.
+function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+    const path = message.media_path;
+    if (!path) return;
+
+    resolveMediaUrl(path, roomKey, MIME_BY_TYPE[message.media_type])
+      .then((result) => {
+        if (!active) {
+          if (result.revoke) URL.revokeObjectURL(result.url);
+          return;
+        }
+        if (result.revoke) objectUrl = result.url;
+        setUrl(result.url);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [message.media_path, message.media_type, roomKey]);
+
+  return url;
+}
 
 function MessageBody({
   message,
+  text,
+  roomKey,
   onOpenImage,
 }: {
   message: ChatMessage;
-  onOpenImage: (message: ChatMessage) => void;
+  text: string | null;
+  roomKey: CryptoKey | null;
+  onOpenImage: (message: ChatMessage, url: string) => void;
 }) {
+  const mediaUrl = useMediaUrl(message, roomKey);
+
   return (
     <>
-      {message.content ? (
+      {text ? (
         <p className="win-msg-text">
-          {splitLinks(message.content).map((part, index) =>
+          {splitLinks(text).map((part, index) =>
             part.href ? (
               <a key={index} href={part.href} target="_blank" rel="noopener noreferrer">
                 {part.text}
@@ -57,18 +101,24 @@ function MessageBody({
         </p>
       ) : null}
 
-      {message.media_url && message.media_type === "image" ? (
-        <button type="button" className="win-thumb" onClick={() => onOpenImage(message)}>
-          <img src={message.media_url} alt={message.file_name || "Shared image"} loading="lazy" />
+      {message.media_path && !mediaUrl ? <p className="win-hint">Loading attachment…</p> : null}
+
+      {mediaUrl && message.media_type === "image" ? (
+        <button type="button" className="win-thumb" onClick={() => onOpenImage(message, mediaUrl)}>
+          <img src={mediaUrl} alt={message.file_name || "Shared image"} loading="lazy" />
         </button>
       ) : null}
 
-      {message.media_url && message.media_type === "video" ? (
-        <video className="win-video" src={message.media_url} controls playsInline preload="metadata" />
+      {mediaUrl && message.media_type === "video" ? (
+        <video className="win-video" src={mediaUrl} controls playsInline preload="metadata" />
       ) : null}
 
-      {message.media_url && message.media_type === "document" ? (
-        <a className="win-file-card" href={message.media_url} target="_blank" rel="noopener noreferrer">
+      {mediaUrl && message.media_type === "audio" ? (
+        <audio src={mediaUrl} controls preload="metadata" style={{ width: "100%" }} />
+      ) : null}
+
+      {mediaUrl && message.media_type === "document" ? (
+        <a className="win-file-card" href={mediaUrl} target="_blank" rel="noopener noreferrer">
           <span className="win-file-icon" aria-hidden="true" />
           <span>
             <strong>{message.file_name || "Attachment"}</strong>
@@ -83,11 +133,14 @@ function MessageBody({
 
 export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [plainText, setPlainText] = useState<Record<string, string>>({});
+  const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [preview, setPreview] = useState<ChatMessage | null>(null);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [preview, setPreview] = useState<{ url: string; fileName: string | null } | null>(null);
   const [pinned, setPinned] = useState(true);
   const [unread, setUnread] = useState(false);
   const [minimized, setMinimized] = useState(false);
@@ -95,14 +148,43 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [confirmAction, setConfirmAction] = useState<"delete-room" | "clear-messages" | null>(null);
   const [onlineCount, setOnlineCount] = useState(1);
   const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
-
+  const [typingUser, setTypingUser] = useState<string | null>(null);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pinnedRef = useRef(true);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const lastTypingSentRef = useRef(0);
+  const typingTimeoutRef = useRef<number | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    loadRoomKey(roomId).then((key) => {
+      if (active) setRoomKey(key);
+    });
+    return () => {
+      active = false;
+    };
+  }, [roomId]);
+
+  // Decrypt message bodies for rendering; legacy plaintext passes through.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const entries = await Promise.all(
+        messages.map(async (message) => {
+          const value = message.content ? await decryptText(roomKey, message.content) : "";
+          return [message.id, value] as const;
+        }),
+      );
+      if (active) setPlainText(Object.fromEntries(entries));
+    })();
+    return () => {
+      active = false;
+    };
+  }, [messages, roomKey]);
 
   const scrollToBottom = useCallback(() => {
     const node = listRef.current;
@@ -143,16 +225,24 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     };
   }, [roomId]);
 
-  // Ephemeral presence: who else is currently in this room.
+  // Ephemeral presence + typing broadcasts share one per-room channel.
   useEffect(() => {
     if (!userId) return;
     const channel = supabase.channel(`presence-${roomId}`, {
       config: { presence: { key: userId } },
     });
+    channelRef.current = channel;
 
     channel
       .on("presence", { event: "sync" }, () => {
         setOnlineCount(Object.keys(channel.presenceState()).length);
+      })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        const who = (payload as { screen_name?: string })?.screen_name;
+        if (!who || who === screenName) return;
+        setTypingUser(who);
+        if (typingTimeoutRef.current !== null) window.clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = window.setTimeout(() => setTypingUser(null), 3000);
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
@@ -161,9 +251,22 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
 
     return () => {
+      channelRef.current = null;
+      if (typingTimeoutRef.current !== null) window.clearTimeout(typingTimeoutRef.current);
       supabase.removeChannel(channel);
     };
   }, [roomId, userId, screenName]);
+
+  function notifyTyping() {
+    const now = Date.now();
+    if (now - lastTypingSentRef.current < 2000) return;
+    lastTypingSentRef.current = now;
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { screen_name: screenName },
+    });
+  }
 
   // Read receipts: keep my own last_read_at fresh, and poll other members'.
   useEffect(() => {
@@ -182,8 +285,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       window.clearInterval(timer);
     };
   }, [roomId]);
-
-
 
   async function handleDeleteRoom() {
     setConfirmAction(null);
@@ -204,7 +305,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       setWarning("The messages could not be cleared. Try again.");
     }
   }
-
 
   useEffect(() => {
     const channel = supabase
@@ -259,11 +359,43 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     setSending(true);
     setDraft("");
     try {
-      await sendMessage({ roomId, senderName: screenName, content: text, mediaType: "text" });
+      await sendMessage({
+        roomId,
+        senderName: screenName,
+        content: text,
+        mediaType: "text",
+        key: roomKey,
+      });
       scrollToBottom();
     } catch {
       setDraft(text);
       setWarning("Message could not be sent. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function uploadAndSend(blob: Blob, fileName: string, mediaType: ChatMessage["media_type"]) {
+    if (!roomKey) {
+      setWarning("This device is missing the room's encryption key, so it can't send attachments.");
+      return;
+    }
+    setSending(true);
+    try {
+      const path = await uploadChatMedia(roomId, blob, fileName, roomKey);
+      await sendMessage({
+        roomId,
+        senderName: screenName,
+        content: null,
+        mediaPath: path,
+        mediaType,
+        fileName,
+        fileSize: blob.size,
+        key: roomKey,
+      });
+      scrollToBottom();
+    } catch {
+      setWarning("Upload failed. Please try again.");
     } finally {
       setSending(false);
     }
@@ -279,47 +411,30 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       return;
     }
 
-    setSending(true);
-    try {
-      const url = await uploadChatMedia(roomId, file, file.name);
-      await sendMessage({
-        roomId,
-        senderName: screenName,
-        content: null,
-        mediaUrl: url,
-        mediaType: mediaTypeForFile(file),
-        fileName: file.name,
-        fileSize: file.size,
-      });
-      scrollToBottom();
-    } catch {
-      setWarning("Upload failed. Please try again.");
-    } finally {
-      setSending(false);
-    }
+    await uploadAndSend(file, file.name, mediaTypeForFile(file));
   }
 
   async function handleCapture(blob: Blob) {
     setCameraOpen(false);
-    setSending(true);
-    try {
-      const fileName = `snapshot-${Date.now()}.jpg`;
-      const url = await uploadChatMedia(roomId, blob, fileName);
-      await sendMessage({
-        roomId,
-        senderName: screenName,
-        content: null,
-        mediaUrl: url,
-        mediaType: "image",
-        fileName,
-        fileSize: blob.size,
-      });
-      scrollToBottom();
-    } catch {
-      setWarning("The snapshot could not be sent. Try again.");
-    } finally {
-      setSending(false);
+    await uploadAndSend(blob, `snapshot-${Date.now()}.jpg`, "image");
+  }
+
+  async function handleVoice(blob: Blob) {
+    setVoiceOpen(false);
+    if (blob.size > MAX_FILE_BYTES) {
+      setWarning("That recording is larger than 10 MB. Please record a shorter message.");
+      return;
     }
+    await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio");
+  }
+
+  function handleShowKey() {
+    const stored = readRoomKey(roomId);
+    setWarning(
+      stored
+        ? `Encryption key for this room:\n\n${stored}\n\nShare it only with people who should read this room's history.`
+        : "This device no longer has the encryption key for this room.",
+    );
   }
 
   return (
@@ -355,14 +470,22 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                         <span>{formatTimestamp(message.created_at)}</span>
                       </div>
                       <div className="win-bubble">
-                        <MessageBody message={message} onOpenImage={setPreview} />
+                        <MessageBody
+                          message={message}
+                          text={plainText[message.id] ?? null}
+                          roomKey={roomKey}
+                          onOpenImage={(item, url) =>
+                            setPreview({ url, fileName: item.file_name })
+                          }
+                        />
                       </div>
                       {seen ? <div className="win-msg-meta"><span>Seen</span></div> : null}
                     </div>
                   );
                 })}
-
               </div>
+
+              {typingUser ? <p className="win-hint">{typingUser} is typing…</p> : null}
 
               {!pinned && unread ? (
                 <button type="button" className="win-new-messages" onClick={scrollToBottom}>
@@ -377,13 +500,19 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 value={draft}
                 placeholder={`Message as ${screenName}`}
                 aria-label="Message"
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  notifyTyping();
+                }}
               />
               <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending}>
                 Attach
               </button>
               <button type="button" onClick={() => setCameraOpen(true)} disabled={sending}>
                 Take Snapshot
+              </button>
+              <button type="button" onClick={() => setVoiceOpen(true)} disabled={sending}>
+                Record Voice
               </button>
               <button type="submit" disabled={sending || !draft.trim()}>
                 Send
@@ -392,7 +521,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 ref={fileInputRef}
                 type="file"
                 hidden
-                accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,.xls,.xlsx,.ppt,.pptx"
+                accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.xls,.xlsx,.ppt,.pptx"
                 onChange={handleFile}
               />
             </form>
@@ -412,6 +541,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           </p>
           {isAdmin ? (
             <>
+              <p className="status-bar-field">
+                <button type="button" className="win-link" onClick={handleShowKey}>
+                  Show encryption key
+                </button>
+              </p>
               <p className="status-bar-field">
                 <button
                   type="button"
@@ -433,17 +567,20 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </>
           ) : null}
         </div>
-
       </div>
 
       {cameraOpen ? (
         <CameraModal onCapture={handleCapture} onClose={() => setCameraOpen(false)} />
       ) : null}
 
-      {preview?.media_url ? (
+      {voiceOpen ? (
+        <VoiceRecorderModal onSend={handleVoice} onClose={() => setVoiceOpen(false)} />
+      ) : null}
+
+      {preview ? (
         <MediaPreviewModal
-          url={preview.media_url}
-          fileName={preview.file_name}
+          url={preview.url}
+          fileName={preview.fileName}
           onClose={() => setPreview(null)}
         />
       ) : null}
@@ -469,7 +606,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       ) : null}
 
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
-
     </div>
   );
 }
