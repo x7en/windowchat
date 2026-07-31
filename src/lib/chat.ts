@@ -1,8 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
+import { decryptBlob, encryptBlob, encryptText } from "@/lib/roomCrypto";
 import type { ChatMessage, MediaType } from "@/types";
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const SIGNED_URL_TTL = 60 * 60 * 24 * 365;
+const SIGNED_URL_TTL = 300;
 
 export function formatFileSize(bytes: number | null): string {
   if (!bytes && bytes !== 0) return "";
@@ -24,6 +25,7 @@ export function formatTimestamp(iso: string): string {
 export function mediaTypeForFile(file: File): MediaType {
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/")) return "audio";
   return "document";
 }
 
@@ -36,47 +38,81 @@ export async function fetchMessages(roomId: string): Promise<ChatMessage[]> {
     .limit(500);
 
   if (error) throw new Error(error.message);
-  return (data ?? []) as ChatMessage[];
+  return (data ?? []) as unknown as ChatMessage[];
 }
 
+// Uploads the file encrypted with the room key and returns the bare storage
+// path. Signed URLs are minted on demand at display time, never persisted.
 export async function uploadChatMedia(
   roomId: string,
   blob: Blob,
   fileName: string,
+  key: CryptoKey,
 ): Promise<string> {
   const extMatch = /\.([a-zA-Z0-9]+)$/.exec(fileName);
   const ext = extMatch ? extMatch[1].toLowerCase() : "bin";
   const path = `${roomId}/${crypto.randomUUID()}.${ext}`;
-
+  const payload = await encryptBlob(key, blob);
 
   const { error: uploadError } = await supabase.storage
     .from("chat-media")
-    .upload(path, blob, { contentType: blob.type || "application/octet-stream", upsert: false });
+    .upload(path, payload, { contentType: "application/octet-stream", upsert: false });
 
   if (uploadError) throw new Error(uploadError.message);
+  return path;
+}
 
+export async function createMediaUrl(path: string): Promise<string> {
+  // Legacy rows stored a full signed URL rather than a path.
+  if (/^https?:\/\//.test(path)) return path;
   const { data, error } = await supabase.storage
     .from("chat-media")
     .createSignedUrl(path, SIGNED_URL_TTL);
-
   if (error || !data?.signedUrl) throw new Error(error?.message ?? "Could not link the file.");
   return data.signedUrl;
+}
+
+// Downloads and decrypts an attachment into a local object URL.
+// Legacy plaintext uploads fall back to a short-lived signed URL.
+export async function resolveMediaUrl(
+  path: string,
+  key: CryptoKey | null,
+  mimeType?: string,
+): Promise<{ url: string; revoke: boolean }> {
+  if (/^https?:\/\//.test(path) || !key) {
+    return { url: await createMediaUrl(path), revoke: false };
+  }
+
+  const { data, error } = await supabase.storage.from("chat-media").download(path);
+  if (error || !data) return { url: await createMediaUrl(path), revoke: false };
+
+  try {
+    const plain = await decryptBlob(key, data, mimeType);
+    return { url: URL.createObjectURL(plain), revoke: true };
+  } catch {
+    return { url: await createMediaUrl(path), revoke: false };
+  }
 }
 
 export async function sendMessage(input: {
   roomId: string;
   senderName: string;
   content?: string | null;
-  mediaUrl?: string | null;
+  mediaPath?: string | null;
   mediaType?: MediaType;
   fileName?: string | null;
   fileSize?: number | null;
+  key: CryptoKey | null;
 }): Promise<void> {
+  const plain = input.content ?? null;
+  const content =
+    plain && input.key ? await encryptText(input.key, plain) : plain;
+
   const { error } = await supabase.from("messages").insert({
     room_id: input.roomId,
     sender_name: input.senderName,
-    content: input.content ?? null,
-    media_url: input.mediaUrl ?? null,
+    content,
+    media_path: input.mediaPath ?? null,
     media_type: input.mediaType ?? "text",
     file_name: input.fileName ?? null,
     file_size: input.fileSize ?? null,

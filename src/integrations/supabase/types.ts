@@ -39,8 +39,8 @@ export type Database = {
           file_name: string | null
           file_size: number | null
           id: string
+          media_path: string | null
           media_type: string
-          media_url: string | null
           room_id: string
           sender_name: string
         }
@@ -50,8 +50,8 @@ export type Database = {
           file_name?: string | null
           file_size?: number | null
           id?: string
+          media_path?: string | null
           media_type?: string
-          media_url?: string | null
           room_id?: string
           sender_name: string
         }
@@ -61,8 +61,8 @@ export type Database = {
           file_name?: string | null
           file_size?: number | null
           id?: string
+          media_path?: string | null
           media_type?: string
-          media_url?: string | null
           room_id?: string
           sender_name?: string
         }
@@ -72,6 +72,13 @@ export type Database = {
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms_public"
             referencedColumns: ["id"]
           },
         ]
@@ -104,6 +111,13 @@ export type Database = {
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms_public"
             referencedColumns: ["id"]
           },
         ]
@@ -140,7 +154,30 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      rooms_public: {
+        Row: {
+          admin_user_id: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string | null
+          name: string | null
+        }
+        Insert: {
+          admin_user_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          name?: string | null
+        }
+        Update: {
+          admin_user_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          name?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       create_room: {

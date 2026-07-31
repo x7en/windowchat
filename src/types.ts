@@ -1,11 +1,11 @@
-export type MediaType = "text" | "image" | "video" | "document";
+export type MediaType = "text" | "image" | "video" | "document" | "audio";
 
 export interface ChatMessage {
   id: string;
   room_id: string;
   sender_name: string;
   content: string | null;
-  media_url: string | null;
+  media_path: string | null;
   media_type: MediaType;
   file_name: string | null;
   file_size: number | null;
@@ -19,4 +19,3 @@ export interface RoomSummary {
   last_read_at?: string;
   unread?: number;
 }
-
