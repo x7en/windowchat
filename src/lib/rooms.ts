@@ -89,13 +89,13 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 
 export async function getRoom(roomId: string): Promise<RoomSummary | null> {
   const { data, error } = await supabase
-    .from("rooms")
+    .from("rooms_public")
     .select("id, name, admin_user_id")
     .eq("id", roomId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  if (!data) return null;
+  if (!data?.id) return null;
   return { id: data.id, name: data.name ?? data.id, admin_user_id: data.admin_user_id };
 }
 
