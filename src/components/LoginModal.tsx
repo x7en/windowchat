@@ -197,7 +197,11 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                 Create Room
               </a>
             </li>
+            <li role="tab" aria-selected={false}>
+              <a href="/admin">Administrator</a>
+            </li>
           </menu>
+
 
           <div className="window" role="tabpanel">
             <div className="window-body">
