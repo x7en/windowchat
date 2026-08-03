@@ -130,38 +130,16 @@ export async function fetchOtherMembersLastRead(roomId: string): Promise<string 
   );
 }
 
-// Storage rows deleted through SQL only orphan the underlying files, so the
-// bucket must be emptied via the Storage API *before* the database delete,
-// while the admin still has a room_members row granting storage access.
-async function purgeRoomMedia(roomId: string): Promise<void> {
-  const paths: string[] = [];
-  let offset = 0;
+// Room deletion and message clearing run server-side (see
+// src/lib/roomAdmin.functions.ts) so storage is always emptied before the
+// database rows, regardless of the caller's storage policies.
 
-  for (;;) {
-    const { data, error } = await supabase.storage
-      .from("chat-media")
-      .list(roomId, { limit: 100, offset });
-    if (error) throw new Error(error.message);
-    const batch = data ?? [];
-    for (const item of batch) paths.push(`${roomId}/${item.name}`);
-    if (batch.length < 100) break;
-    offset += batch.length;
-  }
-
-  for (let i = 0; i < paths.length; i += 100) {
-    const { error } = await supabase.storage.from("chat-media").remove(paths.slice(i, i + 100));
-    if (error) throw new Error(error.message);
-  }
+export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("rooms_public")
+    .select("is_site_admin")
+    .eq("id", roomId)
+    .maybeSingle();
+  return data?.is_site_admin === true;
 }
 
-export async function deleteRoom(roomId: string): Promise<void> {
-  await purgeRoomMedia(roomId);
-  const { error } = await supabase.from("rooms").delete().eq("id", roomId);
-  if (error) throw new Error(error.message);
-}
-
-export async function clearRoomMessages(roomId: string): Promise<void> {
-  await purgeRoomMedia(roomId);
-  const { error } = await supabase.from("messages").delete().eq("room_id", roomId);
-  if (error) throw new Error(error.message);
-}
