@@ -314,7 +314,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim() || !joinKey.trim()}>
+                    <button type="submit" disabled={busy || !roomId.trim()}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button
