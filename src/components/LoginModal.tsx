@@ -53,6 +53,26 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     onSuccess(id);
   }
 
+  function applyInvitePaste(raw: string) {
+    setInviteText(raw);
+    const idMatch = /room(?:\s*id)?\s*:\s*(.+)/i.exec(raw);
+    const passMatch = /password\s*:\s*(.*)/i.exec(raw);
+    const keyMatch = /(?:encryption\s*key|key)\s*:\s*(.+)/i.exec(raw);
+
+    if (idMatch) {
+      const value = idMatch[1].trim().replace(/\s*\(.*\)\s*$/, "");
+      if (value) setRoomId(value);
+    }
+    if (passMatch) {
+      const value = passMatch[1].trim();
+      setPassword(value === "(none)" ? "" : value);
+    }
+    if (keyMatch) {
+      const value = keyMatch[1].trim();
+      if (value) setJoinKey(value);
+    }
+  }
+
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -60,11 +80,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     try {
       const id = roomId.trim();
       const key = joinKey.trim();
-      try {
-        await importRoomKey(key);
-      } catch {
-        setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
-        return;
+      if (key) {
+        try {
+          await importRoomKey(key);
+        } catch {
+          setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
+          return;
+        }
       }
 
       const ok = recovering
@@ -76,7 +98,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "");
-        storeRoomKey(normalized, key);
+        // The site-admin dashboard room holds no encrypted content.
+        if (!key && !(await isSiteAdminRoom(normalized))) {
+          setError("This room needs an encryption key. Ask the room admin for it.");
+          return;
+        }
+        if (key) storeRoomKey(normalized, key);
         onSuccess(normalized);
       } else {
         setError(
@@ -91,6 +118,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
       setBusy(false);
     }
   }
+
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
