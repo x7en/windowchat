@@ -290,12 +290,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       autoComplete="off"
                       value={joinKey}
                       onChange={(event) => setJoinKey(event.target.value)}
-                      required
                     />
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
                     Ask the room admin for the key. It is stored on this device only.
                   </p>
+
                   <div className="field-row">
                     <input
                       id="recover-admin"
