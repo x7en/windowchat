@@ -129,6 +129,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_site_admin: boolean
           name: string | null
           password_hash: string | null
         }
@@ -138,6 +139,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id: string
+          is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
         }
@@ -147,6 +149,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
         }
@@ -160,6 +163,7 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           id: string | null
+          is_site_admin: boolean | null
           name: string | null
         }
         Insert: {
@@ -167,6 +171,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           id?: string | null
+          is_site_admin?: boolean | null
           name?: string | null
         }
         Update: {
@@ -174,6 +179,7 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           id?: string | null
+          is_site_admin?: boolean | null
           name?: string | null
         }
         Relationships: []
@@ -186,6 +192,7 @@ export type Database = {
       }
       is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
+      is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string }
         Returns: boolean
@@ -193,6 +200,17 @@ export type Database = {
       reclaim_admin: {
         Args: { p_recovery_phrase: string; p_room_id: string }
         Returns: boolean
+      }
+      site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
+      site_admin_list_rooms: {
+        Args: never
+        Returns: {
+          last_activity: string
+          member_count: number
+          message_count: number
+          room_id: string
+          room_name: string
+        }[]
       }
     }
     Enums: {
