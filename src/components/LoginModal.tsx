@@ -239,6 +239,17 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                 <form onSubmit={handleJoin}>
                   <p style={{ marginTop: 0 }}>Type a room ID and password to join the chatroom.</p>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="paste-invite">Paste Invite (optional):</label>
+                    <textarea
+                      id="paste-invite"
+                      rows={3}
+                      value={inviteText}
+                      placeholder="Paste the whole invite block here"
+                      onChange={(event) => applyInvitePaste(event.target.value)}
+                    />
+                  </div>
+
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-id">Room ID:</label>
                     <input
                       id="room-id"
