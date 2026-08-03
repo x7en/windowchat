@@ -18,13 +18,13 @@ import {
   uploadChatMedia,
 } from "@/lib/chat";
 import { decryptText, loadRoomKey, readRoomKey } from "@/lib/roomCrypto";
+import { adminClearRoomMessages, adminDeleteRoom } from "@/lib/roomAdmin.functions";
 import {
-  clearRoomMessages,
-  deleteRoom,
   fetchOtherMembersLastRead,
   getRoom,
   markRoomRead,
 } from "@/lib/rooms";
+
 
 import type { ChatMessage, RoomSummary } from "@/types";
 
@@ -289,7 +289,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   async function handleDeleteRoom() {
     setConfirmAction(null);
     try {
-      await deleteRoom(roomId);
+      // Server-side: empties storage first, then messages, members and the room.
+      await adminDeleteRoom({ data: { roomId } });
       onSignOut();
     } catch {
       setWarning("The room could not be deleted. Try again.");
@@ -299,12 +300,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   async function handleClearMessages() {
     setConfirmAction(null);
     try {
-      await clearRoomMessages(roomId);
+      await adminClearRoomMessages({ data: { roomId } });
       setMessages([]);
     } catch {
       setWarning("The messages could not be cleared. Try again.");
     }
   }
+
 
   useEffect(() => {
     const channel = supabase
