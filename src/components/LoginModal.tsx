@@ -46,8 +46,8 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     };
   }, []);
 
-  function openRoom(id: string) {
-    if (!readRoomKey(id)) {
+  async function openRoom(id: string) {
+    if (!readRoomKey(id) && !(await isSiteAdminRoom(id))) {
       setMode("join");
       setRoomId(id);
       setError("This device doesn't have the encryption key for that room. Paste it below.");
@@ -55,6 +55,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     }
     onSuccess(id);
   }
+
 
   function applyInvitePaste(raw: string) {
     setInviteText(raw);
