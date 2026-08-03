@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { createRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
+import { createRoom, isSiteAdminRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
+
 import type { RoomSummary } from "@/types";
 
 interface LoginModalProps {
@@ -29,7 +30,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   const [busy, setBusy] = useState(false);
   const [myRooms, setMyRooms] = useState<RoomSummary[]>([]);
   const [invite, setInvite] = useState<Invite | null>(null);
+  const [inviteText, setInviteText] = useState("");
   const [copied, setCopied] = useState(false);
+
 
   useEffect(() => {
     let active = true;
@@ -43,14 +46,35 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     };
   }, []);
 
-  function openRoom(id: string) {
-    if (!readRoomKey(id)) {
+  async function openRoom(id: string) {
+    if (!readRoomKey(id) && !(await isSiteAdminRoom(id))) {
       setMode("join");
       setRoomId(id);
       setError("This device doesn't have the encryption key for that room. Paste it below.");
       return;
     }
     onSuccess(id);
+  }
+
+
+  function applyInvitePaste(raw: string) {
+    setInviteText(raw);
+    const idMatch = /room(?:\s*id)?\s*:\s*(.+)/i.exec(raw);
+    const passMatch = /password\s*:\s*(.*)/i.exec(raw);
+    const keyMatch = /(?:encryption\s*key|key)\s*:\s*(.+)/i.exec(raw);
+
+    if (idMatch) {
+      const value = idMatch[1].trim().replace(/\s*\(.*\)\s*$/, "");
+      if (value) setRoomId(value);
+    }
+    if (passMatch) {
+      const value = passMatch[1].trim();
+      setPassword(value === "(none)" ? "" : value);
+    }
+    if (keyMatch) {
+      const value = keyMatch[1].trim();
+      if (value) setJoinKey(value);
+    }
   }
 
   async function handleJoin(event: FormEvent) {
@@ -60,11 +84,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     try {
       const id = roomId.trim();
       const key = joinKey.trim();
-      try {
-        await importRoomKey(key);
-      } catch {
-        setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
-        return;
+      if (key) {
+        try {
+          await importRoomKey(key);
+        } catch {
+          setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
+          return;
+        }
       }
 
       const ok = recovering
@@ -76,7 +102,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "");
-        storeRoomKey(normalized, key);
+        // The site-admin dashboard room holds no encrypted content.
+        if (!key && !(await isSiteAdminRoom(normalized))) {
+          setError("This room needs an encryption key. Ask the room admin for it.");
+          return;
+        }
+        if (key) storeRoomKey(normalized, key);
         onSuccess(normalized);
       } else {
         setError(
@@ -91,6 +122,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
       setBusy(false);
     }
   }
+
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -118,11 +150,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   }
 
   if (invite) {
-    const inviteText = [
-      `Room: ${invite.roomName} (${invite.roomId})`,
+    const inviteBlock = [
+      `Room: ${invite.roomId}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
       `Encryption Key: ${invite.encryptionKey}`,
     ].join("\n");
+
 
     return (
       <div className="desktop">
@@ -139,8 +172,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             </p>
             <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
               <p style={{ margin: 0 }}>
-                <strong>Room:</strong> {invite.roomName} ({invite.roomId})
+                <strong>Room:</strong> {invite.roomId}
               </p>
+
               <p style={{ margin: 0 }}>
                 <strong>Password:</strong> {invite.password || "(none)"}
               </p>
@@ -156,7 +190,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard?.writeText(inviteText).catch(() => undefined);
+                  navigator.clipboard?.writeText(inviteBlock).catch(() => undefined);
                   setCopied(true);
                 }}
               >
@@ -197,9 +231,6 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                 Create Room
               </a>
             </li>
-            <li role="tab" aria-selected={false}>
-              <a href="/admin">Administrator</a>
-            </li>
           </menu>
 
 
@@ -208,6 +239,17 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               {mode === "join" ? (
                 <form onSubmit={handleJoin}>
                   <p style={{ marginTop: 0 }}>Type a room ID and password to join the chatroom.</p>
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="paste-invite">Paste Invite (optional):</label>
+                    <textarea
+                      id="paste-invite"
+                      rows={3}
+                      value={inviteText}
+                      placeholder="Paste the whole invite block here"
+                      onChange={(event) => applyInvitePaste(event.target.value)}
+                    />
+                  </div>
+
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-id">Room ID:</label>
                     <input
@@ -249,12 +291,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       autoComplete="off"
                       value={joinKey}
                       onChange={(event) => setJoinKey(event.target.value)}
-                      required
                     />
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
                     Ask the room admin for the key. It is stored on this device only.
                   </p>
+
                   <div className="field-row">
                     <input
                       id="recover-admin"
@@ -273,7 +315,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim() || !joinKey.trim()}>
+                    <button type="submit" disabled={busy || !roomId.trim()}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button

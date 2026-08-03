@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
-import { ensureAnonSession } from "@/lib/rooms";
+import { SiteAdminDashboard } from "@/components/SiteAdminDashboard";
+import { ensureAnonSession, isSiteAdminRoom } from "@/lib/rooms";
+
 
 const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
@@ -36,6 +38,7 @@ function Index() {
   const [userId, setUserId] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [screenName, setScreenName] = useState<string | null>(null);
+  const [siteAdmin, setSiteAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +59,28 @@ function Index() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    if (!roomId) {
+      setSiteAdmin(false);
+      return;
+    }
+    isSiteAdminRoom(roomId)
+      .then((value) => {
+        if (active) setSiteAdmin(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [roomId]);
+
+  function signOut() {
+    localStorage.removeItem(ROOM_KEY);
+    setRoomId(null);
+    setSiteAdmin(false);
+  }
+
   if (!ready) {
     return <div className="desktop" />;
   }
@@ -70,6 +95,15 @@ function Index() {
             setRoomId(id);
           }}
         />
+      </main>
+    );
+  }
+
+  if (siteAdmin) {
+    return (
+      <main className="desktop-main">
+        <h1 className="sr-only">Site administration</h1>
+        <SiteAdminDashboard roomName={roomId} onSignOut={signOut} />
       </main>
     );
   }
@@ -96,10 +130,7 @@ function Index() {
         roomId={roomId}
         userId={userId}
         screenName={screenName}
-        onSignOut={() => {
-          localStorage.removeItem(ROOM_KEY);
-          setRoomId(null);
-        }}
+        onSignOut={signOut}
         onChangeName={() => {
           localStorage.removeItem(NAME_KEY);
           setScreenName(null);
@@ -108,3 +139,4 @@ function Index() {
     </main>
   );
 }
+
