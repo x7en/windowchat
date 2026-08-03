@@ -149,11 +149,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   }
 
   if (invite) {
-    const inviteText = [
-      `Room: ${invite.roomName} (${invite.roomId})`,
+    const inviteBlock = [
+      `Room: ${invite.roomId}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
       `Encryption Key: ${invite.encryptionKey}`,
     ].join("\n");
+
 
     return (
       <div className="desktop">
@@ -170,8 +171,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             </p>
             <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
               <p style={{ margin: 0 }}>
-                <strong>Room:</strong> {invite.roomName} ({invite.roomId})
+                <strong>Room:</strong> {invite.roomId}
               </p>
+
               <p style={{ margin: 0 }}>
                 <strong>Password:</strong> {invite.password || "(none)"}
               </p>
@@ -187,7 +189,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard?.writeText(inviteText).catch(() => undefined);
+                  navigator.clipboard?.writeText(inviteBlock).catch(() => undefined);
                   setCopied(true);
                 }}
               >
@@ -227,9 +229,6 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               <a href="#create" onClick={(e) => { e.preventDefault(); setMode("create"); setError(null); }}>
                 Create Room
               </a>
-            </li>
-            <li role="tab" aria-selected={false}>
-              <a href="/admin">Administrator</a>
             </li>
           </menu>
 
