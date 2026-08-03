@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { createRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
+import { createRoom, isSiteAdminRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
+
 import type { RoomSummary } from "@/types";
 
 interface LoginModalProps {
@@ -29,7 +30,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   const [busy, setBusy] = useState(false);
   const [myRooms, setMyRooms] = useState<RoomSummary[]>([]);
   const [invite, setInvite] = useState<Invite | null>(null);
+  const [inviteText, setInviteText] = useState("");
   const [copied, setCopied] = useState(false);
+
 
   useEffect(() => {
     let active = true;
