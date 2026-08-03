@@ -1,0 +1,71 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const roomInput = (data: { roomId: string }) =>
+  z.object({ roomId: z.string().min(1).max(200) }).parse(data);
+
+// Room admins: storage is always emptied before the database rows are removed,
+// so no media file is ever orphaned against the storage quota.
+export const adminDeleteRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { deleteRooms } = await import("@/lib/admin.server");
+    return deleteRooms([data.roomId]);
+  });
+
+export const adminClearRoomMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { clearMessagesFor } = await import("@/lib/admin.server");
+    return clearMessagesFor(data.roomId);
+  });
+
+export interface SiteAdminRoomRow {
+  roomId: string;
+  roomName: string;
+  members: number;
+  messages: number;
+  lastActivity: string | null;
+}
+
+export const siteAdminRooms = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SiteAdminRoomRow[]> => {
+    const { data, error } = await context.supabase.rpc("site_admin_list_rooms");
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      roomId: row.room_id,
+      roomName: row.room_name ?? row.room_id,
+      members: Number(row.member_count ?? 0),
+      messages: Number(row.message_count ?? 0),
+      lastActivity: row.last_activity ?? null,
+    }));
+  });
+
+export const siteAdminRemoveRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    // Storage first, then the rows — same order as every other purge path.
+    const { purgeMediaFor } = await import("@/lib/admin.server");
+    await purgeMediaFor([data.roomId]);
+    const { error } = await context.supabase.rpc("site_admin_delete_room", {
+      p_room_id: data.roomId,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
