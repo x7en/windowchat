@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
-import { ensureAnonSession } from "@/lib/rooms";
+import { SiteAdminDashboard } from "@/components/SiteAdminDashboard";
+import { ensureAnonSession, isSiteAdminRoom } from "@/lib/rooms";
+
 
 const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
