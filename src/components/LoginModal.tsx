@@ -1,6 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { createRoom, isSiteAdminRoom, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
+import {
+  createRoom,
+  getRoomEncryption,
+  isSiteAdminRoom,
+  joinRoom,
+  listMyRooms,
+  reclaimAdmin,
+} from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
 
 import type { RoomSummary } from "@/types";
@@ -13,7 +20,7 @@ interface Invite {
   roomId: string;
   roomName: string;
   password: string;
-  encryptionKey: string;
+  encryptionKey: string | null;
 }
 
 export function LoginModal({ onSuccess }: LoginModalProps) {
@@ -26,6 +33,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
+  const [encryptionOn, setEncryptionOn] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [myRooms, setMyRooms] = useState<RoomSummary[]>([]);
@@ -47,7 +55,8 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   }, []);
 
   async function openRoom(id: string) {
-    if (!readRoomKey(id) && !(await isSiteAdminRoom(id))) {
+    const state = await getRoomEncryption(id);
+    if (state?.enabled && !readRoomKey(id) && !(await isSiteAdminRoom(id))) {
       setMode("join");
       setRoomId(id);
       setError("This device doesn't have the encryption key for that room. Paste it below.");
@@ -103,7 +112,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "");
         // The site-admin dashboard room holds no encrypted content.
-        if (!key && !(await isSiteAdminRoom(normalized))) {
+        const state = await getRoomEncryption(normalized);
+        if (
+          state?.enabled &&
+          !key &&
+          !readRoomKey(normalized) &&
+          !(await isSiteAdminRoom(normalized))
+        ) {
           setError("This room needs an encryption key. Ask the room admin for it.");
           return;
         }
@@ -133,9 +148,14 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     }
     setBusy(true);
     try {
-      const { exported } = await generateRoomKey();
-      const id = await createRoom(roomName.trim(), newPassword, newRecoveryPhrase.trim());
-      storeRoomKey(id, exported);
+      const exported = encryptionOn ? (await generateRoomKey()).exported : null;
+      const id = await createRoom(
+        roomName.trim(),
+        newPassword,
+        newRecoveryPhrase.trim(),
+        encryptionOn,
+      );
+      if (exported) storeRoomKey(id, exported);
       setInvite({
         roomId: id,
         roomName: roomName.trim(),
@@ -153,8 +173,10 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
     const inviteBlock = [
       `Room: ${invite.roomId}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
-      `Encryption Key: ${invite.encryptionKey}`,
-    ].join("\n");
+      invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : null,
+    ]
+      .filter((line): line is string => line !== null)
+      .join("\n");
 
 
     return (
@@ -178,13 +200,16 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               <p style={{ margin: 0 }}>
                 <strong>Password:</strong> {invite.password || "(none)"}
               </p>
-              <p style={{ margin: 0 }}>
-                <strong>Encryption Key:</strong> {invite.encryptionKey}
-              </p>
+              {invite.encryptionKey ? (
+                <p style={{ margin: 0 }}>
+                  <strong>Encryption Key:</strong> {invite.encryptionKey}
+                </p>
+              ) : null}
             </div>
             <p className="win-hint">
-              The encryption key never reaches the server. If every device loses it, that room&apos;s
-              history is unrecoverable — no exceptions.
+              {invite.encryptionKey
+                ? "The encryption key never reaches the server. If every device loses it, that room's history is unrecoverable — no exceptions."
+                : "This room is not encrypted, so messages are readable by the server. The admin can switch encryption on later."}
             </p>
             <div className="win-dialog-actions">
               <button
@@ -284,7 +309,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     </div>
                   )}
                   <div className="field-row-stacked" style={{ width: "100%" }}>
-                    <label htmlFor="room-key">Encryption Key:</label>
+                    <label htmlFor="room-key">Encryption Key (if the room uses one):</label>
                     <input
                       id="room-key"
                       type="text"
@@ -294,7 +319,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     />
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
-                    Ask the room admin for the key. It is stored on this device only.
+                    Only encrypted rooms need a key — ask the room admin. Leave it blank for a
+                    plain room, or to enter an unencrypted room without reading its older
+                    encrypted history. The key is stored on this device only.
                   </p>
 
                   <div className="field-row">
@@ -366,6 +393,17 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                       onChange={(event) => setNewRecoveryPhrase(event.target.value)}
                       required
                     />
+                  </div>
+                  <div className="field-row">
+                    <input
+                      id="new-room-encryption"
+                      type="checkbox"
+                      checked={encryptionOn}
+                      onChange={(event) => setEncryptionOn(event.target.checked)}
+                    />
+                    <label htmlFor="new-room-encryption">
+                      Enable end-to-end encryption (recommended)
+                    </label>
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
                     This is not the room password. Save it somewhere safe — it&apos;s the only way
