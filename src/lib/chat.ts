@@ -47,19 +47,30 @@ export async function uploadChatMedia(
   roomId: string,
   blob: Blob,
   fileName: string,
-  key: CryptoKey,
-): Promise<string> {
+  key: CryptoKey | null,
+): Promise<{ path: string; encrypted: boolean }> {
   const extMatch = /\.([a-zA-Z0-9]+)$/.exec(fileName);
   const ext = extMatch ? extMatch[1].toLowerCase() : "bin";
   const path = `${roomId}/${crypto.randomUUID()}.${ext}`;
-  const payload = await encryptBlob(key, blob);
 
+  let payload: Blob;
+  try {
+    payload = key ? await encryptBlob(key, blob) : blob;
+  } catch {
+    throw new Error("The attachment could not be encrypted on this device.");
+  }
+
+  // Encrypted bytes are not the original media any more, so upload them under
+  // a generic content type rather than inheriting the recording's type.
   const { error: uploadError } = await supabase.storage
     .from("chat-media")
-    .upload(path, payload, { contentType: "application/octet-stream", upsert: false });
+    .upload(path, payload, {
+      contentType: key ? "application/octet-stream" : blob.type || "application/octet-stream",
+      upsert: false,
+    });
 
-  if (uploadError) throw new Error(uploadError.message);
-  return path;
+  if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+  return { path, encrypted: Boolean(key) };
 }
 
 export async function createMediaUrl(path: string): Promise<string> {
@@ -78,8 +89,9 @@ export async function resolveMediaUrl(
   path: string,
   key: CryptoKey | null,
   mimeType?: string,
+  encrypted?: boolean | null,
 ): Promise<{ url: string; revoke: boolean }> {
-  if (/^https?:\/\//.test(path) || !key) {
+  if (/^https?:\/\//.test(path) || !key || encrypted === false) {
     return { url: await createMediaUrl(path), revoke: false };
   }
 
@@ -102,6 +114,7 @@ export async function sendMessage(input: {
   mediaType?: MediaType;
   fileName?: string | null;
   fileSize?: number | null;
+  mediaEncrypted?: boolean | null;
   key: CryptoKey | null;
 }): Promise<void> {
   const plain = input.content ?? null;
@@ -114,11 +127,12 @@ export async function sendMessage(input: {
     content,
     media_path: input.mediaPath ?? null,
     media_type: input.mediaType ?? "text",
+    media_encrypted: input.mediaEncrypted ?? null,
     file_name: input.fileName ?? null,
     file_size: input.fileSize ?? null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(`Send failed: ${error.message}`);
 }
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
