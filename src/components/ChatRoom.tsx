@@ -17,12 +17,14 @@ import {
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
-import { decryptText, loadRoomKey, readRoomKey } from "@/lib/roomCrypto";
+import { decryptText, generateRoomKey, loadRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
 import { adminClearRoomMessages, adminDeleteRoom } from "@/lib/roomAdmin.functions";
 import {
+  changeRoomPassword,
   fetchOtherMembersLastRead,
   getRoom,
   markRoomRead,
+  setRoomEncryption,
 } from "@/lib/rooms";
 
 
@@ -52,7 +54,7 @@ function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
     const path = message.media_path;
     if (!path) return;
 
-    resolveMediaUrl(path, roomKey, MIME_BY_TYPE[message.media_type])
+    resolveMediaUrl(path, roomKey, MIME_BY_TYPE[message.media_type], message.media_encrypted)
       .then((result) => {
         if (!active) {
           if (result.revoke) URL.revokeObjectURL(result.url);
@@ -67,7 +69,7 @@ function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [message.media_path, message.media_type, roomKey]);
+  }, [message.media_path, message.media_type, message.media_encrypted, roomKey]);
 
   return url;
 }
@@ -145,12 +147,16 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [unread, setUnread] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [room, setRoom] = useState<RoomSummary | null>(null);
-  const [confirmAction, setConfirmAction] = useState<"delete-room" | "clear-messages" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    "delete-room" | "clear-messages" | "encryption-on" | "encryption-off" | "password" | null
+  >(null);
+  const [passwordDraft, setPasswordDraft] = useState("");
   const [onlineCount, setOnlineCount] = useState(1);
   const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
   const [typingUser, setTypingUser] = useState<string | null>(null);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
+  const encryptionOn = room?.encryption_enabled !== false;
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -292,8 +298,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       // Server-side: empties storage first, then messages, members and the room.
       await adminDeleteRoom({ data: { roomId } });
       onSignOut();
-    } catch {
-      setWarning("The room could not be deleted. Try again.");
+    } catch (error) {
+      setWarning(
+        error instanceof Error
+          ? `The room could not be deleted: ${error.message}`
+          : "The room could not be deleted. Try again.",
+      );
     }
   }
 
@@ -302,8 +312,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     try {
       await adminClearRoomMessages({ data: { roomId } });
       setMessages([]);
-    } catch {
-      setWarning("The messages could not be cleared. Try again.");
+    } catch (error) {
+      setWarning(
+        error instanceof Error
+          ? `The messages could not be cleared: ${error.message}`
+          : "The messages could not be cleared. Try again.",
+      );
     }
   }
 
@@ -366,7 +380,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         senderName: screenName,
         content: text,
         mediaType: "text",
-        key: roomKey,
+        key: encryptionOn ? roomKey : null,
       });
       scrollToBottom();
     } catch {
@@ -378,13 +392,20 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   }
 
   async function uploadAndSend(blob: Blob, fileName: string, mediaType: ChatMessage["media_type"]) {
-    if (!roomKey) {
+    const key = encryptionOn ? roomKey : null;
+    if (encryptionOn && !key) {
       setWarning("This device is missing the room's encryption key, so it can't send attachments.");
       return;
     }
+    if (blob.size === 0) {
+      setWarning("That recording came through empty. Please try recording again.");
+      return;
+    }
+
     setSending(true);
     try {
-      const path = await uploadChatMedia(roomId, blob, fileName, roomKey);
+      // Each step surfaces its own error so failures are identifiable.
+      const { path, encrypted } = await uploadChatMedia(roomId, blob, fileName, key);
       await sendMessage({
         roomId,
         senderName: screenName,
@@ -393,11 +414,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         mediaType,
         fileName,
         fileSize: blob.size,
-        key: roomKey,
+        mediaEncrypted: encrypted,
+        key,
       });
       scrollToBottom();
-    } catch {
-      setWarning("Upload failed. Please try again.");
+    } catch (error) {
+      setWarning(error instanceof Error ? error.message : "Upload failed. Please try again.");
     } finally {
       setSending(false);
     }
@@ -428,6 +450,54 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       return;
     }
     await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio");
+  }
+
+  async function handleToggleEncryption(enable: boolean) {
+    setConfirmAction(null);
+    try {
+      let exported: string | null = null;
+      if (enable) {
+        const generated = await generateRoomKey();
+        exported = generated.exported;
+      }
+      const ok = await setRoomEncryption(roomId, enable);
+      if (!ok) {
+        setWarning("Only the room admin can change this room's encryption.");
+        return;
+      }
+      if (enable && exported) {
+        storeRoomKey(roomId, exported);
+        setRoomKey(await loadRoomKey(roomId));
+        setWarning(
+          `Encryption is on. Share this new key with members so they can read new messages:\n\n${exported}`,
+        );
+      } else {
+        setWarning("Encryption is off. New messages are stored unencrypted from now on.");
+      }
+      setRoom(await getRoom(roomId));
+    } catch (error) {
+      setWarning(
+        error instanceof Error ? error.message : "The encryption setting could not be changed.",
+      );
+    }
+  }
+
+  async function handleChangePassword() {
+    setConfirmAction(null);
+    const next = passwordDraft;
+    setPasswordDraft("");
+    try {
+      const ok = await changeRoomPassword(roomId, next);
+      setWarning(
+        ok
+          ? next
+            ? "The room password has been changed."
+            : "The room password has been removed — anyone with the room ID can join."
+          : "Only the room admin can change the password.",
+      );
+    } catch (error) {
+      setWarning(error instanceof Error ? error.message : "The password could not be changed.");
+    }
   }
 
   function handleShowKey() {
@@ -543,9 +613,29 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           </p>
           {isAdmin ? (
             <>
+              {encryptionOn ? (
+                <p className="status-bar-field">
+                  <button type="button" className="win-link" onClick={handleShowKey}>
+                    Show encryption key
+                  </button>
+                </p>
+              ) : null}
               <p className="status-bar-field">
-                <button type="button" className="win-link" onClick={handleShowKey}>
-                  Show encryption key
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction(encryptionOn ? "encryption-off" : "encryption-on")}
+                >
+                  Encryption: {encryptionOn ? "On" : "Off"}
+                </button>
+              </p>
+              <p className="status-bar-field">
+                <button
+                  type="button"
+                  className="win-link"
+                  onClick={() => setConfirmAction("password")}
+                >
+                  Change password
                 </button>
               </p>
               <p className="status-bar-field">
@@ -605,6 +695,50 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           onConfirm={handleClearMessages}
           onCancel={() => setConfirmAction(null)}
         />
+      ) : null}
+
+      {confirmAction === "encryption-off" ? (
+        <ConfirmDialog
+          title="Turn Encryption Off"
+          message="New messages won't be private from the server. Existing encrypted messages remain as they are — this does not decrypt anything."
+          confirmLabel="Turn Off"
+          onConfirm={() => handleToggleEncryption(false)}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
+      {confirmAction === "encryption-on" ? (
+        <ConfirmDialog
+          title="Turn Encryption On"
+          message="A new key will be generated and must be shared with members to read new messages. Existing messages remain as they were."
+          confirmLabel="Turn On"
+          onConfirm={() => handleToggleEncryption(true)}
+          onCancel={() => setConfirmAction(null)}
+        />
+      ) : null}
+
+      {confirmAction === "password" ? (
+        <ConfirmDialog
+          title="Change Room Password"
+          message="Set a new room password. Leave it blank to make the room passwordless. Current members are unaffected."
+          confirmLabel="Save"
+          onConfirm={handleChangePassword}
+          onCancel={() => {
+            setPasswordDraft("");
+            setConfirmAction(null);
+          }}
+        >
+          <div className="field-row-stacked" style={{ width: "100%" }}>
+            <label htmlFor="new-password">New password:</label>
+            <input
+              id="new-password"
+              type="text"
+              autoComplete="off"
+              value={passwordDraft}
+              onChange={(event) => setPasswordDraft(event.target.value)}
+            />
+          </div>
+        </ConfirmDialog>
       ) : null}
 
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}

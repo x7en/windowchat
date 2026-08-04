@@ -14,11 +14,13 @@ export async function createRoom(
   name: string,
   password: string,
   recoveryPhrase: string,
+  encryptionEnabled: boolean,
 ): Promise<string> {
   const { data, error } = await supabase.rpc("create_room", {
     p_name: name,
     p_password: password,
     p_recovery_phrase: recoveryPhrase,
+    p_encryption_enabled: encryptionEnabled,
   });
   if (error) throw new Error(error.message);
   if (!data) throw new Error("The room could not be created.");
@@ -90,13 +92,19 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 export async function getRoom(roomId: string): Promise<RoomSummary | null> {
   const { data, error } = await supabase
     .from("rooms_public")
-    .select("id, name, admin_user_id")
+    .select("id, name, admin_user_id, encryption_enabled, was_ever_encrypted")
     .eq("id", roomId)
     .maybeSingle();
 
   if (error) throw new Error(error.message);
   if (!data?.id) return null;
-  return { id: data.id, name: data.name ?? data.id, admin_user_id: data.admin_user_id };
+  return {
+    id: data.id,
+    name: data.name ?? data.id,
+    admin_user_id: data.admin_user_id,
+    encryption_enabled: data.encryption_enabled !== false,
+    was_ever_encrypted: data.was_ever_encrypted === true,
+  };
 }
 
 export async function markRoomRead(roomId: string): Promise<void> {
@@ -143,3 +151,37 @@ export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
   return data?.is_site_admin === true;
 }
 
+
+export async function setRoomEncryption(roomId: string, enabled: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc("set_room_encryption", {
+    p_room_id: roomId,
+    p_enabled: enabled,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+export async function changeRoomPassword(roomId: string, newPassword: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("change_room_password", {
+    p_room_id: roomId,
+    p_new_password: newPassword,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+/** Encryption state of a room the caller has just joined. */
+export async function getRoomEncryption(
+  roomId: string,
+): Promise<{ enabled: boolean; wasEverEncrypted: boolean } | null> {
+  const { data } = await supabase
+    .from("rooms_public")
+    .select("encryption_enabled, was_ever_encrypted")
+    .eq("id", roomId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    enabled: data.encryption_enabled !== false,
+    wasEverEncrypted: data.was_ever_encrypted === true,
+  };
+}
