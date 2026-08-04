@@ -39,6 +39,7 @@ export type Database = {
           file_name: string | null
           file_size: number | null
           id: string
+          media_encrypted: boolean | null
           media_path: string | null
           media_type: string
           room_id: string
@@ -50,6 +51,7 @@ export type Database = {
           file_name?: string | null
           file_size?: number | null
           id?: string
+          media_encrypted?: boolean | null
           media_path?: string | null
           media_type?: string
           room_id?: string
@@ -61,6 +63,7 @@ export type Database = {
           file_name?: string | null
           file_size?: number | null
           id?: string
+          media_encrypted?: boolean | null
           media_path?: string | null
           media_type?: string
           room_id?: string
@@ -128,30 +131,36 @@ export type Database = {
           admin_user_id: string | null
           created_at: string
           created_by: string | null
+          encryption_enabled: boolean
           id: string
           is_site_admin: boolean
           name: string | null
           password_hash: string | null
+          was_ever_encrypted: boolean
         }
         Insert: {
           admin_recovery_hash?: string | null
           admin_user_id?: string | null
           created_at?: string
           created_by?: string | null
+          encryption_enabled?: boolean
           id: string
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          was_ever_encrypted?: boolean
         }
         Update: {
           admin_recovery_hash?: string | null
           admin_user_id?: string | null
           created_at?: string
           created_by?: string | null
+          encryption_enabled?: boolean
           id?: string
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          was_ever_encrypted?: boolean
         }
         Relationships: []
       }
@@ -162,32 +171,47 @@ export type Database = {
           admin_user_id: string | null
           created_at: string | null
           created_by: string | null
+          encryption_enabled: boolean | null
           id: string | null
           is_site_admin: boolean | null
           name: string | null
+          was_ever_encrypted: boolean | null
         }
         Insert: {
           admin_user_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          encryption_enabled?: boolean | null
           id?: string | null
           is_site_admin?: boolean | null
           name?: string | null
+          was_ever_encrypted?: boolean | null
         }
         Update: {
           admin_user_id?: string | null
           created_at?: string | null
           created_by?: string | null
+          encryption_enabled?: boolean | null
           id?: string | null
           is_site_admin?: boolean | null
           name?: string | null
+          was_ever_encrypted?: boolean | null
         }
         Relationships: []
       }
     }
     Functions: {
+      change_room_password: {
+        Args: { p_new_password: string; p_room_id: string }
+        Returns: boolean
+      }
       create_room: {
-        Args: { p_name: string; p_password: string; p_recovery_phrase: string }
+        Args: {
+          p_encryption_enabled?: boolean
+          p_name: string
+          p_password: string
+          p_recovery_phrase: string
+        }
         Returns: string
       }
       is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
@@ -199,6 +223,10 @@ export type Database = {
       }
       reclaim_admin: {
         Args: { p_recovery_phrase: string; p_room_id: string }
+        Returns: boolean
+      }
+      set_room_encryption: {
+        Args: { p_enabled: boolean; p_room_id: string }
         Returns: boolean
       }
       site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
