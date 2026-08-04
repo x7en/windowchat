@@ -7,6 +7,7 @@ export interface ChatMessage {
   content: string | null;
   media_path: string | null;
   media_type: MediaType;
+  media_encrypted: boolean | null;
   file_name: string | null;
   file_size: number | null;
   created_at: string;
@@ -16,6 +17,8 @@ export interface RoomSummary {
   id: string;
   name: string;
   admin_user_id: string | null;
+  encryption_enabled?: boolean;
+  was_ever_encrypted?: boolean;
   last_read_at?: string;
   unread?: number;
 }

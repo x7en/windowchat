@@ -3,6 +3,8 @@
 
 const KEY_PREFIX = "encKey:";
 
+export const ENCRYPTED_PLACEHOLDER = "[encrypted message]";
+
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -62,16 +64,27 @@ export async function encryptText(key: CryptoKey, plaintext: string): Promise<st
   return JSON.stringify({ iv: toBase64(iv), ct: toBase64(new Uint8Array(ct)) });
 }
 
-// Legacy-safe: anything that isn't valid {iv, ct} ciphertext is returned as-is.
-export async function decryptText(key: CryptoKey | null, stored: string): Promise<string> {
-  if (!key) return stored;
+function parseCiphertext(stored: string): { iv: string; ct: string } | null {
+  if (!stored.startsWith("{")) return null;
   let parsed: { iv?: unknown; ct?: unknown };
   try {
     parsed = JSON.parse(stored) as { iv?: unknown; ct?: unknown };
   } catch {
-    return stored;
+    return null;
   }
-  if (typeof parsed?.iv !== "string" || typeof parsed?.ct !== "string") return stored;
+  if (typeof parsed?.iv !== "string" || typeof parsed?.ct !== "string") return null;
+  return { iv: parsed.iv, ct: parsed.ct };
+}
+
+/**
+ * Branch on the message's own stored shape, not the room's current setting:
+ * valid {iv, ct} is ciphertext (placeholder when it can't be opened), and
+ * anything else is plain text that renders as-is.
+ */
+export async function decryptText(key: CryptoKey | null, stored: string): Promise<string> {
+  const parsed = parseCiphertext(stored);
+  if (!parsed) return stored;
+  if (!key) return ENCRYPTED_PLACEHOLDER;
 
   try {
     const plain = await crypto.subtle.decrypt(
@@ -81,7 +94,7 @@ export async function decryptText(key: CryptoKey | null, stored: string): Promis
     );
     return new TextDecoder().decode(plain);
   } catch {
-    return stored;
+    return ENCRYPTED_PLACEHOLDER;
   }
 }
 
@@ -89,7 +102,7 @@ export async function encryptBlob(key: CryptoKey, blob: Blob): Promise<Blob> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const buf = await blob.arrayBuffer();
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, buf);
-  return new Blob([iv, new Uint8Array(ct)]);
+  return new Blob([iv, new Uint8Array(ct)], { type: "application/octet-stream" });
 }
 
 export async function decryptBlob(key: CryptoKey, blob: Blob, type?: string): Promise<Blob> {
