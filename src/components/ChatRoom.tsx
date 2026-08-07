@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
+import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
@@ -8,6 +9,7 @@ import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
+  MESSAGE_PAGE_SIZE,
   fetchMessages,
   formatFileSize,
   formatTimestamp,
@@ -115,9 +117,7 @@ function MessageBody({
         <video className="win-video" src={mediaUrl} controls playsInline preload="metadata" />
       ) : null}
 
-      {mediaUrl && message.media_type === "audio" ? (
-        <audio src={mediaUrl} controls preload="metadata" style={{ width: "100%" }} />
-      ) : null}
+      {mediaUrl && message.media_type === "audio" ? <AudioPlayer src={mediaUrl} /> : null}
 
       {mediaUrl && message.media_type === "document" ? (
         <a className="win-file-card" href={mediaUrl} target="_blank" rel="noopener noreferrer">
@@ -154,6 +154,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [onlineCount, setOnlineCount] = useState(1);
   const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
   const [typingUser, setTypingUser] = useState<string | null>(null);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
@@ -164,6 +166,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSentRef = useRef(0);
   const typingTimeoutRef = useRef<number | null>(null);
+  const loadingOlderRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -205,6 +208,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     try {
       const rows = await fetchMessages(roomId);
       setMessages(rows);
+      setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
       if (pinnedRef.current) {
         requestAnimationFrame(scrollToBottom);
       } else {
@@ -214,6 +218,32 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       setWarning("Could not load messages. Check your connection.");
     }
   }, [roomId, scrollToBottom]);
+
+  // Backward pagination: prepend the previous page and keep the viewport still.
+  const loadOlder = useCallback(async () => {
+    const node = listRef.current;
+    if (!node || loadingOlderRef.current || !hasOlder) return;
+    const oldest = messages[0]?.created_at;
+    if (!oldest) return;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    const previousHeight = node.scrollHeight;
+    try {
+      const rows = await fetchMessages(roomId, oldest);
+      setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
+      if (rows.length) {
+        setMessages((current) => [...rows, ...current]);
+        requestAnimationFrame(() => {
+          node.scrollTop += node.scrollHeight - previousHeight;
+        });
+      }
+    } catch {
+      setWarning("Could not load older messages. Check your connection.");
+    } finally {
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+    }
+  }, [hasOlder, messages, roomId]);
 
   useEffect(() => {
     load();
@@ -366,6 +396,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     pinnedRef.current = atBottom;
     setPinned(atBottom);
     if (atBottom) setUnread(false);
+    if (node.scrollTop < 64) void loadOlder();
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -528,6 +559,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           <div className="window-body win-chat-body">
             <div className="win-msg-wrap">
               <div className="win-msg-list sunken-panel" ref={listRef} onScroll={handleScroll}>
+                {hasOlder ? (
+                  <p className="win-hint" style={{ textAlign: "center" }}>
+                    <button type="button" disabled={loadingOlder} onClick={() => void loadOlder()}>
+                      {loadingOlder ? "Loading..." : "Load older messages"}
+                    </button>
+                  </p>
+                ) : null}
                 {messages.length === 0 ? (
                   <p className="win-hint">No messages yet. Say hello!</p>
                 ) : null}

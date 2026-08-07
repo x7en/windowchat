@@ -416,3 +416,25 @@
   max-height: 70dvh;
   object-fit: contain;
 }
+
+.win-audio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.win-audio button {
+  min-width: 32px;
+  font-family: inherit;
+}
+
+.win-audio-seek {
+  flex: 1;
+  min-width: 60px;
+}
+
+.win-audio-time {
+  font-size: 11px;
+  white-space: nowrap;
+}
