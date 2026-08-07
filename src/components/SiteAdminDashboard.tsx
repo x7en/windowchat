@@ -34,8 +34,9 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
     setBusy(true);
     try {
       setRows(await siteAdminRooms());
-    } catch {
-      setWarning("The room list could not be loaded.");
+    } catch (err) {
+      console.error("[SiteAdminDashboard] load failed:", err);
+      setWarning(err instanceof Error ? err.message : "The room list could not be loaded.");
     } finally {
       setBusy(false);
     }
@@ -50,8 +51,9 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
     try {
       await siteAdminRemoveRoom({ data: { roomId: room.roomId } });
       await load();
-    } catch {
-      setWarning("That room could not be deleted.");
+    } catch (err) {
+      console.error("[SiteAdminDashboard] delete failed:", err);
+      setWarning(err instanceof Error ? err.message : "That room could not be deleted.");
     }
   }
 

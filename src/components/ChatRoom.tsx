@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
+import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
@@ -115,9 +116,7 @@ function MessageBody({
         <video className="win-video" src={mediaUrl} controls playsInline preload="metadata" />
       ) : null}
 
-      {mediaUrl && message.media_type === "audio" ? (
-        <audio src={mediaUrl} controls preload="metadata" style={{ width: "100%" }} />
-      ) : null}
+      {mediaUrl && message.media_type === "audio" ? <AudioPlayer src={mediaUrl} /> : null}
 
       {mediaUrl && message.media_type === "document" ? (
         <a className="win-file-card" href={mediaUrl} target="_blank" rel="noopener noreferrer">
