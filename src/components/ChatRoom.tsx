@@ -9,6 +9,7 @@ import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
+  MESSAGE_PAGE_SIZE,
   fetchMessages,
   formatFileSize,
   formatTimestamp,
@@ -153,6 +154,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [onlineCount, setOnlineCount] = useState(1);
   const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
   const [typingUser, setTypingUser] = useState<string | null>(null);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
