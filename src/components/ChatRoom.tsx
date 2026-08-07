@@ -166,6 +166,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSentRef = useRef(0);
   const typingTimeoutRef = useRef<number | null>(null);
+  const loadingOlderRef = useRef(false);
 
   useEffect(() => {
     let active = true;
