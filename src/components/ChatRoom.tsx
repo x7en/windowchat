@@ -396,6 +396,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     pinnedRef.current = atBottom;
     setPinned(atBottom);
     if (atBottom) setUnread(false);
+    if (node.scrollTop < 64) void loadOlder();
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -558,6 +559,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           <div className="window-body win-chat-body">
             <div className="win-msg-wrap">
               <div className="win-msg-list sunken-panel" ref={listRef} onScroll={handleScroll}>
+                {hasOlder ? (
+                  <p className="win-hint" style={{ textAlign: "center" }}>
+                    <button type="button" disabled={loadingOlder} onClick={() => void loadOlder()}>
+                      {loadingOlder ? "Loading..." : "Load older messages"}
+                    </button>
+                  </p>
+                ) : null}
                 {messages.length === 0 ? (
                   <p className="win-hint">No messages yet. Say hello!</p>
                 ) : null}
