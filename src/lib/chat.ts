@@ -29,16 +29,21 @@ export function mediaTypeForFile(file: File): MediaType {
   return "document";
 }
 
-export async function fetchMessages(roomId: string): Promise<ChatMessage[]> {
-  const { data, error } = await supabase
+export const MESSAGE_PAGE_SIZE = 100;
+
+// Newest page first; pass `before` (an ISO created_at) to walk backwards.
+export async function fetchMessages(roomId: string, before?: string): Promise<ChatMessage[]> {
+  let query = supabase
     .from("messages")
     .select("*")
     .eq("room_id", roomId)
-    .order("created_at", { ascending: true })
-    .limit(500);
+    .order("created_at", { ascending: false })
+    .limit(MESSAGE_PAGE_SIZE);
+  if (before) query = query.lt("created_at", before);
 
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as ChatMessage[];
+  return ((data ?? []) as unknown as ChatMessage[]).reverse();
 }
 
 // Uploads the file encrypted with the room key and returns the bare storage
