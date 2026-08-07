@@ -204,6 +204,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     try {
       const rows = await fetchMessages(roomId);
       setMessages(rows);
+      setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
       if (pinnedRef.current) {
         requestAnimationFrame(scrollToBottom);
       } else {
@@ -213,6 +214,32 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       setWarning("Could not load messages. Check your connection.");
     }
   }, [roomId, scrollToBottom]);
+
+  // Backward pagination: prepend the previous page and keep the viewport still.
+  const loadOlder = useCallback(async () => {
+    const node = listRef.current;
+    if (!node || loadingOlderRef.current || !hasOlder) return;
+    const oldest = messages[0]?.created_at;
+    if (!oldest) return;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    const previousHeight = node.scrollHeight;
+    try {
+      const rows = await fetchMessages(roomId, oldest);
+      setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
+      if (rows.length) {
+        setMessages((current) => [...rows, ...current]);
+        requestAnimationFrame(() => {
+          node.scrollTop += node.scrollHeight - previousHeight;
+        });
+      }
+    } catch {
+      setWarning("Could not load older messages. Check your connection.");
+    } finally {
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+    }
+  }, [hasOlder, messages, roomId]);
 
   useEffect(() => {
     load();
