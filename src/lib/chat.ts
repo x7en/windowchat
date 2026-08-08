@@ -120,6 +120,7 @@ export async function sendMessage(input: {
   fileName?: string | null;
   fileSize?: number | null;
   mediaEncrypted?: boolean | null;
+  senderUserId?: string | null;
   key: CryptoKey | null;
 }): Promise<void> {
   const plain = input.content ?? null;
@@ -129,6 +130,7 @@ export async function sendMessage(input: {
   const { error } = await supabase.from("messages").insert({
     room_id: input.roomId,
     sender_name: input.senderName,
+    sender_user_id: input.senderUserId ?? null,
     content,
     media_path: input.mediaPath ?? null,
     media_type: input.mediaType ?? "text",
