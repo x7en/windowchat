@@ -22,7 +22,7 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
   }, [profile.avatar_path]);
 
   return (
-    <div className="win-modal-backdrop">
+    <div className="win-overlay" role="dialog" aria-label="Profile">
       <div className="window win-dialog">
         <div className="title-bar">
           <div className="title-bar-text">Profile</div>
