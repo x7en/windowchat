@@ -63,7 +63,12 @@ export async function saveProfile(input: {
   avatarPath?: string | null;
 }): Promise<Profile> {
   const existing = await getProfile(input.userId);
-  const patch: Record<string, unknown> = {
+  const patch: {
+    display_name: string;
+    bio: string | null;
+    updated_at: string;
+    avatar_path?: string;
+  } = {
     display_name: input.displayName,
     bio: input.bio,
     updated_at: new Date().toISOString(),
