@@ -4,6 +4,7 @@ import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
+import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
 import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,8 @@ import {
   setRoomEncryption,
 } from "@/lib/rooms";
 
+
+import { avatarUrl, getProfiles, type Profile } from "@/lib/profiles";
 
 import type { ChatMessage, RoomSummary } from "@/types";
 
@@ -154,6 +157,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [onlineCount, setOnlineCount] = useState(1);
   const [othersLastRead, setOthersLastRead] = useState<string | null>(null);
   const [typingUser, setTypingUser] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<Record<string, Profile>>({});
+  const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
+  const [openProfile, setOpenProfile] = useState<{ profile: Profile; fallbackName: string } | null>(
+    null,
+  );
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
 
@@ -194,6 +202,46 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       active = false;
     };
   }, [messages, roomKey]);
+
+  // Names/avatars are read live from profiles so renames update old messages.
+  useEffect(() => {
+    let active = true;
+    const ids = new Set<string>();
+    for (const message of messages) {
+      if (message.sender_user_id) ids.add(message.sender_user_id);
+    }
+    if (userId) ids.add(userId);
+    const missing = Array.from(ids).filter((id) => !profiles[id]);
+    if (missing.length === 0) return;
+    getProfiles(missing)
+      .then((found) => {
+        if (active && Object.keys(found).length) {
+          setProfiles((current) => ({ ...current, ...found }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [messages, profiles, userId]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const entries = await Promise.all(
+        Object.values(profiles)
+          .filter((profile) => profile.avatar_path && !avatarUrls[profile.user_id])
+          .map(async (profile) => [profile.user_id, await avatarUrl(profile.avatar_path)] as const),
+      );
+      const next = Object.fromEntries(
+        entries.filter((entry): entry is [string, string] => Boolean(entry[1])),
+      );
+      if (active && Object.keys(next).length) setAvatarUrls((current) => ({ ...current, ...next }));
+    })();
+    return () => {
+      active = false;
+    };
+  }, [profiles, avatarUrls]);
 
   const scrollToBottom = useCallback(() => {
     const node = listRef.current;
@@ -409,6 +457,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       await sendMessage({
         roomId,
         senderName: screenName,
+        senderUserId: userId,
         content: text,
         mediaType: "text",
         key: encryptionOn ? roomKey : null,
@@ -440,6 +489,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       await sendMessage({
         roomId,
         senderName: screenName,
+        senderUserId: userId,
         content: null,
         mediaPath: path,
         mediaType,
@@ -570,13 +620,44 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   <p className="win-hint">No messages yet. Say hello!</p>
                 ) : null}
                 {messages.map((message) => {
-                  const mine = message.sender_name === screenName;
+                  const senderProfile = message.sender_user_id
+                    ? profiles[message.sender_user_id]
+                    : undefined;
+                  const mine = message.sender_user_id
+                    ? message.sender_user_id === userId
+                    : message.sender_name === screenName;
+                  const displayName = senderProfile?.display_name ?? message.sender_name;
+                  const avatar = message.sender_user_id
+                    ? avatarUrls[message.sender_user_id]
+                    : undefined;
                   const seen =
                     mine && othersLastRead !== null && othersLastRead >= message.created_at;
                   return (
                     <div key={message.id} className={mine ? "win-msg win-msg-mine" : "win-msg"}>
                       <div className="win-msg-meta">
-                        <strong>{message.sender_name}</strong>
+                        <button
+                          type="button"
+                          className="win-sender"
+                          disabled={!senderProfile}
+                          onClick={() =>
+                            senderProfile
+                              ? setOpenProfile({
+                                  profile: senderProfile,
+                                  fallbackName: message.sender_name,
+                                })
+                              : undefined
+                          }
+                        >
+                          {avatar ? (
+                            <img className="win-avatar" src={avatar} alt={`${displayName} avatar`} />
+                          ) : (
+                            <span className="win-avatar win-avatar-empty" aria-hidden="true" />
+                          )}
+                          <strong>{displayName}</strong>
+                          {senderProfile?.user_tag ? (
+                            <span className="win-user-tag">{senderProfile.user_tag}</span>
+                          ) : null}
+                        </button>
                         <span>{formatTimestamp(message.created_at)}</span>
                       </div>
                       <div className="win-bubble">
@@ -646,7 +727,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
-              Change name
+              Edit profile
             </button>
           </p>
           {isAdmin ? (
@@ -777,6 +858,14 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             />
           </div>
         </ConfirmDialog>
+      ) : null}
+
+      {openProfile ? (
+        <ProfileDialog
+          profile={openProfile.profile}
+          fallbackName={openProfile.fallbackName}
+          onClose={() => setOpenProfile(null)}
+        />
       ) : null}
 
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}

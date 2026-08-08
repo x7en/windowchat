@@ -44,6 +44,7 @@ export type Database = {
           media_type: string
           room_id: string
           sender_name: string
+          sender_user_id: string | null
         }
         Insert: {
           content?: string | null
@@ -56,6 +57,7 @@ export type Database = {
           media_type?: string
           room_id?: string
           sender_name: string
+          sender_user_id?: string | null
         }
         Update: {
           content?: string | null
@@ -68,6 +70,7 @@ export type Database = {
           media_type?: string
           room_id?: string
           sender_name?: string
+          sender_user_id?: string | null
         }
         Relationships: [
           {
@@ -85,6 +88,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profiles: {
+        Row: {
+          avatar_path: string | null
+          bio: string | null
+          display_name: string | null
+          updated_at: string
+          user_id: string
+          user_tag: string | null
+        }
+        Insert: {
+          avatar_path?: string | null
+          bio?: string | null
+          display_name?: string | null
+          updated_at?: string
+          user_id: string
+          user_tag?: string | null
+        }
+        Update: {
+          avatar_path?: string | null
+          bio?: string | null
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+          user_tag?: string | null
+        }
+        Relationships: []
       }
       room_members: {
         Row: {
@@ -229,6 +259,7 @@ export type Database = {
         Args: { p_enabled: boolean; p_room_id: string }
         Returns: boolean
       }
+      shares_room_with: { Args: { _user_id: string }; Returns: boolean }
       site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
       site_admin_list_rooms: {
         Args: never

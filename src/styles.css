@@ -438,3 +438,59 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* Profiles: avatars, permanent #tags and the clickable sender chip. */
+.win-avatar {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  border: 1px solid var(--win-shadow, #808080);
+  background: var(--win-face, #c0c0c0);
+  display: inline-block;
+  flex: none;
+}
+
+.win-avatar-lg {
+  width: 56px;
+  height: 56px;
+}
+
+.win-avatar-empty {
+  background:
+    linear-gradient(135deg, #dfdfdf 0%, #a9a9a9 100%);
+}
+
+.win-user-tag {
+  font-size: 10px;
+  color: #4a4a4a;
+}
+
+.win-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.win-sender:disabled {
+  cursor: default;
+  color: inherit;
+}
+
+.win-sender:not(:disabled):hover strong {
+  text-decoration: underline;
+}
+
+.win-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}

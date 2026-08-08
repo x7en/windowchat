@@ -85,6 +85,22 @@ function Index() {
     return <div className="desktop" />;
   }
 
+  // Profile first: you say who you are before creating or joining a room.
+  if (!screenName) {
+    return (
+      <main className="desktop-main">
+        <h1 className="sr-only">Choose your screen name</h1>
+        <ScreenNameDialog
+          userId={userId}
+          onSubmit={(name) => {
+            localStorage.setItem(NAME_KEY, name);
+            setScreenName(name);
+          }}
+        />
+      </main>
+    );
+  }
+
   if (!roomId) {
     return (
       <main className="desktop-main">
@@ -104,20 +120,6 @@ function Index() {
       <main className="desktop-main">
         <h1 className="sr-only">Site administration</h1>
         <SiteAdminDashboard roomName={roomId} onSignOut={signOut} />
-      </main>
-    );
-  }
-
-  if (!screenName) {
-    return (
-      <main className="desktop-main">
-        <h1 className="sr-only">Choose your screen name</h1>
-        <ScreenNameDialog
-          onSubmit={(name) => {
-            localStorage.setItem(NAME_KEY, name);
-            setScreenName(name);
-          }}
-        />
       </main>
     );
   }
