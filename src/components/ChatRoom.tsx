@@ -482,7 +482,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
   }
 
-  async function uploadAndSend(blob: Blob, fileName: string, mediaType: ChatMessage["media_type"]) {
+  async function uploadAndSend(
+    blob: Blob,
+    fileName: string,
+    mediaType: ChatMessage["media_type"],
+    durationSeconds?: number | null,
+  ) {
     const key = encryptionOn ? roomKey : null;
     if (encryptionOn && !key) {
       setWarning("This device is missing the room's encryption key, so it can't send attachments.");
