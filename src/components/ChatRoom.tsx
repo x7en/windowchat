@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
   MESSAGE_PAGE_SIZE,
+  countMessages,
   fetchMessages,
   formatFileSize,
   formatTimestamp,
@@ -120,7 +121,9 @@ function MessageBody({
         <video className="win-video" src={mediaUrl} controls playsInline preload="metadata" />
       ) : null}
 
-      {mediaUrl && message.media_type === "audio" ? <AudioPlayer src={mediaUrl} /> : null}
+      {mediaUrl && message.media_type === "audio" ? (
+        <AudioPlayer src={mediaUrl} knownDuration={message.duration_seconds ?? null} />
+      ) : null}
 
       {mediaUrl && message.media_type === "document" ? (
         <a className="win-file-card" href={mediaUrl} target="_blank" rel="noopener noreferrer">
@@ -138,6 +141,7 @@ function MessageBody({
 
 export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [plainText, setPlainText] = useState<Record<string, string>>({});
   const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
   const [draft, setDraft] = useState("");
@@ -257,6 +261,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       const rows = await fetchMessages(roomId);
       setMessages(rows);
       setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
+      // Real total, independent of what's paginated in.
+      countMessages(roomId)
+        .then(setTotalCount)
+        .catch(() => undefined);
       if (pinnedRef.current) {
         requestAnimationFrame(scrollToBottom);
       } else {
@@ -390,6 +398,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     try {
       await adminClearRoomMessages({ data: { roomId } });
       setMessages([]);
+      setTotalCount(0);
     } catch (error) {
       setWarning(
         error instanceof Error
@@ -408,9 +417,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
         (payload) => {
           const incoming = payload.new as ChatMessage;
-          setMessages((current) =>
-            current.some((message) => message.id === incoming.id) ? current : [...current, incoming],
-          );
+          setMessages((current) => {
+            if (current.some((message) => message.id === incoming.id)) return current;
+            setTotalCount((count) => count + 1);
+            return [...current, incoming];
+          });
           if (pinnedRef.current) {
             requestAnimationFrame(scrollToBottom);
           } else {
@@ -471,7 +482,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
   }
 
-  async function uploadAndSend(blob: Blob, fileName: string, mediaType: ChatMessage["media_type"]) {
+  async function uploadAndSend(
+    blob: Blob,
+    fileName: string,
+    mediaType: ChatMessage["media_type"],
+    durationSeconds?: number | null,
+  ) {
     const key = encryptionOn ? roomKey : null;
     if (encryptionOn && !key) {
       setWarning("This device is missing the room's encryption key, so it can't send attachments.");
@@ -496,6 +512,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         fileName,
         fileSize: blob.size,
         mediaEncrypted: encrypted,
+        durationSeconds: durationSeconds ?? null,
         key,
       });
       scrollToBottom();
@@ -524,13 +541,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     await uploadAndSend(blob, `snapshot-${Date.now()}.jpg`, "image");
   }
 
-  async function handleVoice(blob: Blob) {
+  async function handleVoice(blob: Blob, durationSeconds: number) {
     setVoiceOpen(false);
     if (blob.size > MAX_FILE_BYTES) {
       setWarning("That recording is larger than 10 MB. Please record a shorter message.");
       return;
     }
-    await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio");
+    await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio", durationSeconds);
   }
 
   async function handleToggleEncryption(enable: boolean) {
@@ -627,9 +644,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                     ? message.sender_user_id === userId
                     : message.sender_name === screenName;
                   const displayName = senderProfile?.display_name ?? message.sender_name;
-                  const avatar = message.sender_user_id
-                    ? avatarUrls[message.sender_user_id]
-                    : undefined;
                   const seen =
                     mine && othersLastRead !== null && othersLastRead >= message.created_at;
                   return (
@@ -648,11 +662,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                               : undefined
                           }
                         >
-                          {avatar ? (
-                            <img className="win-avatar" src={avatar} alt={`${displayName} avatar`} />
-                          ) : (
-                            <span className="win-avatar win-avatar-empty" aria-hidden="true" />
-                          )}
                           <strong>{displayName}</strong>
                           {senderProfile?.user_tag ? (
                             <span className="win-user-tag">{senderProfile.user_tag}</span>
@@ -722,7 +731,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
           <p className="status-bar-field">Room: {roomId}</p>
-          <p className="status-bar-field">{messages.length} messages</p>
+          <p className="status-bar-field">{totalCount} messages</p>
           <p className="status-bar-field">{onlineCount} online</p>
 
           <p className="status-bar-field">

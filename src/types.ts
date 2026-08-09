@@ -9,6 +9,7 @@ export interface ChatMessage {
   media_path: string | null;
   media_type: MediaType;
   media_encrypted: boolean | null;
+  duration_seconds?: number | null;
   file_name: string | null;
   file_size: number | null;
   created_at: string;

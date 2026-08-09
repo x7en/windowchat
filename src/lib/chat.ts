@@ -31,6 +31,16 @@ export function mediaTypeForFile(file: File): MediaType {
 
 export const MESSAGE_PAGE_SIZE = 100;
 
+// Real room total, independent of what's currently paginated into state.
+export async function countMessages(roomId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("messages")
+    .select("*", { count: "exact", head: true })
+    .eq("room_id", roomId);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
 // Newest page first; pass `before` (an ISO created_at) to walk backwards.
 export async function fetchMessages(roomId: string, before?: string): Promise<ChatMessage[]> {
   let query = supabase
@@ -120,6 +130,7 @@ export async function sendMessage(input: {
   fileName?: string | null;
   fileSize?: number | null;
   mediaEncrypted?: boolean | null;
+  durationSeconds?: number | null;
   senderUserId?: string | null;
   key: CryptoKey | null;
 }): Promise<void> {
@@ -135,6 +146,7 @@ export async function sendMessage(input: {
     media_path: input.mediaPath ?? null,
     media_type: input.mediaType ?? "text",
     media_encrypted: input.mediaEncrypted ?? null,
+    duration_seconds: input.durationSeconds ?? null,
     file_name: input.fileName ?? null,
     file_size: input.fileSize ?? null,
   });
