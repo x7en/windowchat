@@ -8,18 +8,29 @@ function clock(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
+function usable(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
 /** Win98-skinned voice message player. Decryption happens upstream. */
-export function AudioPlayer({ src }: { src: string }) {
+export function AudioPlayer({
+  src,
+  knownDuration,
+}: {
+  src: string;
+  knownDuration?: number | null;
+}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(usable(knownDuration ?? 0) ? knownDuration! : 0);
 
   useEffect(() => {
     setPlaying(false);
     setCurrent(0);
-    setDuration(0);
-  }, [src]);
+    setDuration(usable(knownDuration ?? 0) ? knownDuration! : 0);
+  }, [src, knownDuration]);
+
 
   function toggle() {
     const node = audioRef.current;
@@ -52,12 +63,14 @@ export function AudioPlayer({ src }: { src: string }) {
         }}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => {
+          // Chromium reports Infinity/0 for MediaRecorder webm; prefer the recorded length.
           const value = event.currentTarget.duration;
-          setDuration(Number.isFinite(value) ? value : 0);
+          if (usable(value)) setDuration(value);
+          else if (usable(knownDuration ?? 0)) setDuration(knownDuration!);
         }}
         onDurationChange={(event) => {
           const value = event.currentTarget.duration;
-          if (Number.isFinite(value)) setDuration(value);
+          if (usable(value)) setDuration(value);
         }}
       />
       <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
