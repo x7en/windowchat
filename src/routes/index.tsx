@@ -39,6 +39,7 @@ function Index() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [screenName, setScreenName] = useState<string | null>(null);
   const [siteAdmin, setSiteAdmin] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -105,12 +106,25 @@ function Index() {
     return (
       <main className="desktop-main">
         <h1 className="sr-only">Windows 98 retro chatroom</h1>
-        <LoginModal
-          onSuccess={(id) => {
-            localStorage.setItem(ROOM_KEY, id);
-            setRoomId(id);
-          }}
-        />
+        {editingProfile ? (
+          <ScreenNameDialog
+            userId={userId}
+            onCancel={() => setEditingProfile(false)}
+            onSubmit={(name) => {
+              localStorage.setItem(NAME_KEY, name);
+              setScreenName(name);
+              setEditingProfile(false);
+            }}
+          />
+        ) : (
+          <LoginModal
+            onEditProfile={() => setEditingProfile(true)}
+            onSuccess={(id) => {
+              localStorage.setItem(ROOM_KEY, id);
+              setRoomId(id);
+            }}
+          />
+        )}
       </main>
     );
   }
