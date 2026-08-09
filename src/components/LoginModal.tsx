@@ -14,6 +14,7 @@ import type { RoomSummary } from "@/types";
 
 interface LoginModalProps {
   onSuccess: (roomId: string) => void;
+  onEditProfile: () => void;
 }
 
 interface Invite {
@@ -23,7 +24,7 @@ interface Invite {
   encryptionKey: string | null;
 }
 
-export function LoginModal({ onSuccess }: LoginModalProps) {
+export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [mode, setMode] = useState<"join" | "create">("join");
   const [roomId, setRoomId] = useState("");
   const [password, setPassword] = useState("");
@@ -254,6 +255,18 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             <li role="tab" aria-selected={mode === "create"}>
               <a href="#create" onClick={(e) => { e.preventDefault(); setMode("create"); setError(null); }}>
                 Create Room
+              </a>
+            </li>
+            <li role="tab" aria-selected={false}>
+              <a
+                href="#profile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setError(null);
+                  onEditProfile();
+                }}
+              >
+                Profile
               </a>
             </li>
           </menu>
