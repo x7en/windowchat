@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import { AudioPlayer } from "@/components/AudioPlayer";
+
 interface VoiceRecorderModalProps {
-  onSend: (blob: Blob) => void;
+  onSend: (blob: Blob, durationSeconds: number) => void;
   onClose: () => void;
 }
 
@@ -12,11 +14,15 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [recordedSeconds, setRecordedSeconds] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const blobRef = useRef<Blob | null>(null);
   const timerRef = useRef<number | null>(null);
+  // The live counter is the only reliable duration; webm metadata often lies.
+  const secondsRef = useRef(0);
+
 
   function stopTimer() {
     if (timerRef.current !== null) {
@@ -43,6 +49,8 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
     setPreviewUrl(null);
     blobRef.current = null;
     chunksRef.current = [];
+    secondsRef.current = 0;
+    setRecordedSeconds(0);
     setSeconds(0);
 
     try {
@@ -58,6 +66,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
         stopTracks();
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         blobRef.current = blob;
+        setRecordedSeconds(secondsRef.current);
         setPreviewUrl(URL.createObjectURL(blob));
         setRecording(false);
       };
@@ -67,6 +76,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
       timerRef.current = window.setInterval(() => {
         setSeconds((value) => {
           const next = value + 1;
+          secondsRef.current = next;
           if (next >= MAX_SECONDS) recorderRef.current?.stop();
           return next;
         });
@@ -82,7 +92,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
   function handleSend() {
     if (!blobRef.current) return;
-    onSend(blobRef.current);
+    onSend(blobRef.current, recordedSeconds || secondsRef.current);
   }
 
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -103,7 +113,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
             {recording ? `● Recording… ${clock}` : previewUrl ? "Review your voice message." : "Ready to record (2 minute limit)."}
           </p>
 
-          {previewUrl ? <audio src={previewUrl} controls style={{ width: "100%" }} /> : null}
+          {previewUrl ? <AudioPlayer src={previewUrl} knownDuration={recordedSeconds} /> : null}
 
           <div className="win-dialog-actions">
             {recording ? (
