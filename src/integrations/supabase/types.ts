@@ -36,6 +36,7 @@ export type Database = {
         Row: {
           content: string | null
           created_at: string
+          duration_seconds: number | null
           file_name: string | null
           file_size: number | null
           id: string
@@ -49,6 +50,7 @@ export type Database = {
         Insert: {
           content?: string | null
           created_at?: string
+          duration_seconds?: number | null
           file_name?: string | null
           file_size?: number | null
           id?: string
@@ -62,6 +64,7 @@ export type Database = {
         Update: {
           content?: string | null
           created_at?: string
+          duration_seconds?: number | null
           file_name?: string | null
           file_size?: number | null
           id?: string
