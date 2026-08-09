@@ -512,6 +512,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         fileName,
         fileSize: blob.size,
         mediaEncrypted: encrypted,
+        durationSeconds: durationSeconds ?? null,
         key,
       });
       scrollToBottom();
