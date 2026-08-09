@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
   MESSAGE_PAGE_SIZE,
+  countMessages,
   fetchMessages,
   formatFileSize,
   formatTimestamp,
@@ -637,9 +638,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                     ? message.sender_user_id === userId
                     : message.sender_name === screenName;
                   const displayName = senderProfile?.display_name ?? message.sender_name;
-                  const avatar = message.sender_user_id
-                    ? avatarUrls[message.sender_user_id]
-                    : undefined;
                   const seen =
                     mine && othersLastRead !== null && othersLastRead >= message.created_at;
                   return (
