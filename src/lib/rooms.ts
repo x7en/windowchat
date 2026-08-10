@@ -52,7 +52,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 
   const { data, error } = await supabase
     .from("room_members")
-    .select("room_id, joined_at, last_read_at, rooms(id, name, admin_user_id)")
+    .select("room_id, joined_at, last_read_at, rooms(id, name, admin_user_id, is_site_admin)")
     .eq("user_id", myId)
     .order("joined_at", { ascending: true });
 
@@ -64,8 +64,9 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
         id: string;
         name: string | null;
         admin_user_id: string | null;
+        is_site_admin: boolean;
       } | null;
-      if (!room) return null;
+      if (!room || room.is_site_admin) return null;
       return {
         id: room.id,
         name: room.name ?? room.id,
