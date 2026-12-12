@@ -37,3 +37,6 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Build output (Vercel)
+.vercel

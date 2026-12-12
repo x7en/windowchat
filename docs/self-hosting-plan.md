@@ -151,6 +151,13 @@ the browser assets is not enough: room deletion, message clearing and the site-a
 actions are TanStack server functions that need the server runtime and the service-role
 key. A static host cannot run them.
 
+The Vite config picks the Nitro preset from the environment: `vercel` when `VERCEL=1`
+(which Vercel sets during its own builds), `node-server` everywhere else. Set
+`NITRO_PRESET` to override either. On Vercel, the build needs `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` at **build** time (they are compiled into the browser
+bundle) and `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and
+`APP_ORIGIN` at runtime. Keep the service-role key out of `VITE_*`; it is server-only.
+
 Put the app behind an HTTPS reverse proxy (Caddy, nginx) on a domain you own, and keep
 the Supabase API reachable over HTTPS and WebSockets from the browser. Databases and
 admin interfaces should not be publicly reachable.
