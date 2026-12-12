@@ -57,7 +57,7 @@ export type Database = {
           media_encrypted?: boolean | null
           media_path?: string | null
           media_type?: string
-          room_id?: string
+          room_id: string
           sender_name: string
           sender_user_id?: string | null
         }

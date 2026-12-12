@@ -1,10 +1,34 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# Contributing to WindowChat
+
+WindowChat is now installed fresh, not migrated from another backend. Keep that
+property in mind when changing anything below.
+
+## Ground rules
+
+- Do not rewrite published git history. Add commits; do not force-push, rebase,
+  amend or squash commits that are already pushed.
+- Keep the branch in a working state. Run `bun run typecheck`, `bun run test` and
+  `bun run build` before you push.
+- Never commit real environment files or secrets. `.env` is not tracked; use
+  `.env.local` locally and the host's secret store in production. Only
+  `SUPABASE_SERVICE_ROLE_KEY` is secret.
+
+## Database changes
+
+- [`supabase/migrations/20261212000000_windowchat.sql`](supabase/migrations/20261212000000_windowchat.sql)
+  is the one baseline for a new, empty project. Do not edit it once a project has been
+  created from it; add a new, dated migration instead.
+- [`supabase/legacy-migrations/`](supabase/legacy-migrations) is history from the previous
+  installation. Never replay or renumber it. It is excluded from `supabase db push`
+  precisely so an old, partly destructive chain cannot run by accident.
+- Update [`src/integrations/supabase/types.ts`](src/integrations/supabase/types.ts) with any
+  schema change, and extend [`tests/windowchat-baseline.test.mjs`](tests/windowchat-baseline.test.mjs)
+  if the change affects tables, grants, policies, functions or Storage rules.
+
+## Configuration
+
+- Do not reintroduce a provider-specific Vite preset, a package-cache registry or a
+  hosted editor integration. [`vite.config.ts`](vite.config.ts) should stay a plain
+  Vite + TanStack Start + Nitro `node-server` build.
+- New environment variables belong in [`.env.example`](.env.example) with a safe
+  placeholder, and in the table in the README.

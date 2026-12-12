@@ -21,7 +21,13 @@ import {
   splitLinks,
   uploadChatMedia,
 } from "@/lib/chat";
-import { decryptText, generateRoomKey, loadRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
+import {
+  decryptText,
+  generateRoomKey,
+  loadRoomKey,
+  readRoomKey,
+  storeRoomKey,
+} from "@/lib/roomCrypto";
 import { adminClearRoomMessages, adminDeleteRoom } from "@/lib/roomAdmin.functions";
 import {
   changeRoomPassword,
@@ -30,7 +36,6 @@ import {
   markRoomRead,
   setRoomEncryption,
 } from "@/lib/rooms";
-
 
 import { avatarUrl, getProfiles, type Profile } from "@/lib/profiles";
 
@@ -408,7 +413,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
   }
 
-
   useEffect(() => {
     const channel = supabase
       .channel(`room-${roomId}`)
@@ -458,10 +462,25 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     if (node.scrollTop < 64) void loadOlder();
   }
 
+  // Room settings and this device's key load asynchronously. Sending before they
+  // arrive could write plaintext into an encrypted room, so hold the draft.
+  const settingsLoading = room === null;
+  const missingKey = room !== null && encryptionOn && roomKey === null;
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
     if (!text || sending) return;
+    if (settingsLoading) {
+      setWarning("Still opening the room. Try again in a moment.");
+      return;
+    }
+    if (missingKey) {
+      setWarning(
+        "This device is missing the room's encryption key, so it can't send messages. Ask the room admin to share the key, then reload.",
+      );
+      return;
+    }
     setSending(true);
     setDraft("");
     try {
@@ -472,11 +491,16 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         content: text,
         mediaType: "text",
         key: encryptionOn ? roomKey : null,
+        encrypted: encryptionOn,
       });
       scrollToBottom();
-    } catch {
+    } catch (error) {
       setDraft(text);
-      setWarning("Message could not be sent. Try again.");
+      setWarning(
+        error instanceof Error && error.message
+          ? `Message could not be sent: ${error.message}`
+          : "Message could not be sent. Try again.",
+      );
     } finally {
       setSending(false);
     }
@@ -489,6 +513,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     durationSeconds?: number | null,
   ) {
     const key = encryptionOn ? roomKey : null;
+    if (settingsLoading) {
+      setWarning("Still opening the room. Try again in a moment.");
+      return;
+    }
     if (encryptionOn && !key) {
       setWarning("This device is missing the room's encryption key, so it can't send attachments.");
       return;
@@ -514,6 +542,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         mediaEncrypted: encrypted,
         durationSeconds: durationSeconds ?? null,
         key,
+        encrypted: encryptionOn,
       });
       scrollToBottom();
     } catch (error) {
@@ -674,18 +703,29 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                           message={message}
                           text={plainText[message.id] ?? null}
                           roomKey={roomKey}
-                          onOpenImage={(item, url) =>
-                            setPreview({ url, fileName: item.file_name })
-                          }
+                          onOpenImage={(item, url) => setPreview({ url, fileName: item.file_name })}
                         />
                       </div>
-                      {seen ? <div className="win-msg-meta"><span>Seen</span></div> : null}
+                      {seen ? (
+                        <div className="win-msg-meta">
+                          <span>Seen</span>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
               </div>
 
               {typingUser ? <p className="win-hint">{typingUser} is typing…</p> : null}
+
+              {settingsLoading ? (
+                <p className="win-hint">Opening the room…</p>
+              ) : missingKey ? (
+                <p className="win-hint">
+                  This device has no copy of the room key, so it can only read plaintext history.
+                  Ask the room admin to share the key, then reload.
+                </p>
+              ) : null}
 
               {!pinned && unread ? (
                 <button type="button" className="win-new-messages" onClick={scrollToBottom}>
@@ -705,16 +745,31 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   notifyTyping();
                 }}
               />
-              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending}>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={sending || settingsLoading}
+              >
                 Attach
               </button>
-              <button type="button" onClick={() => setCameraOpen(true)} disabled={sending}>
+              <button
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                disabled={sending || settingsLoading}
+              >
                 Take Snapshot
               </button>
-              <button type="button" onClick={() => setVoiceOpen(true)} disabled={sending}>
+              <button
+                type="button"
+                onClick={() => setVoiceOpen(true)}
+                disabled={sending || settingsLoading}
+              >
                 Record Voice
               </button>
-              <button type="submit" disabled={sending || !draft.trim()}>
+              <button
+                type="submit"
+                disabled={sending || settingsLoading || missingKey || !draft.trim()}
+              >
                 Send
               </button>
               <input
@@ -752,7 +807,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <button
                   type="button"
                   className="win-link"
-                  onClick={() => setConfirmAction(encryptionOn ? "encryption-off" : "encryption-on")}
+                  onClick={() =>
+                    setConfirmAction(encryptionOn ? "encryption-off" : "encryption-on")
+                  }
                 >
                   Encryption: {encryptionOn ? "On" : "Off"}
                 </button>

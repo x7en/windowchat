@@ -5,8 +5,7 @@ import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
 import { SiteAdminDashboard } from "@/components/SiteAdminDashboard";
-import { ensureAnonSession, isSiteAdminRoom } from "@/lib/rooms";
-
+import { ensureAnonSession, isRoomMember, isSiteAdminRoom } from "@/lib/rooms";
 
 const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
@@ -27,7 +26,7 @@ export const Route = createFileRoute("/")({
           "Create or join private retro chat rooms with realtime messaging, file sharing and camera snapshots.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -41,20 +40,42 @@ function Index() {
   const [siteAdmin, setSiteAdmin] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
 
+  // Start a session, then trust a remembered room only if this session is
+  // still a member of it. A replaced anonymous session keeps the handle but
+  // must join again, so the old room ID is dropped rather than reopened.
   useEffect(() => {
     let active = true;
-    ensureAnonSession()
-      .then((id) => {
-        if (!active) return;
-        setUserId(id);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!active) return;
-        setRoomId(localStorage.getItem(ROOM_KEY));
-        setScreenName(localStorage.getItem(NAME_KEY));
-        setReady(true);
-      });
+
+    async function restore() {
+      let id: string | null = null;
+      try {
+        id = await ensureAnonSession();
+      } catch {
+        // Offline or a rejected session: fall back to the profile screen and
+        // let the next visit retry instead of wedging the app.
+        id = null;
+      }
+      if (!active) return;
+
+      const remembered = localStorage.getItem(ROOM_KEY);
+      let validRoom: string | null = null;
+      if (remembered && id) {
+        try {
+          validRoom = (await isRoomMember(remembered)) ? remembered : null;
+        } catch {
+          validRoom = null;
+        }
+      }
+      if (!active) return;
+
+      if (remembered && !validRoom) localStorage.removeItem(ROOM_KEY);
+      setUserId(id);
+      setRoomId(validRoom);
+      setScreenName(localStorage.getItem(NAME_KEY));
+      setReady(true);
+    }
+
+    void restore();
     return () => {
       active = false;
     };
@@ -155,4 +176,3 @@ function Index() {
     </main>
   );
 }
-

@@ -1,8 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getRequest } from "@tanstack/react-start/server";
 import type {} from "@tanstack/react-start";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+// The sitemap needs absolute URLs. Set APP_ORIGIN (for example
+// https://chat.example.com) when the deployment runs behind a proxy that
+// rewrites the Host header; otherwise the incoming request's origin is used.
+function resolveOrigin(): string | null {
+  const configured = process.env.APP_ORIGIN?.trim();
+  if (configured) return configured.replace(/\/+$/, "");
+
+  const request = getRequest();
+  if (!request) return null;
+
+  const proto =
+    request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.replace(":", "");
+  const host = request.headers.get("host");
+  if (!host) return null;
+  return `${proto}://${host}`;
+}
+
+function escapeXml(value: string): string {
+  return value.replace(/[<>&'"]/g, (char) =>
+    char === "<"
+      ? "&lt;"
+      : char === ">"
+        ? "&gt;"
+        : char === "&"
+          ? "&amp;"
+          : char === "'"
+            ? "&apos;"
+            : "&quot;",
+  );
+}
 
 interface SitemapEntry {
   path: string;
@@ -15,12 +44,20 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
+        const origin = resolveOrigin();
+        if (!origin) {
+          return new Response("Set APP_ORIGIN to publish a sitemap", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+          });
+        }
+
         const entries: SitemapEntry[] = [{ path: "/", changefreq: "weekly", priority: "1.0" }];
 
         const urls = entries.map((e) =>
           [
             `  <url>`,
-            `    <loc>${BASE_URL}${e.path}</loc>`,
+            `    <loc>${escapeXml(`${origin}${e.path}`)}</loc>`,
             e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>` : null,
             e.changefreq ? `    <changefreq>${e.changefreq}</changefreq>` : null,
             e.priority ? `    <priority>${e.priority}</priority>` : null,

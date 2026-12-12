@@ -108,6 +108,27 @@ export async function getRoom(roomId: string): Promise<RoomSummary | null> {
   };
 }
 
+/**
+ * True when the signed-in session is still a member of the room. Used before
+ * reopening a remembered room, because anonymous sessions can be replaced and
+ * stored room IDs can outlive the membership they came from.
+ */
+export async function isRoomMember(roomId: string): Promise<boolean> {
+  const { data: session } = await supabase.auth.getSession();
+  const myId = session.session?.user?.id ?? null;
+  if (!myId) return false;
+
+  const { data, error } = await supabase
+    .from("room_members")
+    .select("room_id")
+    .eq("room_id", roomId)
+    .eq("user_id", myId)
+    .maybeSingle();
+
+  if (error) return false;
+  return data?.room_id === roomId;
+}
+
 export async function markRoomRead(roomId: string): Promise<void> {
   const { data: session } = await supabase.auth.getSession();
   const myId = session.session?.user?.id;
@@ -151,7 +172,6 @@ export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
     .maybeSingle();
   return data?.is_site_admin === true;
 }
-
 
 export async function setRoomEncryption(roomId: string, enabled: boolean): Promise<boolean> {
   const { data, error } = await supabase.rpc("set_room_encryption", {

@@ -7,11 +7,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
-
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -38,9 +36,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -79,15 +74,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "window chat" },
-      { name: "description", content: "Kind Prompt Companion helps users follow prompts accurately and efficiently." },
+      {
+        name: "description",
+        content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
+      },
       { property: "og:title", content: "window chat" },
-      { property: "og:description", content: "Kind Prompt Companion helps users follow prompts accurately and efficiently." },
+      {
+        property: "og:description",
+        content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "window chat" },
-      { name: "twitter:description", content: "Kind Prompt Companion helps users follow prompts accurately and efficiently." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/af29a036-e0bf-44f6-ab39-3d9d978b945c" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/af29a036-e0bf-44f6-ab39-3d9d978b945c" },
+      {
+        name: "twitter:description",
+        content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
+      },
     ],
     links: [
       { rel: "stylesheet", href: "/98/98.css" },

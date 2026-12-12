@@ -42,7 +42,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [inviteText, setInviteText] = useState("");
   const [copied, setCopied] = useState(false);
 
-
   useEffect(() => {
     let active = true;
     listMyRooms()
@@ -65,7 +64,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     }
     onSuccess(id);
   }
-
 
   function applyInvitePaste(raw: string) {
     setInviteText(raw);
@@ -103,9 +101,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         }
       }
 
-      const ok = recovering
-        ? await reclaimAdmin(id, recoveryPhrase)
-        : await joinRoom(id, password);
+      const ok = recovering ? await reclaimAdmin(id, recoveryPhrase) : await joinRoom(id, password);
       if (ok) {
         const normalized = id
           .trim()
@@ -138,7 +134,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       setBusy(false);
     }
   }
-
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -178,7 +173,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     ]
       .filter((line): line is string => line !== null)
       .join("\n");
-
 
     return (
       <div className="desktop">
@@ -248,12 +242,26 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         <div className="window-body">
           <menu role="tablist">
             <li role="tab" aria-selected={mode === "join"}>
-              <a href="#join" onClick={(e) => { e.preventDefault(); setMode("join"); setError(null); }}>
+              <a
+                href="#join"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMode("join");
+                  setError(null);
+                }}
+              >
                 Join Room
               </a>
             </li>
             <li role="tab" aria-selected={mode === "create"}>
-              <a href="#create" onClick={(e) => { e.preventDefault(); setMode("create"); setError(null); }}>
+              <a
+                href="#create"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMode("create");
+                  setError(null);
+                }}
+              >
                 Create Room
               </a>
             </li>
@@ -270,7 +278,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
               </a>
             </li>
           </menu>
-
 
           <div className="window" role="tabpanel">
             <div className="window-body">
@@ -332,9 +339,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     />
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
-                    Only encrypted rooms need a key — ask the room admin. Leave it blank for a
-                    plain room, or to enter an unencrypted room without reading its older
-                    encrypted history. The key is stored on this device only.
+                    Only encrypted rooms need a key — ask the room admin. Leave it blank for a plain
+                    room, or to enter an unencrypted room without reading its older encrypted
+                    history. The key is stored on this device only.
                   </p>
 
                   <div className="field-row">
@@ -373,7 +380,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                 </form>
               ) : (
                 <form onSubmit={handleCreate}>
-                  <p style={{ marginTop: 0 }}>Name your room. Leave the password blank for an open room.</p>
+                  <p style={{ marginTop: 0 }}>
+                    Name your room. Leave the password blank for an open room.
+                  </p>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-name">Room Name:</label>
                     <input
@@ -441,9 +450,12 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                   <ul className="tree-view" style={{ maxHeight: 120, overflowY: "auto" }}>
                     {myRooms.map((room) => (
                       <li key={room.id}>
-                        <button type="button" className="win-link" onClick={() => openRoom(room.id)}>
-                          {room.name} ({room.id})
-                          {room.unread ? ` [${room.unread} new]` : ""}
+                        <button
+                          type="button"
+                          className="win-link"
+                          onClick={() => openRoom(room.id)}
+                        >
+                          {room.name} ({room.id}){room.unread ? ` [${room.unread} new]` : ""}
                         </button>
                       </li>
                     ))}

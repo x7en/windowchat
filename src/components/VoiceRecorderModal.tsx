@@ -23,7 +23,6 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   // The live counter is the only reliable duration; webm metadata often lies.
   const secondsRef = useRef(0);
 
-
   function stopTimer() {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
@@ -107,10 +106,18 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
           </div>
         </div>
         <div className="window-body">
-          {error ? <p role="alert" className="win-error">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="win-error">
+              {error}
+            </p>
+          ) : null}
 
           <p style={{ marginTop: 0 }}>
-            {recording ? `● Recording… ${clock}` : previewUrl ? "Review your voice message." : "Ready to record (2 minute limit)."}
+            {recording
+              ? `● Recording… ${clock}`
+              : previewUrl
+                ? "Review your voice message."
+                : "Ready to record (2 minute limit)."}
           </p>
 
           {previewUrl ? <AudioPlayer src={previewUrl} knownDuration={recordedSeconds} /> : null}

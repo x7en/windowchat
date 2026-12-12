@@ -77,12 +77,10 @@ export async function uploadChatMedia(
 
   // Encrypted bytes are not the original media any more, so upload them under
   // a generic content type rather than inheriting the recording's type.
-  const { error: uploadError } = await supabase.storage
-    .from("chat-media")
-    .upload(path, payload, {
-      contentType: key ? "application/octet-stream" : blob.type || "application/octet-stream",
-      upsert: false,
-    });
+  const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, payload, {
+    contentType: key ? "application/octet-stream" : blob.type || "application/octet-stream",
+    upsert: false,
+  });
 
   if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
   return { path, encrypted: Boolean(key) };
@@ -133,10 +131,25 @@ export async function sendMessage(input: {
   durationSeconds?: number | null;
   senderUserId?: string | null;
   key: CryptoKey | null;
+  /**
+   * Whether the room is encrypted. Defaults to true so a caller that forgets
+   * to pass a key fails instead of writing plaintext into an encrypted room.
+   */
+  encrypted?: boolean;
 }): Promise<void> {
+  if (input.encrypted !== false) {
+    if (!input.key) {
+      throw new Error(
+        "This device is missing the room's encryption key, so it can't send messages.",
+      );
+    }
+    if (!input.content) {
+      throw new Error("There is nothing to send.");
+    }
+  }
+
   const plain = input.content ?? null;
-  const content =
-    plain && input.key ? await encryptText(input.key, plain) : plain;
+  const content = plain && input.key ? await encryptText(input.key, plain) : plain;
 
   const { error } = await supabase.from("messages").insert({
     room_id: input.roomId,

@@ -46,7 +46,7 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
       return;
     }
     if (!userId) {
-      onSubmit(trimmed);
+      setError("Not signed in yet. Check your connection and try again in a moment.");
       return;
     }
 
@@ -91,7 +91,11 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
                 <button type="button" onClick={() => fileRef.current?.click()}>
                   Choose picture
                 </button>
-                {tag ? <p className="win-user-tag" style={{ margin: "4px 0 0" }}>{tag}</p> : null}
+                {tag ? (
+                  <p className="win-user-tag" style={{ margin: "4px 0 0" }}>
+                    {tag}
+                  </p>
+                ) : null}
               </div>
               <input
                 ref={fileRef}

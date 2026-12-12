@@ -31,7 +31,6 @@ export function AudioPlayer({
     setDuration(usable(knownDuration ?? 0) ? knownDuration! : 0);
   }, [src, knownDuration]);
 
-
   function toggle() {
     const node = audioRef.current;
     if (!node) return;

@@ -2,6 +2,9 @@
 
 A nostalgic Windows 98-style retro chat application with modern real-time features. Create or join private chat rooms with password protection, end-to-end encryption, and rich media sharing capabilities.
 
+- [Architecture and encryption guide](docs/WindowChat_Guide.md) — how the browser, server and Supabase work together, and where messages, keys and files live.
+- [Fresh installation guide](docs/self-hosting-plan.md) — set up a new, empty Supabase project, verify it, build the Node server and operate it.
+
 ## Features
 
 ### Core Chat Functionality
@@ -10,6 +13,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **Read Receipts** — See when others have read your messages
 - **Typing Indicators** — Know when someone is typing in the room
 - **Status Tracking** — View online members and message counts
+- **Profiles** — Choose a screen name, bio and avatar
 
 ### Media & Content
 - **File Sharing** — Upload and share images, videos, documents, and audio files (up to 10 MB)
@@ -21,7 +25,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 ### Security & Privacy
 - **End-to-End Encryption** — Optional per-room encryption with shared cryptographic keys
 - **Anonymous Sessions** — Join without creating an account
-- **Password-Protected Rooms** — Secure rooms with per-user passwords
+- **Password-Protected Rooms** — Optional shared room password, separate from the encryption key
 - **Admin Controls** — Room administrators can manage encryption, passwords, and room content
 
 ### Windows 98 Aesthetic
@@ -44,7 +48,8 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **Supabase** — PostgreSQL database with real-time capabilities
 - **Supabase Auth** — Anonymous and session-based authentication
 - **Supabase Storage** — Media file hosting and retrieval
-- **Edge Functions** — Server-side operations (room admin functions)
+- **PostgreSQL functions and row-level security** — Room membership, settings and access rules
+- **TanStack Start server functions** — Room and site administration, including file cleanup
 
 ### Build & Development
 - **Vite** — Lightning-fast build tool
@@ -76,25 +81,33 @@ windowchat/
 │   │   └── ...
 │   ├── integrations/
 │   │   └── supabase/           # Supabase client setup
-│   ├── types/
-│   │   └── index.ts            # TypeScript type definitions
+│   ├── types.ts                # TypeScript type definitions
 │   ├── styles.css              # Global styles
 │   └── server.ts               # Server entry point with error handling
 ├── supabase/
-│   └── ...                     # Supabase schema and migrations
+│   ├── config.toml             # Local Supabase CLI settings
+│   ├── migrations/
+│   │   └── 20261212000000_windowchat.sql  # The single fresh-install baseline
+│   └── legacy-migrations/      # Original 13 migrations, historical reference only
+├── tests/
+│   └── windowchat-baseline.test.mjs       # PGlite schema tests
 ├── public/
 │   └── ...                     # Static assets
 ├── package.json                # Dependencies and scripts
 ├── vite.config.ts              # Vite configuration
 ├── tsconfig.json               # TypeScript configuration
-└── AGENTS.md                   # Lovable integration info
+└── AGENTS.md                   # Contribution and history notes
 ```
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js/Bun runtime
-- Supabase account and project
+- Node.js 22.12+ (or Bun 1.3+) for the toolchain
+- A **new, empty** Supabase project with anonymous sign-ins enabled. The
+  [baseline migration](supabase/migrations/20261212000000_windowchat.sql) creates the
+  schema, realtime publication and private `chat-media` bucket, and refuses to run
+  against a database that already has data. Read the
+  [fresh installation guide](docs/self-hosting-plan.md) first.
 
 ### Installation
 
@@ -111,13 +124,19 @@ windowchat/
    npm install
    ```
 
-3. **Set up environment variables**
-   
-   Create a `.env` file in the root directory:
-   ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+3. **Apply the schema, then configure the environment**
+
+   Apply the baseline once to your empty project (`supabase db push`, the SQL editor or
+   `psql`), then:
+
+   ```bash
+   cp .env.example .env.local
    ```
+
+   Fill in the project URL and publishable key, plus the matching server variables from
+   [Environment variables](#environment-variables). `.env` is no longer tracked; real
+   environment files are ignored by Git. Never put the service-role key in a `VITE_*`
+   variable.
 
 4. **Run the development server**
    ```bash
@@ -136,21 +155,23 @@ bun run build
 npm run build
 ```
 
-The production build will be optimized and ready for deployment.
+The build produces a Node server plus browser assets in `.output`. Run it with
+`node .output/server/index.mjs` (or `bun run start`). The build does not provision
+Supabase; apply the migration separately. A static-only host cannot run the admin server
+functions.
 
 ## Usage
 
 ### Creating a Room
-1. Launch the app and click "Create a new room"
-2. Enter a room name and optional password
-3. Optionally enable encryption (you'll receive a key to share with participants)
-4. Save your recovery phrase for admin reclamation
+1. Choose a screen name on first visit, then select "Create Room".
+2. Enter a room name, optional room password and admin recovery phrase.
+3. Choose whether to enable encryption and save the invite privately.
+4. Keep the recovery phrase separate. It restores admin access, not the encryption key.
 
 ### Joining a Room
-1. Enter the room ID shared by another user
-2. Enter the password if the room is protected
-3. Choose your screen name
-4. Start chatting!
+1. Choose a screen name on first visit, then select "Join Room".
+2. Paste the invite or enter the room ID and any required password.
+3. For encrypted rooms, supply the shared key if this browser does not already have it.
 
 ### Sharing Media
 - **Files** — Click "Attach" and select any file (max 10 MB)
@@ -168,11 +189,15 @@ Only room administrators can:
 ## How It Works
 
 ### Message Flow
-1. User types and sends a message
-2. If encryption is enabled, the message is encrypted client-side
-3. Message is transmitted to Supabase database
-4. Real-time subscription broadcasts the message to all room members
-5. Recipients decrypt (if needed) and render the message
+1. The browser prepares the message. For encrypted rooms it uses the locally loaded room key.
+2. The browser inserts the message directly through the Supabase data API.
+3. Supabase Realtime notifies subscribed room members of the new row.
+4. Recipients decrypt encrypted content locally and render it alongside any plaintext history.
+
+In an encrypted room, sending waits until the room settings and this device's key are
+loaded. If the key is missing, text and attachments are both blocked, the draft is kept,
+and the app explains how to paste the key. See
+[encryption compatibility](docs/WindowChat_Guide.md#encryption-compatibility).
 
 ### Media Handling
 1. Media file is uploaded to Supabase Storage (encrypted if room has encryption enabled)
@@ -195,28 +220,26 @@ Only room administrators can:
 
 ### Privacy
 - **Anonymous** — Users can join without creating accounts
-- **Ephemeral Sessions** — Session data is stored locally in browser storage
-- **No Tracking** — No analytics or tracking beyond necessary operational data
+- **Persistent anonymous sessions** — The browser remembers the current identity. A screen name alone cannot restore it on a different device.
+- **Local room keys** — A database backup cannot restore a lost encryption key. Keep your key somewhere safe before changing devices or site domains.
 
 ## Deployment
 
-This project is built with Lovable integration and includes:
-- Server-side rendering (SSR) via TanStack Start
-- Cloudflare Workers deployment support
-- Automatic schema updates via Supabase
+The [Vite configuration](vite.config.ts) is a plain Vite + TanStack Start setup that
+builds a Nitro `node-server` bundle. Deploy the server runtime as well as browser assets:
+a static-only host cannot run the [admin functions](src/lib/roomAdmin.functions.ts).
+Database migrations, Auth settings and Storage are configured separately.
 
-### Deploy to Cloudflare Workers
-
-```bash
-bun run build
-# Follow deployment instructions from your hosting provider
-```
+See the [fresh installation guide](docs/self-hosting-plan.md) for verification SQL, the
+optional site-admin setup, the two-browser test checklist and operations guidance.
 
 ## Configuration
 
 ### Environment Variables
-- `VITE_SUPABASE_URL` — Your Supabase project URL
-- `VITE_SUPABASE_ANON_KEY` — Supabase anonymous key for client-side auth
+- `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` — Public browser settings injected at build time.
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — Matching project settings for server-side authentication.
+- `SUPABASE_SERVICE_ROLE_KEY` — Server-only secret for privileged cleanup. Supply at runtime through the server's secret store.
+- `APP_ORIGIN` — Optional absolute origin used by `/sitemap.xml`; falls back to the request host.
 
 ### Tailwind CSS
 Customization available in `components.json` for shadcn/ui component styling.
@@ -231,6 +254,8 @@ bun run build:dev  # Build in development mode
 bun run preview    # Preview production build
 bun run lint       # Run ESLint
 bun run format     # Format code with Prettier
+bun run typecheck  # TypeScript, no emit
+bun run test       # PGlite schema tests for the baseline migration
 ```
 
 ### Code Style
@@ -240,24 +265,24 @@ bun run format     # Format code with Prettier
 
 ## Limitations
 
-- **File Size** — Maximum 10 MB per file
+- **File Size** — Maximum 10 MiB per file; the storage bucket allows 12 MiB for encryption overhead
 - **Media Types** — Images, videos, audio, and common document formats supported
-- **Encryption** — Requires manual key sharing between members
-- **Room Persistence** — Rooms are permanent until admin deletes them
+- **Encryption** — Requires manual key sharing between members; a lost key cannot be recovered
+- **Anonymous identity** — Clearing site data creates a new identity and drops room access
+- **Room Persistence** — Rooms are permanent until an admin deletes them
 
 ## Browser Support
 
 Works best on modern browsers with:
 - WebRTC support (for camera/voice features)
 - WebCrypto API (for encryption)
-- IndexedDB (for local key storage)
+- `localStorage` (for room keys, the anonymous session and the last room/name)
 
 ## Future Enhancements
 
 Potential improvements:
 - Direct message support between users
 - Room moderation tools (muting, banning)
-- User profiles and avatars
 - Message search and history
 - Room invitations and QR codes
 - Mobile app version
@@ -265,22 +290,23 @@ Potential improvements:
 
 ## License
 
-This project is private. See AGENTS.md for Lovable integration information.
+This project is private. See [AGENTS.md](AGENTS.md) for contribution notes.
 
 ## Support
 
 For issues or questions, please check:
-1. `.env` configuration
-2. Supabase project connectivity
+1. `.env.local` against [`.env.example`](.env.example) — the app names any missing variable
+2. Supabase project connectivity and that anonymous sign-ins are enabled
 3. Browser console for error messages
-4. Supabase dashboard for database status
+4. Supabase logs for Auth, PostgREST, Realtime and Storage errors
 
 ## Contributing
 
-This is a private project connected to Lovable. When contributing:
+This is a private project. When contributing:
 - Avoid rewriting published git history
 - Keep branches in working state
-- Test thoroughly before pushing
+- Run `bun run typecheck`, `bun run test` and `bun run build` before pushing
+- Never commit real environment files or service-role keys
 
 ---
 

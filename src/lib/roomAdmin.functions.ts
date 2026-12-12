@@ -10,7 +10,7 @@ const roomInput = (data: { roomId: string }) =>
 // so no media file is ever orphaned against the storage quota.
 export const adminDeleteRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(roomInput)
+  .validator(roomInput)
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_room_admin", {
       p_room_id: data.roomId,
@@ -22,7 +22,7 @@ export const adminDeleteRoom = createServerFn({ method: "POST" })
 
 export const adminClearRoomMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(roomInput)
+  .validator(roomInput)
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_room_admin", {
       p_room_id: data.roomId,
@@ -56,7 +56,7 @@ export const siteAdminRooms = createServerFn({ method: "POST" })
 
 export const siteAdminRemoveRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(roomInput)
+  .validator(roomInput)
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
     if (allowed !== true) throw new Error("Not authorized");

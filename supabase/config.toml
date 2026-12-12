@@ -1,1 +1,14 @@
-project_id = "kpulbcyujggynadodkmj"
+# Local Supabase CLI stack name. This is not a hosted project reference.
+project_id = "windowchat"
+
+[auth]
+enabled = true
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[storage]
+enabled = true
+file_size_limit = "12MiB"
+
+[db.seed]
+enabled = false

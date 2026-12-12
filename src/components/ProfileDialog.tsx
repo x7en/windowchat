@@ -33,7 +33,11 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
         <div className="window-body">
           <div className="win-profile-head">
             {url ? (
-              <img className="win-avatar win-avatar-lg" src={url} alt={`${profile.display_name ?? fallbackName} avatar`} />
+              <img
+                className="win-avatar win-avatar-lg"
+                src={url}
+                alt={`${profile.display_name ?? fallbackName} avatar`}
+              />
             ) : (
               <span className="win-avatar win-avatar-lg win-avatar-empty" aria-hidden="true" />
             )}
