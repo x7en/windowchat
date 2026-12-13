@@ -69,3 +69,14 @@ export const siteAdminRemoveRoom = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export const siteAdminMetrics = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    const { collectMetrics } = await import("@/lib/admin.server");
+    // The caller's client, not the service role: these functions are gated on
+    // auth.uid(), which the admin client does not carry.
+    return collectMetrics(context.supabase);
+  });

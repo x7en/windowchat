@@ -1,4 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  measured,
+  parseNumeric,
+  type AdminMetrics,
+} from "@/lib/adminMetrics";
 
 const attempts = new Map<string, { count: number; first: number }>();
 
@@ -195,4 +200,108 @@ export async function purgeOrphanData(): Promise<{ rooms: number; users: number 
 export async function purgeEverything(): Promise<{ rooms: number }> {
   const { data: rooms } = await supabaseAdmin.from("rooms").select("id");
   return deleteRooms((rooms ?? []).map((r) => r.id));
+}
+
+/**
+ * Infrastructure numbers for the owner console.
+ *
+ * Database figures come from PostgreSQL's own statistics, storage figures from
+ * the storage schema, and runtime figures from this process. Anything that
+ * belongs to the host machine or the plan quota is reported as unavailable
+ * rather than guessed at.
+ */
+export interface MetricsClient {
+  rpc(fn: string): PromiseLike<{ data: unknown }>;
+}
+
+export async function collectMetrics(client: MetricsClient): Promise<AdminMetrics> {
+  const [sizeRow, activityRow, statRow, roomRow, avatarRow, unattributedRow, objectsRow] =
+    await Promise.all([
+      client.rpc("site_admin_db_size"),
+      client.rpc("site_admin_connections"),
+      client.rpc("site_admin_stats"),
+      client.rpc("site_admin_storage_by_room"),
+      client.rpc("site_admin_avatar_usage"),
+      client.rpc("site_admin_unattributed_usage"),
+      client.rpc("site_admin_object_count"),
+    ]);
+
+  const first = <T>(result: { data: unknown }): Record<string, unknown> | null => {
+    const rows = result.data as Array<Record<string, unknown>> | null;
+    return rows && rows.length > 0 ? rows[0] : null;
+  };
+
+  const size = first(sizeRow);
+  const activity = first(activityRow);
+  const stat = first(statRow);
+  const avatar = first(avatarRow);
+  const unattributed = first(unattributedRow);
+  const objects = first(objectsRow);
+  const rooms = (roomRow.data as Array<Record<string, unknown>> | null) ?? [];
+
+  const perRoom = rooms.map((row) => ({
+    roomId: String(row.room_id),
+    fileCount: parseNumeric(row.file_count) ?? 0,
+    bytes: parseNumeric(row.bytes) ?? 0,
+  }));
+
+  const roomBytes = perRoom.reduce((sum, row) => sum + row.bytes, 0);
+  const avatarBytes = parseNumeric(avatar?.bytes) ?? 0;
+  const strayBytes = parseNumeric(unattributed?.bytes) ?? 0;
+
+  const memory = process.memoryUsage();
+  const cpu = process.cpuUsage();
+
+  return {
+    database: {
+      bytes: measured(size?.bytes),
+      connections: measured(activity?.connections),
+      maxConnections: measured(activity?.max_connections),
+      cacheHitPercent: measured(stat?.cache_hit_pct),
+      commits: measured(stat?.commits),
+      uptimeHours: measured(stat?.uptime_hours),
+    },
+    storage: {
+      totalBytes: measured(roomBytes + avatarBytes + strayBytes),
+      fileCount: measured(
+        perRoom.reduce((sum, row) => sum + row.fileCount, 0) +
+          (parseNumeric(avatar?.file_count) ?? 0) +
+          (parseNumeric(unattributed?.file_count) ?? 0),
+      ),
+      objectCount: measured(objects?.objects),
+      perRoom,
+    },
+    runtime: {
+      heapUsedBytes: { status: "ok", value: memory.heapUsed },
+      heapTotalBytes: { status: "ok", value: memory.heapTotal },
+      rssBytes: { status: "ok", value: memory.rss },
+      cpuUserMs: { status: "ok", value: cpu.user / 1000 },
+      cpuSystemMs: { status: "ok", value: cpu.system / 1000 },
+      uptimeSeconds: { status: "ok", value: process.uptime() },
+      nodeVersion: process.version,
+    },
+    unavailable: [
+      {
+        label: "Host CPU",
+        reason:
+          "Serverless functions and hosted databases do not expose the host's CPU to application code.",
+      },
+      {
+        label: "Host RAM",
+        reason:
+          "Likewise the machine's total and free memory are not readable from a request. The panel shows this function's own heap instead.",
+      },
+      {
+        label: "Plan quota",
+        reason:
+          "The database, storage and transfer limits of your Supabase plan are not exposed through the SQL API. Check the Supabase dashboard for those.",
+      },
+      {
+        label: "Paused or sleeping project",
+        reason:
+          "A free Supabase project pauses after about 7 days of inactivity; this panel can only report while it is running.",
+      },
+    ],
+    generatedAt: new Date().toISOString(),
+  };
 }
