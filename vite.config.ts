@@ -9,7 +9,17 @@ import { nitro } from "nitro/vite";
 // keeps the plain Node server. Set NITRO_PRESET to override either choice.
 const preset = process.env.NITRO_PRESET || (process.env.VERCEL ? "vercel" : "node-server");
 
+// Baked into the bundle so a stale cached build can be told apart from a fresh
+// one. Vercel exposes the commit; local builds show the short sha plus a time.
+const commit = (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7);
+const buildLabel = commit || `local-${new Date().toISOString().slice(5, 16)}`;
+const buildTime = new Date().toISOString().slice(0, 16).replace("T", " ");
+
 export default defineConfig(({ command }) => ({
+  define: {
+    __BUILD_LABEL__: JSON.stringify(buildLabel),
+    __BUILD_TIME__: JSON.stringify(buildTime),
+  },
   plugins: [
     tailwindcss(),
     tanstackStart({ server: { entry: "server" }, importProtection: { behavior: "error" } }),

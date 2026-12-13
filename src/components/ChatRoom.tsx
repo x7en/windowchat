@@ -785,6 +785,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
+          <p className="status-bar-field" title={`Built ${__BUILD_TIME__} UTC`}>
+            Build {__BUILD_LABEL__}
+          </p>
           <p className="status-bar-field">Room: {roomId}</p>
           <p className="status-bar-field">{totalCount} messages</p>
           <p className="status-bar-field">{onlineCount} online</p>

@@ -15,18 +15,25 @@ export function AudioPlayer({
   const [current, setCurrent] = useState(0);
   const [mediaDuration, setMediaDuration] = useState(0);
   const [duration, setDuration] = useState(resolveDuration(knownDuration, 0));
+  // Chrome's estimate for a duration-less webm is not a measurement. Only trust
+  // one that has been confirmed by the audio element itself (it returns exactly
+  // what it estimated) or by reaching the end of playback.
+  const confirmedRef = useRef(false);
 
   useEffect(() => {
     setPlaying(false);
     setCurrent(0);
     setMediaDuration(0);
+    confirmedRef.current = false;
     setDuration(resolveDuration(knownDuration, 0));
   }, [src, knownDuration]);
 
   // The measured length always wins: webm from MediaRecorder carries no duration
   // header, so Chrome guesses from the bitrate and can claim minutes for seconds.
   useEffect(() => {
-    setDuration(resolveDuration(knownDuration, mediaDuration));
+    if (confirmedRef.current) {
+      setDuration(resolveDuration(knownDuration, mediaDuration));
+    }
   }, [knownDuration, mediaDuration]);
 
   function toggle() {
@@ -46,7 +53,7 @@ export function AudioPlayer({
     setCurrent(value);
   }
 
-  const total = duration || mediaDuration || 0;
+  const total = duration || 0;
 
   return (
     <div className="win-audio">
@@ -56,18 +63,20 @@ export function AudioPlayer({
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => {
+        onEnded={(event) => {
           setPlaying(false);
           setCurrent(0);
+          // Reaching the end proves the real length, estimate or not.
+          const real = event.currentTarget.duration;
+          confirmedRef.current = true;
+          if (isPlausibleDuration(real)) setMediaDuration(real);
         }}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => {
           const value = event.currentTarget.duration;
-          setMediaDuration(isPlausibleDuration(value) ? value : 0);
-        }}
-        onDurationChange={(event) => {
-          const value = event.currentTarget.duration;
-          setMediaDuration(isPlausibleDuration(value) ? value : 0);
+          // Infinity: no duration header at all. A finite value here is Chrome's
+          // bitrate estimate, so it is recorded but never displayed on its own.
+          if (isPlausibleDuration(value)) setMediaDuration(value);
         }}
       />
       <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
@@ -84,8 +93,9 @@ export function AudioPlayer({
         onChange={(event) => seek(Number(event.target.value))}
       />
       <span className="win-audio-time">
-        {formatClock(current)} / {formatClock(total)}
+        {formatClock(current)} / {total ? formatClock(total) : "--:--"}
       </span>
     </div>
   );
 }
+
