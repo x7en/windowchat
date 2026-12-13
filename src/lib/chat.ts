@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { assertSendable } from "@/lib/sendGuard";
 import { decryptBlob, encryptBlob, encryptText } from "@/lib/roomCrypto";
 import type { ChatMessage, MediaType } from "@/types";
 
@@ -137,16 +138,12 @@ export async function sendMessage(input: {
    */
   encrypted?: boolean;
 }): Promise<void> {
-  if (input.encrypted !== false) {
-    if (!input.key) {
-      throw new Error(
-        "This device is missing the room's encryption key, so it can't send messages.",
-      );
-    }
-    if (!input.content) {
-      throw new Error("There is nothing to send.");
-    }
-  }
+  assertSendable({
+    encrypted: input.encrypted,
+    hasKey: Boolean(input.key),
+    content: input.content,
+    mediaPath: input.mediaPath,
+  });
 
   const plain = input.content ?? null;
   const content = plain && input.key ? await encryptText(input.key, plain) : plain;
