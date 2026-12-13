@@ -1,16 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-function clock(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const total = Math.floor(seconds);
-  const mins = Math.floor(total / 60);
-  const secs = total % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
-}
-
-function usable(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
+import { formatClock, isPlausibleDuration, resolveDuration } from "@/lib/audioDuration";
 
 /** Win98-skinned voice message player. Decryption happens upstream. */
 export function AudioPlayer({
@@ -23,13 +13,21 @@ export function AudioPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
-  const [duration, setDuration] = useState(usable(knownDuration ?? 0) ? knownDuration! : 0);
+  const [mediaDuration, setMediaDuration] = useState(0);
+  const [duration, setDuration] = useState(resolveDuration(knownDuration, 0));
 
   useEffect(() => {
     setPlaying(false);
     setCurrent(0);
-    setDuration(usable(knownDuration ?? 0) ? knownDuration! : 0);
+    setMediaDuration(0);
+    setDuration(resolveDuration(knownDuration, 0));
   }, [src, knownDuration]);
+
+  // The measured length always wins: webm from MediaRecorder carries no duration
+  // header, so Chrome guesses from the bitrate and can claim minutes for seconds.
+  useEffect(() => {
+    setDuration(resolveDuration(knownDuration, mediaDuration));
+  }, [knownDuration, mediaDuration]);
 
   function toggle() {
     const node = audioRef.current;
@@ -48,6 +46,8 @@ export function AudioPlayer({
     setCurrent(value);
   }
 
+  const total = duration || mediaDuration || 0;
+
   return (
     <div className="win-audio">
       <audio
@@ -62,14 +62,12 @@ export function AudioPlayer({
         }}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => {
-          // Chromium reports Infinity/0 for MediaRecorder webm; prefer the recorded length.
           const value = event.currentTarget.duration;
-          if (usable(value)) setDuration(value);
-          else if (usable(knownDuration ?? 0)) setDuration(knownDuration!);
+          setMediaDuration(isPlausibleDuration(value) ? value : 0);
         }}
         onDurationChange={(event) => {
           const value = event.currentTarget.duration;
-          if (usable(value)) setDuration(value);
+          setMediaDuration(isPlausibleDuration(value) ? value : 0);
         }}
       />
       <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
@@ -79,14 +77,14 @@ export function AudioPlayer({
         type="range"
         className="win-audio-seek"
         min={0}
-        max={duration || 0}
+        max={total || 0}
         step={0.1}
-        value={Math.min(current, duration || 0)}
+        value={Math.min(current, total || 0)}
         aria-label="Seek"
         onChange={(event) => seek(Number(event.target.value))}
       />
       <span className="win-audio-time">
-        {clock(current)} / {clock(duration)}
+        {formatClock(current)} / {formatClock(total)}
       </span>
     </div>
   );

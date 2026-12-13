@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { formatClock } from "@/lib/audioDuration";
 
 interface VoiceRecorderModalProps {
   onSend: (blob: Blob, durationSeconds: number) => void;
@@ -22,6 +23,14 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   const timerRef = useRef<number | null>(null);
   // The live counter is the only reliable duration; webm metadata often lies.
   const secondsRef = useRef(0);
+  // Measure from the wall clock: a 1 second interval starts late and drifts,
+  // which is how a 3 second note ends up stored as 8.
+  const startedAtRef = useRef(0);
+
+  function elapsed(): number {
+    if (!startedAtRef.current) return secondsRef.current;
+    return (performance.now() - startedAtRef.current) / 1000;
+  }
 
   function stopTimer() {
     if (timerRef.current !== null) {
@@ -42,14 +51,19 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
     };
   }, [previewUrl]);
 
-  async function startRecording() {
-    setError(null);
+  function resetPreview() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     blobRef.current = null;
+    setRecordedSeconds(0);
+  }
+
+  async function startRecording() {
+    setError(null);
+    resetPreview();
     chunksRef.current = [];
     secondsRef.current = 0;
-    setRecordedSeconds(0);
+    startedAtRef.current = 0;
     setSeconds(0);
 
     try {
@@ -61,8 +75,12 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
+        // Freeze the measurement before anything else can overwrite it.
+        const measured = startedAtRef.current ? elapsed() : secondsRef.current;
         stopTimer();
         stopTracks();
+        startedAtRef.current = 0;
+        secondsRef.current = Math.round(measured);
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
         blobRef.current = blob;
         setRecordedSeconds(secondsRef.current);
@@ -71,15 +89,13 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
       };
 
       recorder.start();
+      startedAtRef.current = performance.now();
       setRecording(true);
       timerRef.current = window.setInterval(() => {
-        setSeconds((value) => {
-          const next = value + 1;
-          secondsRef.current = next;
-          if (next >= MAX_SECONDS) recorderRef.current?.stop();
-          return next;
-        });
-      }, 1000);
+        const value = elapsed();
+        setSeconds(value);
+        if (value >= MAX_SECONDS) recorderRef.current?.stop();
+      }, 250);
     } catch {
       setError("Microphone unavailable. Check browser permissions and try again.");
     }
@@ -91,10 +107,8 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
   function handleSend() {
     if (!blobRef.current) return;
-    onSend(blobRef.current, recordedSeconds || secondsRef.current);
+    onSend(blobRef.current, Math.round(recordedSeconds));
   }
-
-  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   return (
     <div className="win-overlay" role="dialog" aria-label="Voice message">
@@ -114,7 +128,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
           <p style={{ marginTop: 0 }}>
             {recording
-              ? `● Recording… ${clock}`
+              ? `● Recording… ${formatClock(seconds)}`
               : previewUrl
                 ? "Review your voice message."
                 : "Ready to record (2 minute limit)."}
@@ -141,7 +155,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
           </div>
         </div>
         <div className="status-bar">
-          <p className="status-bar-field">{recording ? clock : "Stopped"}</p>
+          <p className="status-bar-field">{recording ? formatClock(seconds) : "Stopped"}</p>
           <p className="status-bar-field">Encrypted before upload</p>
         </div>
       </div>
