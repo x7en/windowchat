@@ -33,7 +33,10 @@ import {
   changeRoomPassword,
   fetchOtherMembersLastRead,
   getRoom,
+  kickMember,
+  listRoomMembers,
   markRoomRead,
+  type RoomMember,
 } from "@/lib/rooms";
 
 import { avatarUrl, getProfiles, type Profile } from "@/lib/profiles";
@@ -177,6 +180,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [invitePwOpen, setInvitePwOpen] = useState(false);
   const [invitePwDraft, setInvitePwDraft] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [members, setMembers] = useState<RoomMember[]>([]);
+  const [memberProfiles, setMemberProfiles] = useState<Record<string, Profile>>({});
+  const [memberAvatars, setMemberAvatars] = useState<Record<string, string>>({});
+  const [kickingId, setKickingId] = useState<string | null>(null);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
@@ -667,6 +675,49 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
   }
 
+  async function openMembers() {
+    setSettingsOpen(false);
+    setMembersOpen(true);
+    setMemberProfiles({});
+    setMemberAvatars({});
+    try {
+      const rows = await listRoomMembers(roomId);
+      setMembers(rows);
+      const ids = rows.map((row) => row.user_id);
+      const found = await getProfiles(ids);
+      setMemberProfiles(found);
+      const entries = await Promise.all(
+        Object.values(found)
+          .filter((profile) => profile.avatar_path)
+          .map(async (profile) => [profile.user_id, await avatarUrl(profile.avatar_path)] as const),
+      );
+      setMemberAvatars(
+        Object.fromEntries(
+          entries.filter((entry): entry is [string, string] => Boolean(entry[1])),
+        ),
+      );
+    } catch (error) {
+      setWarning(error instanceof Error ? error.message : "Could not load members.");
+      setMembersOpen(false);
+    }
+  }
+
+  async function handleKick(userId: string) {
+    setKickingId(userId);
+    try {
+      const ok = await kickMember(roomId, userId);
+      if (ok) {
+        setMembers((current) => current.filter((row) => row.user_id !== userId));
+      } else {
+        setWarning("That member could not be removed. You must be the room admin.");
+      }
+    } catch (error) {
+      setWarning(error instanceof Error ? error.message : "That member could not be removed.");
+    } finally {
+      setKickingId(null);
+    }
+  }
+
   return (
     <div className="desktop">
       <div className="window win-chat">
@@ -820,7 +871,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
           <p className="status-bar-field">
-            {totalCount} msgs · {onlineCount} online
+            {totalCount} messages · {onlineCount} online
           </p>
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
@@ -937,6 +988,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 >
                   Change room password
                 </button>
+                <button type="button" onClick={openMembers}>
+                  Manage members
+                </button>
                 <button
                   type="button"
                   onClick={() => { setSettingsOpen(false); setConfirmAction("clear-messages"); }}
@@ -953,6 +1007,85 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
                 Build {__BUILD_LABEL__} · Room: {roomId}
               </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {membersOpen ? (
+        <div className="win-overlay" role="dialog" aria-label="Room members">
+          <div className="window win-dialog win-members">
+            <div className="title-bar">
+              <div className="title-bar-text">Members — {room?.name ?? roomId}</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setMembersOpen(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                {members.length} member{members.length === 1 ? "" : "s"} in this room.
+                Tap a name to view their profile. Removing a member stops them
+                from reading new messages — change the room password too so they
+                can&apos;t rejoin.
+              </p>
+              <div className="sunken-panel win-member-list">
+                {members.length === 0 ? (
+                  <p className="win-hint">No members found.</p>
+                ) : null}
+                {members.map((member) => {
+                  const profile = memberProfiles[member.user_id];
+                  const avatar = memberAvatars[member.user_id];
+                  const isMe = member.user_id === userId;
+                  const isAdminRow = Boolean(room?.admin_user_id === member.user_id);
+                  const displayName = profile?.display_name ?? "Unknown";
+                  return (
+                    <div className="win-member-row" key={member.user_id}>
+                      <button
+                        type="button"
+                        className="win-member-info"
+                        disabled={!profile}
+                        onClick={() =>
+                          profile
+                            ? setOpenProfile({ profile, fallbackName: displayName })
+                            : undefined
+                        }
+                      >
+                        {avatar ? (
+                          <img className="win-avatar" src={avatar} alt="" loading="lazy" />
+                        ) : (
+                          <span className="win-avatar win-avatar-empty" aria-hidden="true" />
+                        )}
+                        <span className="win-member-text">
+                          <strong>{displayName}</strong>
+                          {profile?.user_tag ? (
+                            <span className="win-user-tag">{profile.user_tag}</span>
+                          ) : null}
+                          <span className="win-member-sub">
+                            {isAdminRow ? "Admin" : "Member"} · joined{" "}
+                            {formatTimestamp(member.joined_at)}
+                          </span>
+                        </span>
+                      </button>
+                      {isMe ? (
+                        <span className="win-member-self">you</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={kickingId === member.user_id}
+                          onClick={() => void handleKick(member.user_id)}
+                        >
+                          {kickingId === member.user_id ? "Removing…" : "Remove"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="win-dialog-actions">
+                <button type="button" onClick={() => setMembersOpen(false)}>
+                  Done
+                </button>
+              </div>
             </div>
           </div>
         </div>
