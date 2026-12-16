@@ -12,7 +12,7 @@ export const Route = createFileRoute("/export-help")({
 });
 
 const BOOKMARKLET =
-  "javascript:(function(){var%20s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/x7en/windowchat@e87bc9d/public/export-bookmarklet.js';document.body.appendChild(s);})();";
+  "javascript:(function(){var%20s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/x7en/windowchat@3ee996ca90cdab89585c0f0795fc76e7b35c3ddc/public/export-bookmarklet.js';document.body.appendChild(s);})();";
 
 function ExportHelpPage() {
   const [copied, setCopied] = useState(false);
