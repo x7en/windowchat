@@ -99,13 +99,16 @@ export async function createMediaUrl(path: string): Promise<string> {
 
 // Downloads and decrypts an attachment into a local object URL.
 // Legacy plaintext uploads fall back to a short-lived signed URL.
+// Accepts a single key or an array (current + previous fallbacks) so media
+// stays viewable during and after a key rotation.
 export async function resolveMediaUrl(
   path: string,
-  key: CryptoKey | null,
+  keys: CryptoKey | CryptoKey[] | null,
   mimeType?: string,
   encrypted?: boolean | null,
 ): Promise<{ url: string; revoke: boolean }> {
-  if (/^https?:\/\//.test(path) || !key || encrypted === false) {
+  const keyList = !keys ? [] : Array.isArray(keys) ? keys : [keys];
+  if (/^https?:\/\//.test(path) || keyList.length === 0 || encrypted === false) {
     return { url: await createMediaUrl(path), revoke: false };
   }
 
@@ -113,7 +116,7 @@ export async function resolveMediaUrl(
   if (error || !data) return { url: await createMediaUrl(path), revoke: false };
 
   try {
-    const plain = await decryptBlob(key, data, mimeType);
+    const plain = await decryptBlob(keyList, data, mimeType);
     return { url: URL.createObjectURL(plain), revoke: true };
   } catch {
     return { url: await createMediaUrl(path), revoke: false };

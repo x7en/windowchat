@@ -262,6 +262,10 @@ export type Database = {
         Args: { p_recovery_phrase: string; p_room_id: string }
         Returns: boolean
       }
+      rotate_message_content: {
+        Args: { p_room_id: string; p_updates: unknown }
+        Returns: number
+      }
       set_room_encryption: {
         Args: { p_enabled: boolean; p_room_id: string }
         Returns: boolean

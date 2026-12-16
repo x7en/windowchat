@@ -136,6 +136,14 @@ export async function purgeMediaFor(roomIds: string[]): Promise<void> {
   }
 }
 
+/** Deletes specific storage objects (used after key rotation to remove
+ *  the old encrypted media files once their replacements are uploaded). */
+export async function purgeMediaPaths(paths: string[]): Promise<void> {
+  for (let i = 0; i < paths.length; i += 100) {
+    await bucket().remove(paths.slice(i, i + 100));
+  }
+}
+
 export async function deleteRooms(roomIds: string[]): Promise<{ rooms: number }> {
   if (roomIds.length === 0) return { rooms: 0 };
   await purgeMediaFor(roomIds);
