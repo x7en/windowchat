@@ -174,6 +174,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [inviteText, setInviteText] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
@@ -812,63 +813,18 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
         <div className="status-bar">
           <p className="status-bar-field">Signed in as {screenName}</p>
-          <p className="status-bar-field" title={`Built ${__BUILD_TIME__} UTC`}>
-            Build {__BUILD_LABEL__}
+          <p className="status-bar-field">
+            {totalCount} msgs · {onlineCount} online
           </p>
-          <p className="status-bar-field">Room: {roomId}</p>
-          <p className="status-bar-field">{totalCount} messages</p>
-          <p className="status-bar-field">{onlineCount} online</p>
-
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={onChangeName}>
-              Edit profile
+              Profile
             </button>
           </p>
-          {isAdmin ? (
-            <>
-              {encryptionOn ? (
-                <p className="status-bar-field">
-                  <button type="button" className="win-link" onClick={handleShowKey}>
-                    Show encryption key
-                  </button>
-                </p>
-              ) : null}
-              <p className="status-bar-field">
-                Encryption: {encryptionOn ? "On" : "Off"}
-              </p>
-              <p className="status-bar-field">
-                <button
-                  type="button"
-                  className="win-link"
-                  onClick={() => setConfirmAction("password")}
-                >
-                  Change password
-                </button>
-              </p>
-              <p className="status-bar-field">
-                <button
-                  type="button"
-                  className="win-link"
-                  onClick={() => setConfirmAction("clear-messages")}
-                >
-                  Clear all messages
-                </button>
-              </p>
-              <p className="status-bar-field">
-                <button
-                  type="button"
-                  className="win-link"
-                  onClick={() => setConfirmAction("delete-room")}
-                >
-                  Delete room
-                </button>
-              </p>
-            </>
-          ) : null}
           {encryptionOn ? (
             <p className="status-bar-field">
               <button type="button" className="win-link" onClick={handleImportKey}>
-                Import key
+                Key
               </button>
             </p>
           ) : null}
@@ -877,6 +833,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               Invite
             </button>
           </p>
+          {isAdmin ? (
+            <p className="status-bar-field">
+              <button type="button" className="win-link" onClick={() => setSettingsOpen(true)}>
+                Settings
+              </button>
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -949,6 +912,52 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       ) : null}
 
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+
+      {settingsOpen ? (
+        <div className="win-overlay" role="dialog" aria-label="Room settings">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Room Settings — {room?.name ?? roomId}</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setSettingsOpen(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                Encryption: {encryptionOn ? "On (locked at creation)" : "Off (locked at creation)"}
+              </p>
+              <div className="field-row-stacked" style={{ gap: 6 }}>
+                {encryptionOn ? (
+                  <button type="button" onClick={() => { setSettingsOpen(false); handleShowKey(); }}>
+                    Show encryption key
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => { setSettingsOpen(false); setConfirmAction("password"); }}
+                >
+                  Change room password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSettingsOpen(false); setConfirmAction("clear-messages"); }}
+                >
+                  Clear all messages
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSettingsOpen(false); setConfirmAction("delete-room"); }}
+                >
+                  Delete room
+                </button>
+              </div>
+              <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
+                Build {__BUILD_LABEL__} · Room: {roomId}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {inviteText ? (
         <ConfirmDialog
