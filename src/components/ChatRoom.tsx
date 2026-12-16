@@ -172,6 +172,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   );
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [inviteText, setInviteText] = useState<string | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
@@ -628,6 +630,36 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
   }
 
+  function handleInvite() {
+    const key = readRoomKey(roomId);
+    const pw = window.prompt(
+      "Enter the room password to include in the invite (leave empty if there is none):",
+    );
+    if (pw === null) return; // cancelled
+
+    const lines = [
+      `Room: ${roomId}`,
+      pw ? `Password: ${pw}` : "Password: (none)",
+      key ? `Encryption Key: ${key}` : null,
+    ].filter((line): line is string => line !== null);
+
+    setInviteCopied(false);
+    setInviteText(lines.join("\n"));
+  }
+
+  function copyInvite() {
+    if (!inviteText) return;
+    navigator.clipboard
+      ?.writeText(inviteText)
+      .then(() => {
+        setInviteCopied(true);
+        setTimeout(() => setInviteCopied(false), 3000);
+      })
+      .catch(() => {
+        setWarning("Could not copy automatically. Select the text and copy manually.");
+      });
+  }
+
   return (
     <div className="desktop">
       <div className="window win-chat">
@@ -840,6 +872,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </button>
             </p>
           ) : null}
+          <p className="status-bar-field">
+            <button type="button" className="win-link" onClick={handleInvite}>
+              Invite
+            </button>
+          </p>
         </div>
       </div>
 
@@ -912,6 +949,26 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       ) : null}
 
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+
+      {inviteText ? (
+        <ConfirmDialog
+          title="Invite — Copy and Share"
+          message="Anyone who pastes this into the Join box can enter the room and read its history."
+          confirmLabel={inviteCopied ? "Copied!" : "Copy"}
+          onConfirm={copyInvite}
+          onCancel={() => setInviteText(null)}
+        >
+          <div className="sunken-panel" style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}>
+            <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}>
+              {inviteText}
+            </pre>
+          </div>
+          <p className="win-hint" style={{ marginTop: 8 }}>
+            Share this through a secure channel. It contains the password and encryption key —
+            anyone who has it can read every message in this room.
+          </p>
+        </ConfirmDialog>
+      ) : null}
     </div>
   );
 }
