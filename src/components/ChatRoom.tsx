@@ -174,6 +174,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [inviteText, setInviteText] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [invitePwOpen, setInvitePwOpen] = useState(false);
+  const [invitePwDraft, setInvitePwDraft] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
@@ -632,11 +634,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   }
 
   function handleInvite() {
+    setInvitePwDraft("");
+    setInvitePwOpen(true);
+  }
+
+  function generateInvite() {
     const key = readRoomKey(roomId);
-    const pw = window.prompt(
-      "Enter the room password to include in the invite (leave empty if there is none):",
-    );
-    if (pw === null) return; // cancelled
+    const pw = invitePwDraft;
+    setInvitePwOpen(false);
+    setInvitePwDraft("");
 
     const lines = [
       `Room: ${roomId}`,
@@ -821,13 +827,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               Profile
             </button>
           </p>
-          {encryptionOn ? (
-            <p className="status-bar-field">
-              <button type="button" className="win-link" onClick={handleImportKey}>
-                Key
-              </button>
-            </p>
-          ) : null}
           <p className="status-bar-field">
             <button type="button" className="win-link" onClick={handleInvite}>
               Invite
@@ -957,6 +956,30 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </div>
           </div>
         </div>
+      ) : null}
+
+      {invitePwOpen ? (
+        <ConfirmDialog
+          title="Create Invite"
+          message="Enter the room password to include in the invite. Leave it blank if the room has no password."
+          confirmLabel="Generate"
+          onConfirm={generateInvite}
+          onCancel={() => {
+            setInvitePwOpen(false);
+            setInvitePwDraft("");
+          }}
+        >
+          <div className="field-row-stacked" style={{ width: "100%" }}>
+            <label htmlFor="invite-password">Room password:</label>
+            <input
+              id="invite-password"
+              type="text"
+              autoComplete="off"
+              value={invitePwDraft}
+              onChange={(event) => setInvitePwDraft(event.target.value)}
+            />
+          </div>
+        </ConfirmDialog>
       ) : null}
 
       {inviteText ? (
