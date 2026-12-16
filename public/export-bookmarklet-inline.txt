@@ -1,0 +1,95 @@
+javascript:(function(){
+function b64d(s){var b=atob(s);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function ik(k){return crypto.subtle.importKey('raw',b64d(k.trim()),{name:'AES-GCM'},false,['decrypt'])}
+function ic(s){return s&&s[0]=='{'&&s.indexOf('"iv"')>-1&&s.indexOf('"ct"')>-1}
+function dt(k,s){var p=JSON.parse(s);return crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(p.iv)},k,b64d(p.ct)).then(function(b){return new TextDecoder().decode(b)}).catch(function(){return'[decryption failed]'})}
+function db(k,blob){return blob.arrayBuffer().then(function(buf){var a=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},k,a.slice(12))}).then(function(p){return new Blob([p])})}
+var S=null;
+for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);var m=k&&k.match(/sb[-.]([a-z0-9]+)[-.]auth[-.]token/i);if(m){try{var v=JSON.parse(localStorage.getItem(k));if(v.access_token)S={ref:m[1],tok:v.access_token,rt:v.refresh_token,exp:v.expires_at||0}}catch(e){}}}
+if(!S){alert('No Supabase session found. Open your Lovable chat page, wait for it to load, then run this bookmark again.');return}
+var url='https://'+S.ref+'.supabase.co';
+var rid=(localStorage.getItem('retro-chat-room')||'').trim().toLowerCase().replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'');
+var ek=localStorage.getItem('encKey:'+rid)||'';
+if(!rid){rid=(prompt('Room ID:')||'').trim().toLowerCase().replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'')}
+if(!ek){ek=prompt('Encryption key (base64):')||''}
+if(!rid||!ek){alert('Need both room ID and encryption key.');return}
+var o=document.createElement('div');o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:999999;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center';
+var c=document.createElement('div');c.style.cssText='background:#fff;border-radius:12px;padding:24px;width:90%;max-width:450px;font-family:system-ui,sans-serif;font-size:15px;max-height:80vh;overflow-y:auto';
+var st=document.createElement('p');st.style.cssText='margin:0 0 12px;font-size:14px';
+var pb=document.createElement('div');pb.style.cssText='background:#eee;height:20px;border-radius:10px;overflow:hidden;margin-bottom:12px;display:none';
+var pf=document.createElement('div');pf.style.cssText='background:#0078d4;height:100%;width:0%;transition:width 0.3s';
+pb.appendChild(pf);c.appendChild(st);c.appendChild(pb);o.appendChild(c);document.body.appendChild(o);
+function SS(t){st.textContent=t}
+function SP(n,m){pb.style.display='block';pf.style.width=Math.min(100,n/m*100)+'%';st.textContent=n+' / '+m}
+function findKey(cb){
+var gs=['supabase','__supabase','sb'];
+for(var j=0;j<gs.length;j++){var g=window[gs[j]];if(g&&g.supabaseKey)return cb({key:g.supabaseKey,url:g.supabaseUrl||url})}
+var sc=Array.prototype.slice.call(document.querySelectorAll('script[src]')).filter(function(s){try{return new URL(s.src,location.href).origin==location.origin}catch(e){return false}});
+if(!sc.length){cb(null);return}
+var rem=sc.length,done=false;
+sc.forEach(function(s){fetch(s.src).then(function(r){return r.text()}).then(function(t){
+if(done)return;
+var u=t.match(/https:\/\/([a-z0-9]+)\.supabase\.co/i);
+if(!u){if(!--rem)cb(null);return}
+var w=t.substring(Math.max(0,t.indexOf(u[0])-3000),t.indexOf(u[0])+3000);
+var ks=w.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/g);
+if(ks&&ks.length){done=true;cb({key:ks.sort(function(a,b){return b.length-a.length})[0],url:u[0]})}
+else if(!--rem)cb(null)
+}).catch(function(){if(!done&&! --rem)cb(null)})})
+}
+SS('Loading JSZip...');
+var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+sc.onload=function(){
+SS('Detecting Supabase config...');
+findKey(function(f){
+if(!f){st.style.color='#c00';SS('Could not auto-detect the Supabase API key from this page. Try refreshing the Lovable chat page and running the bookmark again.');return}
+var ak=f.key;url=f.url||url;
+SS('Exporting room "'+rid+'"...');
+ik(ek).then(function(key){
+var zip=new JSZip();var mf=zip.folder('media');
+var hdr={'apikey':ak,'Authorization':'Bearer '+S.tok};
+var all=[];var off=0;
+function fp(){
+return fetch(url+'/rest/v1/messages?room_id=eq.'+encodeURIComponent(rid)+'&select=*&order=created_at.asc&limit=1000&offset='+off,{headers:hdr}).then(function(r){return r.json()}).then(function(rows){
+if(!rows||!rows.length)return all;
+if(rows.error)throw new Error(rows.error.message||rows.error);
+all=all.concat(rows);SS('Fetched '+all.length+' messages...');
+if(rows.length<1000)return all;
+off+=1000;return fp()
+})
+}
+fp().then(function(msgs){
+if(!msgs||!msgs.length){st.style.color='#c00';SS('No messages found in room "'+rid+'". Check the room ID.');return}
+SS('Decrypting '+msgs.length+' messages...');
+var out=[];var idx=0;
+function p1(){
+if(idx>=msgs.length)return Promise.resolve(out);
+var msg=msgs[idx];var e={id:msg.id,sender_name:msg.sender_name,sender_user_id:msg.sender_user_id,media_type:msg.media_type,file_name:msg.file_name,file_size:msg.file_size,duration_seconds:msg.duration_seconds,created_at:msg.created_at,media_encrypted:msg.media_encrypted,content:null,media_file:null,decryption_status:'ok'};
+var tp=Promise.resolve();
+if(msg.content){if(ic(msg.content)){tp=dt(key,msg.content).then(function(d){e.content=d;if(d=='[decryption failed]')e.decryption_status='failed'})}else{e.content=msg.content;e.decryption_status='plaintext'}}
+var mp=Promise.resolve();
+if(msg.media_path){
+if(/^https?:/.test(msg.media_path)){e.media_file=msg.media_path;e.decryption_status='legacy_url'}
+else{mp=fetch(url+'/storage/v1/object/authenticated/chat-media/'+msg.media_path,{headers:hdr}).then(function(r){return r.blob()}).then(function(blob){return msg.media_encrypted===false?blob:db(key,blob)}).then(function(fb){var ext=msg.file_name&&msg.file_name.indexOf('.')>-1?msg.file_name.split('.').pop().toLowerCase():msg.media_type=='image'?'jpg':msg.media_type=='audio'?'webm':msg.media_type=='video'?'mp4':'bin';var fn=msg.id+'.'+ext;mf.file(fn,fb);e.media_file='media/'+fn}).catch(function(){e.decryption_status='media_failed'})}
+}
+return Promise.all([tp,mp]).then(function(){out.push(e);idx++;SP(idx,msgs.length);return p1()})
+}
+p1().then(function(results){
+zip.file('messages.json',JSON.stringify(results,null,2));
+var tc=results.filter(function(m){return m.content}).length;
+var mc=results.filter(function(m){return m.media_file&&!/^https?:/.test(String(m.media_file))}).length;
+var fc=results.filter(function(m){return String(m.decryption_status).indexOf('failed')>-1}).length;
+zip.file('EXPORT-NOTES.txt',['WindowChat Room Export','Room ID: '+rid,'Exported: '+new Date().toISOString(),'Total messages: '+results.length,'Text messages: '+tc,'Media files: '+mc,'Failures: '+fc,'','This ZIP contains DECRYPTED messages and media in plaintext.','Keep it private. Delete it after importing into the new site.','','messages.json  - all messages with decrypted content + metadata','media/         - decrypted media files named by message ID'].join('\n'));
+SS('Building ZIP...');
+zip.generateAsync({type:'blob'}).then(function(blob){
+var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='windowchat-export-'+rid+'.zip';document.body.appendChild(a);a.click();document.body.removeChild(a);
+setTimeout(function(){URL.revokeObjectURL(a.href)},60000);
+SS('Done! '+results.length+' messages, '+mc+' media files exported.');st.style.color='green'
+})
+})
+}).catch(function(e){st.style.color='#c00';SS('Error: '+(e.message||e))})
+})
+})
+};sc.onerror=function(){st.style.color='#c00';SS('Could not load JSZip from CDN. Check your internet connection.')};
+document.head.appendChild(sc)
+})()
