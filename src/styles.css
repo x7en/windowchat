@@ -383,6 +383,26 @@
   box-shadow: none;
 }
 
+/* Status bar: only the first (info) field grows; action fields size to
+ * content so the bar reads as tight chips instead of equal-width boxes.
+ * Links get horizontal padding so the text isn't flush against the field. */
+.win-chat .status-bar {
+  flex-wrap: wrap;
+}
+
+.win-chat .status-bar-field {
+  flex-grow: 0;
+  white-space: nowrap;
+}
+
+.win-chat .status-bar-field:first-child {
+  flex-grow: 1;
+}
+
+.win-chat .status-bar .win-link {
+  padding: 0 6px;
+}
+
 /* Camera + preview */
 .win-camera {
   width: min(460px, 100%);
