@@ -204,7 +204,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
             <p className="win-hint">
               {invite.encryptionKey
                 ? "The encryption key never reaches the server. If every device loses it, that room's history is unrecoverable — no exceptions."
-                : "This room is not encrypted, so messages are readable by the server. The admin can switch encryption on later."}
+                : "This room is not encrypted, so messages are readable by the server. Encryption cannot be enabled after creation."}
             </p>
             <div className="win-dialog-actions">
               <button

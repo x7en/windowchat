@@ -23,7 +23,6 @@ import {
 } from "@/lib/chat";
 import {
   decryptText,
-  generateRoomKey,
   importRoomKey,
   loadRoomKey,
   readRoomKey,
@@ -35,7 +34,6 @@ import {
   fetchOtherMembersLastRead,
   getRoom,
   markRoomRead,
-  setRoomEncryption,
 } from "@/lib/rooms";
 
 import { avatarUrl, getProfiles, type Profile } from "@/lib/profiles";
@@ -161,7 +159,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [minimized, setMinimized] = useState(false);
   const [room, setRoom] = useState<RoomSummary | null>(null);
   const [confirmAction, setConfirmAction] = useState<
-    "delete-room" | "clear-messages" | "encryption-on" | "password" | null
+    "delete-room" | "clear-messages" | "password" | null
   >(null);
   const [passwordDraft, setPasswordDraft] = useState("");
   const [onlineCount, setOnlineCount] = useState(1);
@@ -580,35 +578,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio", durationSeconds);
   }
 
-  async function handleToggleEncryption(enable: boolean) {
-    setConfirmAction(null);
-    if (!enable) {
-      setWarning(
-        "Encryption can no longer be turned off. Turning it off would strand every existing message under a discarded key.",
-      );
-      return;
-    }
-    try {
-      const generated = await generateRoomKey();
-      const exported = generated.exported;
-      const ok = await setRoomEncryption(roomId, enable);
-      if (!ok) {
-        setWarning("Only the room admin can change this room's encryption.");
-        return;
-      }
-      storeRoomKey(roomId, exported);
-      setRoomKey(await loadRoomKey(roomId));
-      setWarning(
-        `Encryption is on. Share this new key with members so they can read new messages:\n\n${exported}`,
-      );
-      setRoom(await getRoom(roomId));
-    } catch (error) {
-      setWarning(
-        error instanceof Error ? error.message : "The encryption setting could not be changed.",
-      );
-    }
-  }
-
   async function handleChangePassword() {
     setConfirmAction(null);
     const next = passwordDraft;
@@ -833,13 +802,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 </p>
               ) : null}
               <p className="status-bar-field">
-                <button
-                  type="button"
-                  className="win-link"
-                  onClick={() => setConfirmAction("encryption-on")}
-                >
-                  Encryption: {encryptionOn ? "On" : "Off"}
-                </button>
+                Encryption: {encryptionOn ? "On" : "Off"}
               </p>
               <p className="status-bar-field">
                 <button
@@ -912,16 +875,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           message="Delete every message in this room? This cannot be undone."
           confirmLabel="Clear"
           onConfirm={handleClearMessages}
-          onCancel={() => setConfirmAction(null)}
-        />
-      ) : null}
-
-      {confirmAction === "encryption-on" ? (
-        <ConfirmDialog
-          title="Turn Encryption On"
-          message="A new key will be generated and must be shared with members to read new messages. Once enabled, encryption cannot be turned off."
-          confirmLabel="Turn On"
-          onConfirm={() => handleToggleEncryption(true)}
           onCancel={() => setConfirmAction(null)}
         />
       ) : null}
