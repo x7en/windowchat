@@ -43,20 +43,9 @@ export type StorageMetrics = {
   perRoom: Array<{ roomId: string; fileCount: number; bytes: number }>;
 };
 
-export type RuntimeMetrics = {
-  heapUsedBytes: Measured;
-  heapTotalBytes: Measured;
-  rssBytes: Measured;
-  cpuUserMs: Measured;
-  cpuSystemMs: Measured;
-  uptimeSeconds: Measured;
-  nodeVersion: string;
-};
-
 export type AdminMetrics = {
   database: DatabaseMetrics;
   storage: StorageMetrics;
-  runtime: RuntimeMetrics;
   /** Everything the panel deliberately cannot show, with the reason. */
   unavailable: Array<{ label: string; reason: string }>;
   generatedAt: string;

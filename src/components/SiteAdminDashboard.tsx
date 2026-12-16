@@ -12,7 +12,6 @@ import {
   connectionUtilisation,
   formatBytes,
   formatDuration,
-  formatMillis,
   type AdminMetrics,
   type Measured,
 } from "@/lib/adminMetrics";
@@ -39,7 +38,7 @@ function show(value: Measured, render: (n: number) => string): string {
 }
 
 function MetricPanel({ metrics }: { metrics: AdminMetrics }) {
-  const { database, storage, runtime, unavailable } = metrics;
+  const { database, storage, unavailable } = metrics;
   const utilisation = connectionUtilisation(database.connections, database.maxConnections);
 
   return (
@@ -117,45 +116,6 @@ function MetricPanel({ metrics }: { metrics: AdminMetrics }) {
             No attachments stored yet.
           </p>
         )}
-      </div>
-
-      <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
-        <strong>This server function</strong>
-        <p className="win-hint" style={{ marginTop: 2 }}>
-          Per-request figures for the instance answering this page — not the host machine.
-        </p>
-        <table style={{ width: "100%" }}>
-          <tbody>
-            <tr>
-              <td>Heap used</td>
-              <td>{show(runtime.heapUsedBytes, formatBytes)}</td>
-            </tr>
-            <tr>
-              <td>Heap reserved</td>
-              <td>{show(runtime.heapTotalBytes, formatBytes)}</td>
-            </tr>
-            <tr>
-              <td>RSS</td>
-              <td>{show(runtime.rssBytes, formatBytes)}</td>
-            </tr>
-            <tr>
-              <td>CPU (user)</td>
-              <td>{show(runtime.cpuUserMs, formatMillis)}</td>
-            </tr>
-            <tr>
-              <td>CPU (system)</td>
-              <td>{show(runtime.cpuSystemMs, formatMillis)}</td>
-            </tr>
-            <tr>
-              <td>Process uptime</td>
-              <td>{show(runtime.uptimeSeconds, (n) => formatDuration(n / 3600))}</td>
-            </tr>
-            <tr>
-              <td>Node</td>
-              <td>{runtime.nodeVersion}</td>
-            </tr>
-          </tbody>
-        </table>
       </div>
 
       <div className="sunken-panel" style={{ padding: 8 }}>

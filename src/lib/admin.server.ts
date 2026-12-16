@@ -249,9 +249,6 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
   const avatarBytes = parseNumeric(avatar?.bytes) ?? 0;
   const strayBytes = parseNumeric(unattributed?.bytes) ?? 0;
 
-  const memory = process.memoryUsage();
-  const cpu = process.cpuUsage();
-
   return {
     database: {
       bytes: measured(size?.bytes),
@@ -271,15 +268,6 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
       objectCount: measured(objects?.objects),
       perRoom,
     },
-    runtime: {
-      heapUsedBytes: { status: "ok", value: memory.heapUsed },
-      heapTotalBytes: { status: "ok", value: memory.heapTotal },
-      rssBytes: { status: "ok", value: memory.rss },
-      cpuUserMs: { status: "ok", value: cpu.user / 1000 },
-      cpuSystemMs: { status: "ok", value: cpu.system / 1000 },
-      uptimeSeconds: { status: "ok", value: process.uptime() },
-      nodeVersion: process.version,
-    },
     unavailable: [
       {
         label: "Host CPU",
@@ -289,7 +277,7 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
       {
         label: "Host RAM",
         reason:
-          "Likewise the machine's total and free memory are not readable from a request. The panel shows this function's own heap instead.",
+          "The host machine's total and free memory are not readable from a request.",
       },
       {
         label: "Plan quota",
