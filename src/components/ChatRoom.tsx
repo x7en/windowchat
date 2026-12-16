@@ -23,12 +23,17 @@ import {
 } from "@/lib/chat";
 import {
   decryptText,
+  generateRoomKey,
   importRoomKey,
+  loadPrevRoomKey,
   loadRoomKey,
+  readPrevRoomKey,
   readRoomKey,
+  storePrevRoomKey,
   storeRoomKey,
 } from "@/lib/roomCrypto";
 import { adminClearRoomMessages, adminDeleteRoom } from "@/lib/roomAdmin.functions";
+import { rotateRoomKey, type RotateProgress } from "@/lib/keyRotation";
 import {
   changeRoomPassword,
   fetchOtherMembersLastRead,
@@ -58,7 +63,7 @@ const MIME_BY_TYPE: Record<string, string> = {
 };
 
 // Downloads + decrypts an attachment into a temporary object URL.
-function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
+function useMediaUrl(message: ChatMessage, roomKeys: CryptoKey[]) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -67,7 +72,7 @@ function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
     const path = message.media_path;
     if (!path) return;
 
-    resolveMediaUrl(path, roomKey, MIME_BY_TYPE[message.media_type], message.media_encrypted)
+    resolveMediaUrl(path, roomKeys, MIME_BY_TYPE[message.media_type], message.media_encrypted)
       .then((result) => {
         if (!active) {
           if (result.revoke) URL.revokeObjectURL(result.url);
@@ -82,7 +87,7 @@ function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [message.media_path, message.media_type, message.media_encrypted, roomKey]);
+  }, [message.media_path, message.media_type, message.media_encrypted, roomKeys]);
 
   return url;
 }
@@ -90,15 +95,15 @@ function useMediaUrl(message: ChatMessage, roomKey: CryptoKey | null) {
 function MessageBody({
   message,
   text,
-  roomKey,
+  roomKeys,
   onOpenImage,
 }: {
   message: ChatMessage;
   text: string | null;
-  roomKey: CryptoKey | null;
+  roomKeys: CryptoKey[];
   onOpenImage: (message: ChatMessage, url: string) => void;
 }) {
-  const mediaUrl = useMediaUrl(message, roomKey);
+  const mediaUrl = useMediaUrl(message, roomKeys);
 
   return (
     <>
@@ -151,6 +156,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [totalCount, setTotalCount] = useState(0);
   const [plainText, setPlainText] = useState<Record<string, string>>({});
   const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
+  const [prevRoomKey, setPrevRoomKey] = useState<CryptoKey | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
@@ -185,9 +191,21 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [memberProfiles, setMemberProfiles] = useState<Record<string, Profile>>({});
   const [memberAvatars, setMemberAvatars] = useState<Record<string, string>>({});
   const [kickingId, setKickingId] = useState<string | null>(null);
+  const [rotateConfirm, setRotateConfirm] = useState(false);
+  const [rotateProgress, setRotateProgress] = useState<{
+    phase: string;
+    done: number;
+    total: number;
+  } | null>(null);
+  const [rotateResult, setRotateResult] = useState<string | null>(null);
+  const [rotateCopied, setRotateCopied] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
+  // Current key for encryption (sending); current + previous for decryption.
+  const decryptKeys = [roomKey, prevRoomKey].filter(
+    (key): key is CryptoKey => key !== null,
+  );
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -202,6 +220,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     loadRoomKey(roomId).then((key) => {
       if (active) setRoomKey(key);
     });
+    loadPrevRoomKey(roomId).then((key) => {
+      if (active) setPrevRoomKey(key);
+    });
     return () => {
       active = false;
     };
@@ -213,7 +234,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     (async () => {
       const entries = await Promise.all(
         messages.map(async (message) => {
-          const value = message.content ? await decryptText(roomKey, message.content) : "";
+          const value = message.content ? await decryptText(decryptKeys, message.content) : "";
           return [message.id, value] as const;
         }),
       );
@@ -222,7 +243,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     return () => {
       active = false;
     };
-  }, [messages, roomKey]);
+  }, [messages, decryptKeys]);
 
   // Names/avatars are read live from profiles so renames update old messages.
   useEffect(() => {
@@ -718,6 +739,56 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
   }
 
+  async function handleRotateKey() {
+    setRotateConfirm(false);
+    if (!roomKey) {
+      setWarning("This device has no room key, so it cannot rotate.");
+      return;
+    }
+    setRotateProgress({ phase: "fetch", done: 0, total: 0 });
+    try {
+      // Generate the new key and promote it BEFORE touching the database.
+      // If the rotation dies partway, the new key is already in localStorage,
+      // so a retry re-uses it (passed back in as decryptKeys[0]) instead of
+      // stranding already-re-encrypted messages under a lost key.
+      const { key: newKey, exported } = await generateRoomKey();
+      const oldExported = readRoomKey(roomId);
+      if (oldExported) storePrevRoomKey(roomId, oldExported);
+      storeRoomKey(roomId, exported);
+      setPrevRoomKey(roomKey);
+      setRoomKey(newKey);
+
+      // decryptKeys from the closure still holds the old set; prepend newKey
+      // so already-re-encrypted rows (from a prior partial run) decrypt too.
+      await rotateRoomKey(roomId, [newKey, ...decryptKeys], newKey, (p: RotateProgress) =>
+        setRotateProgress({ phase: p.phase, done: p.done, total: p.total }),
+      );
+
+      setRotateResult(exported);
+    } catch (error) {
+      setWarning(
+        error instanceof Error
+          ? `Key rotation incomplete: ${error.message}. Your new key is saved — retry to finish re-encrypting the remaining messages.`
+          : "Key rotation incomplete. Your new key is saved — retry to finish re-encrypting the remaining messages.",
+      );
+    } finally {
+      setRotateProgress(null);
+    }
+  }
+
+  function copyRotatedKey() {
+    if (!rotateResult) return;
+    navigator.clipboard
+      ?.writeText(rotateResult)
+      .then(() => {
+        setRotateCopied(true);
+        setTimeout(() => setRotateCopied(false), 3000);
+      })
+      .catch(() => {
+        setWarning("Could not copy automatically. Select the text and copy manually.");
+      });
+  }
+
   return (
     <div className="desktop">
       <div className="window win-chat">
@@ -784,7 +855,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                         <MessageBody
                           message={message}
                           text={plainText[message.id] ?? null}
-                          roomKey={roomKey}
+                          roomKeys={decryptKeys}
                           onOpenImage={(item, url) => setPreview({ url, fileName: item.file_name })}
                         />
                       </div>
@@ -991,6 +1062,14 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <button type="button" onClick={openMembers}>
                   Manage members
                 </button>
+                {encryptionOn ? (
+                  <button
+                    type="button"
+                    onClick={() => { setSettingsOpen(false); setRotateConfirm(true); }}
+                  >
+                    Rotate encryption key
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => { setSettingsOpen(false); setConfirmAction("clear-messages"); }}
@@ -1010,6 +1089,75 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </div>
           </div>
         </div>
+      ) : null}
+
+      {rotateConfirm ? (
+        <ConfirmDialog
+          title="Rotate Encryption Key"
+          message="This generates a new key and re-encrypts every message and attachment in this room under it. All remaining members will need the new key to read anything. It downloads and re-uploads all media, so it uses bandwidth and may take a while. This cannot be undone."
+          confirmLabel="Rotate"
+          onConfirm={handleRotateKey}
+          onCancel={() => setRotateConfirm(false)}
+        />
+      ) : null}
+
+      {rotateProgress ? (
+        <div className="win-overlay" role="dialog" aria-label="Rotating encryption key">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Rotating key…</div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0 }}>
+                {rotateProgress.phase === "fetch"
+                  ? "Fetching all messages…"
+                  : rotateProgress.phase === "text"
+                    ? `Re-encrypting messages (${rotateProgress.done}/${rotateProgress.total})…`
+                    : rotateProgress.phase === "media"
+                      ? `Re-encrypting media (${rotateProgress.done}/${rotateProgress.total})…`
+                      : "Cleaning up old files…"}
+              </p>
+              <div className="progress-indicator">
+                <div
+                  className="progress-indicator-bar"
+                  style={{
+                    width:
+                      rotateProgress.total > 0
+                        ? `${Math.round((rotateProgress.done / rotateProgress.total) * 100)}%`
+                        : "100%",
+                  }}
+                />
+              </div>
+              <p className="win-hint" style={{ marginTop: 8 }}>
+                Keep this window open. Do not close the page.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {rotateResult ? (
+        <ConfirmDialog
+          title="Key Rotated — Share the New Key"
+          message="The room is now encrypted under a new key. Copy it and share it with every remaining member through a secure channel. They must import it to read the room."
+          confirmLabel={rotateCopied ? "Copied!" : "Copy"}
+          onConfirm={copyRotatedKey}
+          onCancel={() => {
+            setRotateResult(null);
+            setRotateCopied(false);
+          }}
+        >
+          <div className="sunken-panel" style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}>
+            <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13 }}>
+              {rotateResult}
+            </pre>
+          </div>
+          <p className="win-hint" style={{ marginTop: 8 }}>
+            Members who don&apos;t get the new key will see encrypted placeholders.
+            Messages they sent before importing it stay readable on your device
+            via the old-key fallback.
+          </p>
+        </ConfirmDialog>
       ) : null}
 
       {membersOpen ? (
