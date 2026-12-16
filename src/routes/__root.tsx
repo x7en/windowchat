@@ -90,6 +90,31 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "twitter:description",
         content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
       },
+      {
+        "http-equiv": "Content-Security-Policy",
+        content: [
+          "default-src 'self'",
+          "script-src 'self'",
+          // Inline styles are used by the Windows 98 UI components; removing
+          // them requires a nonce-based refactor. This is the one relaxation.
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https://*.supabase.co",
+          "media-src 'self' blob: https://*.supabase.co",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+          "font-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join("; "),
+      },
+      {
+        name: "Referrer-Policy",
+        content: "strict-origin-when-cross-origin",
+      },
+      {
+        name: "X-Content-Type-Options",
+        content: "nosniff",
+      },
     ],
     links: [
       { rel: "stylesheet", href: "/98/98.css" },

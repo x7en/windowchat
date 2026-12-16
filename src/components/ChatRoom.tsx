@@ -24,6 +24,7 @@ import {
 import {
   decryptText,
   generateRoomKey,
+  importRoomKey,
   loadRoomKey,
   readRoomKey,
   storeRoomKey,
@@ -160,7 +161,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [minimized, setMinimized] = useState(false);
   const [room, setRoom] = useState<RoomSummary | null>(null);
   const [confirmAction, setConfirmAction] = useState<
-    "delete-room" | "clear-messages" | "encryption-on" | "encryption-off" | "password" | null
+    "delete-room" | "clear-messages" | "encryption-on" | "password" | null
   >(null);
   const [passwordDraft, setPasswordDraft] = useState("");
   const [onlineCount, setOnlineCount] = useState(1);
@@ -477,7 +478,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
     if (missingKey) {
       setWarning(
-        "This device is missing the room's encryption key, so it can't send messages. Ask the room admin to share the key, then reload.",
+        "This device is missing the room's encryption key. Tap \"Import key\" in the status bar to paste one.",
       );
       return;
     }
@@ -581,26 +582,25 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
   async function handleToggleEncryption(enable: boolean) {
     setConfirmAction(null);
+    if (!enable) {
+      setWarning(
+        "Encryption can no longer be turned off. Turning it off would strand every existing message under a discarded key.",
+      );
+      return;
+    }
     try {
-      let exported: string | null = null;
-      if (enable) {
-        const generated = await generateRoomKey();
-        exported = generated.exported;
-      }
+      const generated = await generateRoomKey();
+      const exported = generated.exported;
       const ok = await setRoomEncryption(roomId, enable);
       if (!ok) {
         setWarning("Only the room admin can change this room's encryption.");
         return;
       }
-      if (enable && exported) {
-        storeRoomKey(roomId, exported);
-        setRoomKey(await loadRoomKey(roomId));
-        setWarning(
-          `Encryption is on. Share this new key with members so they can read new messages:\n\n${exported}`,
-        );
-      } else {
-        setWarning("Encryption is off. New messages are stored unencrypted from now on.");
-      }
+      storeRoomKey(roomId, exported);
+      setRoomKey(await loadRoomKey(roomId));
+      setWarning(
+        `Encryption is on. Share this new key with members so they can read new messages:\n\n${exported}`,
+      );
       setRoom(await getRoom(roomId));
     } catch (error) {
       setWarning(
@@ -634,6 +634,29 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         ? `Encryption key for this room:\n\n${stored}\n\nShare it only with people who should read this room's history.`
         : "This device no longer has the encryption key for this room.",
     );
+  }
+
+  function handleImportKey() {
+    const pasted = window.prompt(
+      "Paste the encryption key for this room (base64):",
+    );
+    if (!pasted || !pasted.trim()) return;
+    importRoomKey(pasted)
+      .then(() => {
+        storeRoomKey(roomId, pasted.trim());
+        return loadRoomKey(roomId);
+      })
+      .then((key) => {
+        if (key) {
+          setRoomKey(key);
+          setWarning("Encryption key imported. You can now read and send messages.");
+        } else {
+          setWarning("That key could not be loaded. Check that you pasted the full base64 string.");
+        }
+      })
+      .catch(() => {
+        setWarning("That key was not valid. Make sure you copied the entire base64 string with no extra characters.");
+      });
   }
 
   return (
@@ -722,8 +745,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <p className="win-hint">Opening the room…</p>
               ) : missingKey ? (
                 <p className="win-hint">
-                  This device has no copy of the room key, so it can only read plaintext history.
-                  Ask the room admin to share the key, then reload.
+                  This device has no copy of the room key. Tap{" "}
+                  <button type="button" className="win-link" onClick={handleImportKey}>
+                    Import key
+                  </button>{" "}
+                  to paste one, or ask the room admin to share it.
                 </p>
               ) : null}
 
@@ -810,9 +836,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <button
                   type="button"
                   className="win-link"
-                  onClick={() =>
-                    setConfirmAction(encryptionOn ? "encryption-off" : "encryption-on")
-                  }
+                  onClick={() => setConfirmAction("encryption-on")}
                 >
                   Encryption: {encryptionOn ? "On" : "Off"}
                 </button>
@@ -845,6 +869,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 </button>
               </p>
             </>
+          ) : null}
+          {encryptionOn ? (
+            <p className="status-bar-field">
+              <button type="button" className="win-link" onClick={handleImportKey}>
+                Import key
+              </button>
+            </p>
           ) : null}
         </div>
       </div>
@@ -885,20 +916,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         />
       ) : null}
 
-      {confirmAction === "encryption-off" ? (
-        <ConfirmDialog
-          title="Turn Encryption Off"
-          message="New messages won't be private from the server. Existing encrypted messages remain as they are — this does not decrypt anything."
-          confirmLabel="Turn Off"
-          onConfirm={() => handleToggleEncryption(false)}
-          onCancel={() => setConfirmAction(null)}
-        />
-      ) : null}
-
       {confirmAction === "encryption-on" ? (
         <ConfirmDialog
           title="Turn Encryption On"
-          message="A new key will be generated and must be shared with members to read new messages. Existing messages remain as they were."
+          message="A new key will be generated and must be shared with members to read new messages. Once enabled, encryption cannot be turned off."
           confirmLabel="Turn On"
           onConfirm={() => handleToggleEncryption(true)}
           onCancel={() => setConfirmAction(null)}
