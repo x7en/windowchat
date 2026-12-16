@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         "http-equiv": "Content-Security-Policy",
         content: [
           "default-src 'self'",
-          "script-src 'self'",
+          "script-src 'self' 'unsafe-inline'",
           // Inline styles are used by the Windows 98 UI components; removing
           // them requires a nonce-based refactor. This is the one relaxation.
           "style-src 'self' 'unsafe-inline'",
