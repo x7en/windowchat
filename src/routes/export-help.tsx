@@ -12,7 +12,7 @@ export const Route = createFileRoute("/export-help")({
 });
 
 const BOOKMARKLET =
-  "javascript:(function(){var%20s=document.createElement('script');s.src='https://windowchat.vercel.app/export-bookmarklet.js';document.body.appendChild(s);})();";
+  "javascript:(function(){var%20s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/x7en/windowchat@e87bc9d/public/export-bookmarklet.js';document.body.appendChild(s);})();";
 
 function ExportHelpPage() {
   const [copied, setCopied] = useState(false);
