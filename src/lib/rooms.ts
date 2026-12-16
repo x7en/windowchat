@@ -206,3 +206,37 @@ export async function getRoomEncryption(
     wasEverEncrypted: data.was_ever_encrypted === true,
   };
 }
+
+export interface RoomMember {
+  user_id: string;
+  joined_at: string;
+}
+
+/**
+ * Every member of a room the caller belongs to. RLS
+ * (`room_members_select_same_room`) already restricts this to rooms the caller
+ * is in, so an admin sees the full roster for their own room.
+ */
+export async function listRoomMembers(roomId: string): Promise<RoomMember[]> {
+  const { data, error } = await supabase
+    .from("room_members")
+    .select("user_id, joined_at")
+    .eq("room_id", roomId)
+    .order("joined_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as RoomMember[];
+}
+
+/**
+ * Removes a member from a room. Server-side (`kick_room_member`) so the DELETE
+ * succeeds despite there being no client DELETE grant on `room_members`; the
+ * function re-checks admin ownership and refuses self-kicks.
+ */
+export async function kickMember(roomId: string, userId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("kick_room_member", {
+    p_room_id: roomId,
+    p_user_id: userId,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}

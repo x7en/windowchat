@@ -254,6 +254,10 @@ export type Database = {
         Args: { p_password: string; p_room_id: string }
         Returns: boolean
       }
+      kick_room_member: {
+        Args: { p_room_id: string; p_user_id: string }
+        Returns: boolean
+      }
       reclaim_admin: {
         Args: { p_recovery_phrase: string; p_room_id: string }
         Returns: boolean

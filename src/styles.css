@@ -514,3 +514,69 @@
   gap: 10px;
   margin-bottom: 8px;
 }
+
+/* Members dialog: scrollable roster with avatar + name + remove button. */
+.win-members {
+  width: min(440px, 100%);
+}
+
+.win-member-list {
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.win-member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: var(--win-bubble);
+  border: 1px solid oklch(0.75 0.02 240);
+}
+
+.win-member-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.win-member-info:disabled {
+  cursor: default;
+}
+
+.win-member-info:not(:disabled):hover strong {
+  text-decoration: underline;
+}
+
+.win-member-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.win-member-sub {
+  font-size: 10px;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.win-member-self {
+  font-size: 11px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
