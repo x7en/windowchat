@@ -26,6 +26,7 @@ import {
   uploadChatMedia,
 } from "@/lib/chat";
 import { msnImageUrl } from "@/lib/msnEmoticons";
+import { InlineEmoticon } from "@/components/EmoticonImg";
 import {
   decryptText,
   generateRoomKey,
@@ -131,19 +132,7 @@ function MessageBody({
                 {splitEmoticons(part.text).map((emo, ei) => {
                   const imgUrl = emo.msnId ? msnImageUrl(emo.msnId) : null;
                   return imgUrl ? (
-                    <img
-                      key={ei}
-                      src={imgUrl}
-                      className="win-emoticon"
-                      alt={emo.text}
-                      loading="lazy"
-                      decoding="async"
-                      width={19}
-                      height={19}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
+                    <InlineEmoticon key={ei} id={emo.msnId!} alt={emo.text} />
                   ) : (
                     <span key={ei}>{emo.text}</span>
                   );
