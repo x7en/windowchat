@@ -42,7 +42,7 @@ const ALL_EMOTICONS: FlatEmo[] = (() => {
   return out;
 })();
 
-const MSN_PAGE_SIZE = 72;
+const MSN_PAGE_SIZE = 120;
 
 type TabId = "msn" | "unicode-faces" | "unicode-gestures";
 
@@ -191,12 +191,32 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
 
                 {msnPages > 1 ? (
                   <div className="win-emoji-pager">
+                    <button type="button" disabled={msnPage === 0} onClick={() => setMsnPage(0)}>
+                      &laquo;
+                    </button>
                     <button type="button" disabled={msnPage === 0} onClick={() => setMsnPage((p) => Math.max(0, p - 1))}>
                       &lt; Prev
                     </button>
-                    <span className="win-hint">{msnPage + 1} / {msnPages}</span>
+                    <span className="win-hint">
+                      Page{" "}
+                      <input
+                        type="number"
+                        min={1}
+                        max={msnPages}
+                        value={msnPage + 1}
+                        onChange={(e) => {
+                          const v = parseInt(e.target.value, 10);
+                          if (!isNaN(v)) setMsnPage(Math.max(0, Math.min(msnPages - 1, v - 1)));
+                        }}
+                        style={{ width: "3em", textAlign: "center" }}
+                      />
+                      {" "}/ {msnPages}
+                    </span>
                     <button type="button" disabled={msnPage >= msnPages - 1} onClick={() => setMsnPage((p) => Math.min(msnPages - 1, p + 1))}>
                       Next &gt;
+                    </button>
+                    <button type="button" disabled={msnPage >= msnPages - 1} onClick={() => setMsnPage(msnPages - 1)}>
+                      &raquo;
                     </button>
                   </div>
                 ) : null}
