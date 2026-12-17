@@ -17,7 +17,7 @@ OUTPUT_FILE = os.path.join(HERE, "..", "src", "lib", "msnEmoticons.ts")
 CATEGORY_ORDER = [
     "smileys", "hearts", "people", "animals", "nature",
     "food", "celebrations", "sports", "transport", "objects",
-    "misc", "retropack",
+    "misc", "retropack", "msnemo",
 ]
 
 
