@@ -98,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           // Inline styles are used by the Windows 98 UI components; removing
           // them requires a nonce-based refactor. This is the one relaxation.
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob: https://*.supabase.co",
+          "img-src 'self' data: blob: https://*.supabase.co https://img.wangjianshuo.com",
           "media-src 'self' blob: https://*.supabase.co",
           "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
           "font-src 'self'",

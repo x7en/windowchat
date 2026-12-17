@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { MSN_EMOTICONS, msnImageUrl } from "@/lib/msnEmoticons";
+import { useMemo, useState } from "react";
+import { MSN_CATEGORIES, msnImageUrl } from "@/lib/msnEmoticons";
 import { msnToken } from "@/lib/chat";
 
 interface EmojiPickerProps {
@@ -25,9 +25,8 @@ const UNICODE_CATEGORIES: Array<{ label: string; emojis: string[] }> = [
   },
 ];
 
-// Split MSN emoticons into pages of 60 for performance.
+// MSN emoticons paginated within the selected category.
 const MSN_PAGE_SIZE = 60;
-const MSN_PAGES = Math.ceil(MSN_EMOTICONS.length / MSN_PAGE_SIZE);
 
 type TabId = "msn" | "unicode-faces" | "unicode-gestures";
 
@@ -45,13 +44,32 @@ const TABS: TabDef[] = [
 /**
  * A Windows 98 styled emoji/emoticon palette. The MSN tab shows classic MSN
  * Messenger emoticons (animated GIFs) that insert as :msnN: tokens and render
- * inline in chat messages. The Unicode tabs insert standard emoji characters.
+ * inline in chat messages. The MSN tab has a scrollable category sidebar with
+ * 46 collections and per-category pagination. The Unicode tabs insert standard
+ * emoji characters.
  */
 export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
   const [activeTab, setActiveTab] = useState<TabId>("msn");
+  const [catIndex, setCatIndex] = useState(0);
   const [msnPage, setMsnPage] = useState(0);
 
   const activeTabIndex = TABS.findIndex((t) => t.id === activeTab);
+  const activeCat = MSN_CATEGORIES[catIndex];
+  const msnPages = Math.ceil(activeCat.emoticons.length / MSN_PAGE_SIZE);
+
+  const visibleEmoticons = useMemo(
+    () =>
+      activeCat.emoticons.slice(
+        msnPage * MSN_PAGE_SIZE,
+        (msnPage + 1) * MSN_PAGE_SIZE,
+      ),
+    [activeCat, msnPage],
+  );
+
+  function selectCategory(index: number) {
+    setCatIndex(index);
+    setMsnPage(0);
+  }
 
   return (
     <div
@@ -93,52 +111,67 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
 
           {/* Content */}
           {activeTab === "msn" ? (
-            <>
-              <div className="sunken-panel win-emoji-grid win-msn-grid">
-                {MSN_EMOTICONS.slice(
-                  msnPage * MSN_PAGE_SIZE,
-                  (msnPage + 1) * MSN_PAGE_SIZE,
-                ).map((emoticon) => (
+            <div className="win-msn-browser">
+              {/* Category sidebar */}
+              <div className="sunken-panel win-msn-cats">
+                {MSN_CATEGORIES.map((cat, i) => (
                   <button
-                    key={emoticon.id}
+                    key={cat.slug}
                     type="button"
-                    className="win-emoji-cell win-msn-cell"
-                    title={`:${emoticon.id}:`}
-                    onClick={() => {
-                      onPick(msnToken(emoticon.id));
-                      onClose();
-                    }}
+                    className={`win-msn-cat-btn${i === catIndex ? " active" : ""}`}
+                    onClick={() => selectCategory(i)}
                   >
-                    <img
-                      src={msnImageUrl(emoticon.id) ?? ""}
-                      alt=""
-                      loading="lazy"
-                    />
+                    {cat.name}
+                    <span className="win-msn-cat-count">{cat.emoticons.length}</span>
                   </button>
                 ))}
               </div>
-              {MSN_PAGES > 1 ? (
-                <div className="win-emoji-pager">
-                  <button
-                    type="button"
-                    disabled={msnPage === 0}
-                    onClick={() => setMsnPage((p) => Math.max(0, p - 1))}
-                  >
-                    &lt; Prev
-                  </button>
-                  <span className="win-hint">
-                    {msnPage + 1} / {MSN_PAGES}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={msnPage >= MSN_PAGES - 1}
-                    onClick={() => setMsnPage((p) => Math.min(MSN_PAGES - 1, p + 1))}
-                  >
-                    Next &gt;
-                  </button>
+
+              {/* Emoticon grid */}
+              <div className="win-msn-pane">
+                <div className="sunken-panel win-emoji-grid win-msn-grid">
+                  {visibleEmoticons.map((emoticon) => (
+                    <button
+                      key={emoticon.id}
+                      type="button"
+                      className="win-emoji-cell win-msn-cell"
+                      title={`:${emoticon.id}:`}
+                      onClick={() => {
+                        onPick(msnToken(emoticon.id));
+                        onClose();
+                      }}
+                    >
+                      <img
+                        src={msnImageUrl(emoticon.id) ?? ""}
+                        alt=""
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
                 </div>
-              ) : null}
-            </>
+                {msnPages > 1 ? (
+                  <div className="win-emoji-pager">
+                    <button
+                      type="button"
+                      disabled={msnPage === 0}
+                      onClick={() => setMsnPage((p) => Math.max(0, p - 1))}
+                    >
+                      &lt; Prev
+                    </button>
+                    <span className="win-hint">
+                      {msnPage + 1} / {msnPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={msnPage >= msnPages - 1}
+                      onClick={() => setMsnPage((p) => Math.min(msnPages - 1, p + 1))}
+                    >
+                      Next &gt;
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           ) : (
             <div className="sunken-panel win-emoji-grid">
               {UNICODE_CATEGORIES[activeTab === "unicode-faces" ? 0 : 1].emojis.map(
