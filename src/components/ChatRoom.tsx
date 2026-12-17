@@ -1259,7 +1259,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 </button>
               </div>
               <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
-                Build {__BUILD_LABEL__} · Room: {roomId}
+                v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
               </p>
             </div>
           </div>
