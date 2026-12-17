@@ -490,10 +490,15 @@
         "msn-classic",
         "turtle.png"
       ],
-      [
-        "msn-classic",
-        "vampire-bat.png"
-      ],
+      {
+        "dir": "msn-classic",
+        "file": "vampire-bat.png",
+        "animated": true,
+        "w": 19,
+        "h": 19,
+        "pack": "msn-classic",
+        "orig": "vampire-bat.png"
+      },
       [
         "msn-yahoo",
         "bee.gif"
