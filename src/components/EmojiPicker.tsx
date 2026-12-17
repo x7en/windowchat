@@ -3,7 +3,6 @@ import {
   MSN_CATEGORIES,
   MSN_EMOTICON_COUNT,
   MSN_FLAT,
-  msnImageUrl,
   type FlatEmo,
 } from "@/lib/msnEmoticons";
 import { msnToken } from "@/lib/chat";
@@ -14,44 +13,26 @@ interface EmojiPickerProps {
   onClose: () => void;
 }
 
-const UNICODE_FACES = [
-  "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🙂",
-  "😉", "😊", "😍", "😎", "🤔", "😴", "😢", "😡",
-  "😱", "😭", "😤", "🥳", "🤯", "😇", "🤗", "🙄",
-];
-
-const UNICODE_GESTURES = [
-  "👍", "👎", "👌", "✌️", "🤞", "👋", "🙏", "💪",
-  "👏", "🤝", "❤️", "🔥", "✨", "🎉", "✅", "❌",
-  "💯", "👀", "🤙", "🫡",
-];
-
-type TabId = "msn" | "unicode-faces" | "unicode-gestures";
-
-const TABS: Array<{ id: TabId; label: string }> = [
-  { id: "msn", label: "MSN" },
-  { id: "unicode-faces", label: "Faces" },
-  { id: "unicode-gestures", label: "Gestures" },
-];
-
 /* ------------------------------------------------------------------ */
 /* Virtualized MSN grid                                                */
 /* ------------------------------------------------------------------ */
 
 const CELL_SIZE = 44; // px — consistent visual footprint per icon
 const GRID_GAP = 8; // px — comfortable spacing
-const OVERSCAN = 6; // rows of buffer above/below viewport
+const OVERSCAN = 8; // rows of buffer above/below viewport
 
 function VirtualGrid({
   items,
   onPick,
+  scrollResetSignal,
 }: {
   items: FlatEmo[];
   onPick: (id: number) => void;
+  scrollResetSignal: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
-  const [containerHeight, setContainerHeight] = useState(0);
+  const [viewportH, setViewportH] = useState(400); // sensible default
   const [cols, setCols] = useState(10);
 
   // Recompute columns + height on resize
@@ -62,7 +43,7 @@ function VirtualGrid({
       const w = el.clientWidth - 8; // padding
       const c = Math.max(4, Math.floor((w + GRID_GAP) / (CELL_SIZE + GRID_GAP)));
       setCols(c);
-      setContainerHeight(el.clientHeight);
+      setViewportH(el.clientHeight);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -70,19 +51,26 @@ function VirtualGrid({
     return () => ro.disconnect();
   }, []);
 
+  // Reset scroll when category/search changes
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0;
+      setScrollTop(0);
+    }
+  }, [scrollResetSignal]);
+
   const rowHeight = CELL_SIZE + GRID_GAP;
   const totalRows = Math.ceil(items.length / cols);
   const totalHeight = totalRows * rowHeight;
 
-  const firstVisibleRow = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
-  const visibleRows = Math.ceil(containerHeight / rowHeight) + OVERSCAN * 2;
-  const lastVisibleRow = Math.min(totalRows, firstVisibleRow + visibleRows);
+  const firstRow = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
+  const visibleRows = Math.ceil(viewportH / rowHeight) + OVERSCAN * 2;
+  const lastRow = Math.min(totalRows, firstRow + visibleRows);
 
-  const startIndex = firstVisibleRow * cols;
-  const endIndex = Math.min(items.length, lastVisibleRow * cols);
-  const visibleItems = items.slice(startIndex, endIndex);
-
-  const offsetY = firstVisibleRow * rowHeight;
+  const startIdx = firstRow * cols;
+  const endIdx = Math.min(items.length, lastRow * cols);
+  const visibleItems = items.slice(startIdx, endIdx);
+  const offsetY = firstRow * rowHeight;
 
   return (
     <div
@@ -126,16 +114,13 @@ function VirtualGrid({
 }
 
 /* ------------------------------------------------------------------ */
-/* Main picker                                                         */
+/* Main picker — MSN only (Faces/Gestures temporarily removed)        */
 /* ------------------------------------------------------------------ */
 
 export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
-  const [activeTab, setActiveTab] = useState<TabId>("msn");
   const [catIndex, setCatIndex] = useState(0);
   const [query, setQuery] = useState("");
-  const scrollResetRef = useRef(0);
-
-  const activeTabIndex = TABS.findIndex((t) => t.id === activeTab);
+  const [scrollReset, setScrollReset] = useState(0);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -150,7 +135,6 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
 
   const activeCat = MSN_CATEGORIES[catIndex];
 
-  // Flatten current category into FlatEmo[] with correct IDs
   const browsingEmos = useMemo<FlatEmo[]>(() => {
     if (searchResults) return searchResults;
     let id = 1;
@@ -158,11 +142,15 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     return activeCat.items.map((_, fi) => MSN_FLAT[id - 1 + fi]);
   }, [searchResults, catIndex, activeCat]);
 
-  // Reset scroll when category or search changes
   const handleCatClick = useCallback((i: number) => {
     setCatIndex(i);
     setQuery("");
-    scrollResetRef.current++;
+    setScrollReset((s) => s + 1);
+  }, []);
+
+  const handleSearch = useCallback((val: string) => {
+    setQuery(val);
+    setScrollReset((s) => s + 1);
   }, []);
 
   const handlePick = useCallback(
@@ -177,122 +165,73 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     <div
       className="win-overlay"
       role="dialog"
-      aria-label="Emoji picker"
+      aria-label="Emoticon picker"
       style={{ alignItems: "flex-end", justifyContent: "flex-end", padding: "12px" }}
     >
       <div className="window win-emoji-picker" onClick={(e) => e.stopPropagation()}>
         <div className="title-bar">
           <div className="title-bar-text">
-            Emoticons — {MSN_EMOTICON_COUNT} icons{searchResults ? ` · ${searchResults.length} results` : ""}
+            Emoticons — {MSN_EMOTICON_COUNT} icons
+            {searchResults ? ` · ${searchResults.length} results` : ""}
           </div>
           <div className="title-bar-controls">
             <button aria-label="Close" type="button" onClick={onClose} />
           </div>
         </div>
         <div className="window-body" style={{ padding: 4 }}>
-          <menu role="tablist" className="win-emoji-tabs" style={{ margin: "0 0 4px 0", padding: "0 0 0 2px" }}>
-            {TABS.map((tab, i) => (
-              <li
-                key={tab.id}
-                role="tab"
-                aria-selected={activeTabIndex === i}
-                style={{
-                  cursor: "pointer",
-                  zIndex: activeTabIndex === i ? 8 : 1,
-                  marginTop: activeTabIndex === i ? -2 : 0,
-                  marginBottom: -2,
-                  paddingBottom: activeTabIndex === i ? 2 : 0,
-                  position: "relative",
-                  marginLeft: -3,
-                }}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setQuery("");
-                }}
-              >
-                <a style={{ margin: "3px 6px", display: "block" }}>{tab.label}</a>
-              </li>
-            ))}
-          </menu>
-
-          {activeTab === "msn" ? (
-            <div className="win-msn-browser">
-              {/* Category sidebar — scrollable */}
-              <div className="sunken-panel win-msn-cats">
+          <div className="win-msn-browser">
+            {/* Category sidebar — scrollable, stationary */}
+            <div className="sunken-panel win-msn-cats">
+              {MSN_CATEGORIES.map((cat, i) => (
                 <button
+                  key={cat.slug}
                   type="button"
-                  className={`win-msn-cat-btn${searchResults ? " active" : ""}`}
-                  onClick={() => setQuery("")}
+                  className={`win-msn-cat-btn${i === catIndex && !query ? " active" : ""}`}
+                  onClick={() => handleCatClick(i)}
                 >
-                  <span className="win-msn-cat-name">All Packs</span>
-                </button>
-                {MSN_CATEGORIES.map((cat, i) => (
-                  <button
-                    key={cat.slug}
-                    type="button"
-                    className={`win-msn-cat-btn${i === catIndex && !query ? " active" : ""}`}
-                    onClick={() => handleCatClick(i)}
-                  >
-                    <span className="win-msn-cat-name">{cat.name}</span>
-                    <span className="win-msn-cat-count">{cat.items.length}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Results pane */}
-              <div className="win-msn-pane">
-                <div className="win-msn-search">
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search emoticons, packs…"
-                    aria-label="Search emoticons"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      className="win-search-clear"
-                      onClick={() => setQuery("")}
-                      aria-label="Clear search"
-                    >
-                      ✕
-                    </button>
-                  ) : null}
-                </div>
-
-                <VirtualGrid
-                  key={searchResults ? `search-${query}` : `cat-${catIndex}`}
-                  items={browsingEmos}
-                  onPick={handlePick}
-                />
-
-                <div className="win-msn-foot">
-                  <span className="win-hint">
-                    {searchResults
-                      ? `${searchResults.length} matches`
-                      : `${activeCat.name} — ${activeCat.items.length} icons`}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="sunken-panel win-emoji-grid win-unicode-grid">
-              {(activeTab === "unicode-faces" ? UNICODE_FACES : UNICODE_GESTURES).map((emoji, i) => (
-                <button
-                  key={`${emoji}-${i}`}
-                  type="button"
-                  className="win-emoji-cell"
-                  onClick={() => {
-                    onPick(emoji);
-                    onClose();
-                  }}
-                >
-                  {emoji}
+                  <span className="win-msn-cat-name">{cat.name}</span>
+                  <span className="win-msn-cat-count">{cat.items.length}</span>
                 </button>
               ))}
             </div>
-          )}
+
+            {/* Results pane — search + virtualized scrollable grid */}
+            <div className="win-msn-pane">
+              <div className="win-msn-search">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Search emoticons…"
+                  aria-label="Search emoticons"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className="win-search-clear"
+                    onClick={() => handleSearch("")}
+                    aria-label="Clear search"
+                  >
+                    ✕
+                  </button>
+                ) : null}
+              </div>
+
+              <VirtualGrid
+                items={browsingEmos}
+                onPick={handlePick}
+                scrollResetSignal={scrollReset}
+              />
+
+              <div className="win-msn-foot">
+                <span className="win-hint">
+                  {searchResults
+                    ? `${searchResults.length} matches`
+                    : `${activeCat.name} — ${activeCat.items.length} icons`}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
