@@ -843,11 +843,10 @@
 }
 
 /*
- * MSN emoticon grid cells — height-based sizing.
- * Cells have a fixed HEIGHT but variable WIDTH so wide emoticons
- * (multi-character scenes) get the horizontal space they need without
- * being shrunk to fit a square box. All emoticons share the same
- * vertical presence → consistent visual weight.
+ * MSN emoticon grid cells — bounded sizing.
+ * Cells size to their image content (which is bounded by EmoticonImg's
+ * maxWidth/maxHeight calculation). No overlap possible since every
+ * cell's dimensions are deterministic.
  */
 .win-msn-cell {
   padding: 4px 6px !important;
@@ -858,6 +857,7 @@
   justify-content: center;
   border-radius: 0;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .win-msn-cell:hover {
