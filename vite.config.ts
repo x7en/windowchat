@@ -20,6 +20,9 @@ export default defineConfig(({ command }) => ({
     __BUILD_LABEL__: JSON.stringify(buildLabel),
     __BUILD_TIME__: JSON.stringify(buildTime),
   },
+  server: {
+    allowedHosts: [".e2b.app"],
+  },
   plugins: [
     tailwindcss(),
     tanstackStart({ server: { entry: "server" }, importProtection: { behavior: "error" } }),
