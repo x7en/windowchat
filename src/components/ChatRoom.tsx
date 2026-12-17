@@ -1077,18 +1077,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   <ToolbarIcon name="record.png" size={18} />
                   <span>Voice</span>
                 </button>
-                {isAdmin ? (
-                  <button
-                    type="button"
-                    onClick={openDistribute}
-                    disabled={sending || settingsLoading}
-                    className="win-tool-btn"
-                    aria-label="Announcements"
-                  >
-                    <ToolbarIcon name="announce.svg" size={18} />
-                    <span>Announce</span>
-                  </button>
-                ) : null}
               </div>
               <div className="win-input-row">
                 <input
@@ -1272,6 +1260,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </div>
               <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
                 v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
+              </p>
+              <p className="win-hint" style={{ fontSize: 11, opacity: 0.7 }}>
+                Toolbar icons by The Noun Project (thenounproject.com)
               </p>
             </div>
           </div>
