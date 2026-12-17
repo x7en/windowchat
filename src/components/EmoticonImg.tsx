@@ -4,19 +4,19 @@
  * Used everywhere emoticons appear: the picker grid, the message composer
  * preview, sent messages, and chat history.
  *
- * SIZING STRATEGY — height-based, not box-based:
- * All emoticons are scaled to the same DISPLAY HEIGHT. Width is auto
- * (preserves aspect ratio). This ensures consistent visual weight:
- * a 19×19 smiley and a 95×18 wide scene both appear at the same height,
- * so neither looks "smaller" than the other.
+ * SIZING STRATEGY — aspect-ratio-preserving bounded box:
+ * All emoticons are scaled to fit within a bounded area (maxW × maxH)
+ * while preserving their original aspect ratio. This ensures:
+ * - Consistent visual weight (no emoticon dominates or disappears)
+ * - No distortion (aspect ratio always preserved)
+ * - No overlap (every emoticon fits within its cell bounds)
  *
- * This matches how MSN Messenger actually rendered emoticons — wide
- * multi-character scenes took up more horizontal space but had the same
- * vertical presence as single smileys.
+ * For a standard 19×19 smiley at maxH=30: renders at 30×30.
+ * For a wide 95×18 scene at maxW=72,maxH=30: renders at 72×14
+ *   (height reduced to fit width cap, aspect ratio preserved).
  *
- * - width: auto, height: fixed → browser preserves aspect ratio naturally
- * - Pixel art uses image-rendering: pixelated for crisp upscaling
- * - Animated GIFs preserve all frames, timing, and looping
+ * This matches MSN Messenger behavior — wide scenes took more horizontal
+ * space but had bounded size, and all emoticons had similar visual weight.
  */
 
 import { msnEmoticon, msnImageUrl } from "@/lib/msnEmoticons";
@@ -24,9 +24,9 @@ import { msnEmoticon, msnImageUrl } from "@/lib/msnEmoticons";
 interface EmoticonImgProps {
   /** 1-based emoticon ID (matches :msnN: token). */
   id: number;
-  /** Target display HEIGHT in pixels (width is auto, preserves aspect ratio). */
-  size?: number;
-  /** Maximum width cap (prevents extremely wide emoticons from dominating). */
+  /** Maximum display height in pixels. */
+  maxHeight?: number;
+  /** Maximum display width in pixels (prevents wide emoticons from dominating). */
   maxWidth?: number;
   /** Alt text for accessibility. */
   alt?: string;
@@ -40,7 +40,7 @@ interface EmoticonImgProps {
 
 export function EmoticonImg({
   id,
-  size = 30,
+  maxHeight = 30,
   maxWidth = 72,
   alt = "",
   className = "",
@@ -53,6 +53,25 @@ export function EmoticonImg({
   const meta = msnEmoticon(id);
   const animated = meta?.animated ?? false;
 
+  // Compute display dimensions that fit within (maxWidth, maxHeight)
+  // while preserving aspect ratio.
+  const origW = meta?.w ?? 19;
+  const origH = meta?.h ?? 19;
+  const ratio = origW / origH;
+
+  let dispW = maxHeight * ratio; // scale to max height first
+  let dispH = maxHeight;
+
+  // If that exceeds max width, scale down to fit width
+  if (dispW > maxWidth) {
+    dispW = maxWidth;
+    dispH = maxWidth / ratio;
+  }
+
+  // Round to integers for crisp rendering
+  dispW = Math.round(dispW);
+  dispH = Math.round(dispH);
+
   return (
     <img
       src={url}
@@ -62,9 +81,8 @@ export function EmoticonImg({
       decoding="async"
       className={`win-emo-img ${animated ? "win-emo-anim" : ""} ${className}`}
       style={{
-        height: size,
-        width: "auto",
-        maxWidth,
+        width: dispW,
+        height: dispH,
       }}
       onError={(e) => {
         (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
@@ -83,6 +101,14 @@ export function InlineEmoticon({ id, alt = "" }: { id: number; alt?: string }) {
   if (!url) return null;
   const meta = msnEmoticon(id);
   const animated = meta?.animated ?? false;
+
+  // Inline: height-based scaling with generous width (messages can wrap)
+  const origW = meta?.w ?? 19;
+  const origH = meta?.h ?? 19;
+  const ratio = origW / origH;
+  const dispH = 19;
+  const dispW = Math.round(dispH * ratio);
+
   return (
     <img
       src={url}
@@ -90,6 +116,7 @@ export function InlineEmoticon({ id, alt = "" }: { id: number; alt?: string }) {
       decoding="async"
       loading="lazy"
       className={`win-emoticon ${animated ? "win-emo-anim" : ""}`}
+      style={{ width: dispW, height: dispH }}
       onError={(e) => {
         (e.currentTarget as HTMLImageElement).style.display = "none";
       }}

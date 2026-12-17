@@ -14,28 +14,22 @@ interface EmojiPickerProps {
 }
 
 /* ------------------------------------------------------------------ */
-/* Virtualized MSN grid — flex-wrap with height-based sizing           */
+/* Simple scrollable flex-wrap grid                                    */
 /* ------------------------------------------------------------------ */
-
 /*
- * SIZING STRATEGY:
- * All emoticons are rendered at a consistent HEIGHT (30px). Width is auto,
- * preserving the original aspect ratio. Wide multi-character emoticons
- * (e.g. exercise.gif at 95×18) extend wider but have the same vertical
- * presence as a standard 19×19 smiley. This matches MSN Messenger behavior.
+ * No absolute-positioning virtualization — it caused overlap when item
+ * widths varied (wide GIFs rendered wider than the estimated row width).
  *
- * The grid uses flex-wrap (not CSS grid) so cells can have variable widths.
- * Virtualization estimates items-per-row conservatively and renders a
- * generous window of items around the scroll position.
+ * Instead: a plain scrollable flex-wrap container. All items render with
+ * loading="lazy" + decoding="async" so the browser only loads visible
+ * images. The largest category is 268 items — well within browser limits.
+ *
+ * Scroll position resets when switching categories.
  */
 
-const IMG_HEIGHT = 30; // px — consistent display height for all emoticons
-const CELL_HEIGHT = 44; // px — clickable cell height (padding around image)
-const GRID_GAP = 8; // px — gap between cells
-const OVERSCAN = 10; // extra rows of buffer (generous for flex-wrap variance)
-const AVG_ITEM_WIDTH = 40; // conservative estimate for items-per-row calc
+const GRID_GAP = 8;
 
-function VirtualGrid({
+function EmoticonGrid({
   items,
   onPick,
   scrollResetSignal,
@@ -47,87 +41,46 @@ function VirtualGrid({
   pickedId: number | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [viewportH, setViewportH] = useState(400);
-  const [containerW, setContainerW] = useState(400);
-
-  // Track container dimensions
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = () => {
-      setContainerW(el.clientWidth - 8);
-      setViewportH(el.clientHeight);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Reset scroll when category/search changes
   useEffect(() => {
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
-      setScrollTop(0);
     }
   }, [scrollResetSignal]);
-
-  // Estimate items per row (conservative — wide items take more space)
-  const itemsPerRow = Math.max(3, Math.floor((containerW + GRID_GAP) / (AVG_ITEM_WIDTH + GRID_GAP)));
-  const rowHeight = CELL_HEIGHT + GRID_GAP;
-  const totalRows = Math.ceil(items.length / itemsPerRow);
-  const totalHeight = totalRows * rowHeight;
-
-  // Compute visible window
-  const firstRow = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
-  const visibleRows = Math.ceil(viewportH / rowHeight) + OVERSCAN * 2;
-  const lastRow = Math.min(totalRows, firstRow + visibleRows);
-
-  const startIdx = firstRow * itemsPerRow;
-  const endIdx = Math.min(items.length, lastRow * itemsPerRow);
-  const visibleItems = items.slice(startIdx, endIdx);
-  const offsetY = firstRow * rowHeight;
 
   return (
     <div
       ref={containerRef}
       className="win-vgrid-scroll sunken-panel"
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
     >
       {items.length === 0 ? (
         <p className="win-hint win-vgrid-empty">No emoticons found.</p>
       ) : (
-        <div style={{ height: totalHeight, position: "relative" }}>
-          <div
-            className="win-vgrid-inner"
-            style={{
-              position: "absolute",
-              top: offsetY,
-              left: 0,
-              right: 0,
-              display: "flex",
-              flexWrap: "wrap",
-              gap: `${GRID_GAP}px`,
-              justifyContent: "center",
-              alignContent: "flex-start",
-            }}
-          >
-            {visibleItems.map((emo) => (
-              <button
-                key={emo.id}
-                type="button"
-                className={`win-emoji-cell win-msn-cell${emo.id === pickedId ? " picked" : ""}`}
-                title={`${emo.file} · ${emo.catName}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPick(emo.id);
-                }}
-              >
-                <EmoticonImg id={emo.id} size={IMG_HEIGHT} lazy />
-              </button>
-            ))}
-          </div>
+        <div
+          className="win-vgrid-inner"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: `${GRID_GAP}px`,
+            justifyContent: "center",
+            alignContent: "flex-start",
+          }}
+        >
+          {items.map((emo) => (
+            <button
+              key={emo.id}
+              type="button"
+              className={`win-emoji-cell win-msn-cell${emo.id === pickedId ? " picked" : ""}`}
+              title={`${emo.file} · ${emo.catName}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onPick(emo.id);
+              }}
+            >
+              <EmoticonImg id={emo.id} maxHeight={30} maxWidth={72} lazy />
+            </button>
+          ))}
         </div>
       )}
     </div>
@@ -219,7 +172,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
               ))}
             </div>
 
-            {/* Results pane — search + virtualized scrollable grid */}
+            {/* Results pane — search + scrollable grid */}
             <div className="win-msn-pane">
               <div className="win-msn-search">
                 <input
@@ -241,7 +194,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
                 ) : null}
               </div>
 
-              <VirtualGrid
+              <EmoticonGrid
                 items={browsingEmos}
                 onPick={handlePick}
                 scrollResetSignal={scrollReset}
