@@ -1075,7 +1075,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   className="win-tool-btn"
                 >
                   <ToolbarIcon name="record.png" size={18} />
-                  <span>Voice</span>
+                  <span>Voice message</span>
                 </button>
               </div>
               <div className="win-input-row">
