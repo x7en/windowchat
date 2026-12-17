@@ -21,8 +21,10 @@ import {
   resolveMediaUrl,
   sendMessage,
   splitLinks,
+  splitEmoticons,
   uploadChatMedia,
 } from "@/lib/chat";
+import { msnImageUrl } from "@/lib/msnEmoticons";
 import {
   decryptText,
   generateRoomKey,
@@ -124,7 +126,22 @@ function MessageBody({
                 {part.text}
               </a>
             ) : (
-              <span key={index}>{part.text}</span>
+              <span key={index}>
+                {splitEmoticons(part.text).map((emo, ei) => {
+                  const imgUrl = emo.msnId ? msnImageUrl(emo.msnId) : null;
+                  return imgUrl ? (
+                    <img
+                      key={ei}
+                      src={imgUrl}
+                      className="win-emoticon"
+                      alt={emo.text}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span key={ei}>{emo.text}</span>
+                  );
+                })}
+              </span>
             ),
           )}
         </p>
