@@ -4,6 +4,7 @@ import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
@@ -170,6 +171,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [warning, setWarning] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [preview, setPreview] = useState<{ url: string; fileName: string | null } | null>(null);
   const [pinned, setPinned] = useState(true);
   const [unread, setUnread] = useState(false);
@@ -221,6 +223,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const draftInputRef = useRef<HTMLInputElement | null>(null);
   const pinnedRef = useRef(true);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const lastTypingSentRef = useRef(0);
@@ -427,6 +430,24 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       type: "broadcast",
       event: "typing",
       payload: { screen_name: screenName },
+    });
+  }
+
+  function insertEmoji(emoji: string) {
+    const input = draftInputRef.current;
+    if (!input) {
+      setDraft((d) => d + emoji);
+      return;
+    }
+    const start = input.selectionStart ?? draft.length;
+    const end = input.selectionEnd ?? draft.length;
+    const next = draft.slice(0, start) + emoji + draft.slice(end);
+    setDraft(next);
+    // Restore cursor right after the inserted emoji.
+    requestAnimationFrame(() => {
+      input.focus();
+      const pos = start + emoji.length;
+      input.setSelectionRange(pos, pos);
     });
   }
 
@@ -1002,6 +1023,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
             <form className="win-actionbar" onSubmit={handleSubmit}>
               <input
+                ref={draftInputRef}
                 type="text"
                 value={draft}
                 placeholder={`Message as ${screenName}`}
@@ -1011,6 +1033,14 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   notifyTyping();
                 }}
               />
+              <button
+                type="button"
+                onClick={() => setEmojiOpen(true)}
+                disabled={sending || settingsLoading}
+                aria-label="Emoji"
+              >
+                😊
+              </button>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -1073,6 +1103,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           ) : null}
         </div>
       </div>
+
+      {emojiOpen ? (
+        <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
+      ) : null}
 
       {cameraOpen ? (
         <CameraModal onCapture={handleCapture} onClose={() => setCameraOpen(false)} />
