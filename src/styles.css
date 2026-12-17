@@ -851,13 +851,13 @@
 .win-msn-cell {
   padding: 4px 6px !important;
   height: 44px;
-  min-width: 36px;
+  min-width: 36px !important;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 0;
   flex-shrink: 0;
-  overflow: hidden;
+  aspect-ratio: auto !important;
 }
 
 .win-msn-cell:hover {
@@ -931,6 +931,13 @@
 
 .win-emoji-cell:active {
   background: navy !important;
+}
+
+/* MSN emoticon cells override the generic emoji-cell square constraint.
+   Wide GIFs must be able to extend beyond a 1:1 square box. */
+.win-emoji-cell.win-msn-cell {
+  min-width: 36px !important;
+  aspect-ratio: auto !important;
 }
 
 /* MSN browser: sidebar + scrollable results */
