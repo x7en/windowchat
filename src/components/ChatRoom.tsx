@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
@@ -34,6 +35,13 @@ import {
 } from "@/lib/roomCrypto";
 import { adminClearRoomMessages, adminDeleteRoom } from "@/lib/roomAdmin.functions";
 import { rotateRoomKey, type RotateProgress } from "@/lib/keyRotation";
+import {
+  distributeKey,
+  fetchMyKeyPackages,
+  importKeyFromPackage,
+  type KeyPackage,
+} from "@/lib/keyDistribution";
+import { ensureUserKeyPair } from "@/lib/userKeys";
 import {
   changeRoomPassword,
   fetchOtherMembersLastRead,
@@ -199,6 +207,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   } | null>(null);
   const [rotateResult, setRotateResult] = useState<string | null>(null);
   const [rotateCopied, setRotateCopied] = useState(false);
+  const [keyPackages, setKeyPackages] = useState<Record<string, KeyPackage>>({});
+  const [distributeOpen, setDistributeOpen] = useState(false);
+  const [distributeSelected, setDistributeSelected] = useState<Set<string>>(new Set());
+  const [distributing, setDistributing] = useState(false);
 
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
@@ -227,6 +239,26 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       active = false;
     };
   }, [roomId]);
+
+  // Ensure the current user has an ECDH key pair (for receiving distributed keys).
+  useEffect(() => {
+    if (!userId) return;
+    ensureUserKeyPair(userId).catch(() => undefined);
+  }, [userId]);
+
+  // Fetch key packages addressed to the current user in this room.
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchMyKeyPackages(roomId)
+      .then((pkgs) => {
+        if (active) setKeyPackages(pkgs);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [roomId, userId]);
 
   // Decrypt message bodies for rendering; legacy plaintext passes through.
   useEffect(() => {
@@ -789,6 +821,70 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
   }
 
+  async function handleImportFromPackage(pkg: KeyPackage) {
+    if (!userId) throw new Error("Not signed in.");
+    await importKeyFromPackage(roomId, userId, pkg);
+    // Reload both keys so the chat re-decrypts with the new key.
+    const newKey = await loadRoomKey(roomId);
+    const prevKey = await loadPrevRoomKey(roomId);
+    setRoomKey(newKey);
+    setPrevRoomKey(prevKey);
+    // Update the package status in state so the button disappears.
+    setKeyPackages((current) => ({
+      ...current,
+      [pkg.announcement_id ?? ""]: { ...pkg, imported_at: new Date().toISOString() },
+    }));
+  }
+
+  function openDistribute() {
+    // Pre-select all current members except the admin.
+    const selected = new Set<string>();
+    for (const member of members) {
+      if (member.user_id !== userId) selected.add(member.user_id);
+    }
+    setDistributeSelected(selected);
+    setDistributeOpen(true);
+  }
+
+  function toggleDistributeRecipient(id: string) {
+    setDistributeSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleDistributeAll() {
+    setDistributeSelected((current) => {
+      const allSelected = current.size === members.filter((m) => m.user_id !== userId).length;
+      if (allSelected) return new Set();
+      const next = new Set<string>();
+      for (const member of members) {
+        if (member.user_id !== userId) next.add(member.user_id);
+      }
+      return next;
+    });
+  }
+
+  async function handleDistributeKey() {
+    if (!userId || !isAdmin) return;
+    setDistributing(true);
+    try {
+      const recipientIds = Array.from(distributeSelected);
+      const message =
+        "A new encryption key is available for this room. Please import it to continue reading messages.";
+      await distributeKey(roomId, userId, recipientIds, message);
+      setDistributeOpen(false);
+      setDistributeSelected(new Set());
+      setWarning("Encryption key distributed. Selected members will see an announcement with an Import button in the chat.");
+    } catch (error) {
+      setWarning(error instanceof Error ? error.message : "Distribution failed.");
+    } finally {
+      setDistributing(false);
+    }
+  }
+
   return (
     <div className="desktop">
       <div className="window win-chat">
@@ -819,6 +915,20 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   <p className="win-hint">No messages yet. Say hello!</p>
                 ) : null}
                 {messages.map((message) => {
+                  // Announcement messages render as full-width cards, not bubbles.
+                  if (message.is_announcement) {
+                    return (
+                      <AnnouncementCard
+                        key={message.id}
+                        message={message}
+                        text={plainText[message.id] ?? ""}
+                        keyPackage={keyPackages[message.id] ?? null}
+                        userId={userId}
+                        isAdmin={isAdmin}
+                        onImport={handleImportFromPackage}
+                      />
+                    );
+                  }
                   const senderProfile = message.sender_user_id
                     ? profiles[message.sender_user_id]
                     : undefined;
@@ -1230,8 +1340,78 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 })}
               </div>
               <div className="win-dialog-actions">
+                {isAdmin ? (
+                  <button type="button" onClick={openDistribute}>
+                    Send New Encryption Key
+                  </button>
+                ) : null}
                 <button type="button" onClick={() => setMembersOpen(false)}>
                   Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {distributeOpen ? (
+        <div className="win-overlay" role="dialog" aria-label="Distribute encryption key">
+          <div className="window win-dialog win-members">
+            <div className="title-bar">
+              <div className="title-bar-text">Send New Encryption Key — {room?.name ?? roomId}</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setDistributeOpen(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                Select members to receive the current room encryption key. Each
+                recipient gets a separately encrypted key package — the raw key
+                is never stored on the server. Removed members are automatically
+                excluded.
+              </p>
+              <div className="sunken-panel win-member-list">
+                {members
+                  .filter((m) => m.user_id !== userId)
+                  .map((member) => {
+                    const profile = memberProfiles[member.user_id];
+                    const displayName = profile?.display_name ?? "Unknown";
+                    const checked = distributeSelected.has(member.user_id);
+                    return (
+                      <label key={member.user_id} className="win-member-row win-check-row">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleDistributeRecipient(member.user_id)}
+                        />
+                        <span className="win-member-text">
+                          <strong>{displayName}</strong>
+                          {profile?.user_tag ? (
+                            <span className="win-user-tag">{profile.user_tag}</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                {members.filter((m) => m.user_id !== userId).length === 0 ? (
+                  <p className="win-hint">No other members in this room.</p>
+                ) : null}
+              </div>
+              <div className="win-dialog-actions">
+                <button type="button" onClick={toggleDistributeAll}>
+                  {distributeSelected.size === members.filter((m) => m.user_id !== userId).length
+                    ? "Deselect All"
+                    : "Select All"}
+                </button>
+                <button
+                  type="button"
+                  disabled={distributing || distributeSelected.size === 0}
+                  onClick={handleDistributeKey}
+                >
+                  {distributing ? "Sending…" : "Send Key"}
+                </button>
+                <button type="button" onClick={() => setDistributeOpen(false)}>
+                  Cancel
                 </button>
               </div>
             </div>

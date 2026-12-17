@@ -46,6 +46,8 @@ export type Database = {
           room_id: string
           sender_name: string
           sender_user_id: string | null
+          is_announcement: boolean
+          announcement_data: unknown | null
         }
         Insert: {
           content?: string | null
@@ -60,6 +62,8 @@ export type Database = {
           room_id: string
           sender_name: string
           sender_user_id?: string | null
+          is_announcement?: boolean
+          announcement_data?: unknown | null
         }
         Update: {
           content?: string | null
@@ -74,6 +78,8 @@ export type Database = {
           room_id?: string
           sender_name?: string
           sender_user_id?: string | null
+          is_announcement?: boolean
+          announcement_data?: unknown | null
         }
         Relationships: [
           {
@@ -158,6 +164,63 @@ export type Database = {
           },
         ]
       }
+      key_packages: {
+        Row: {
+          id: string
+          room_id: string
+          announcement_id: string | null
+          recipient_user_id: string
+          admin_user_id: string
+          ephemeral_public_key: string
+          encrypted_key: string
+          key_version: string
+          created_at: string
+          imported_at: string | null
+        }
+        Insert: {
+          id?: string
+          room_id: string
+          announcement_id?: string | null
+          recipient_user_id: string
+          admin_user_id: string
+          ephemeral_public_key: string
+          encrypted_key: string
+          key_version: string
+          created_at?: string
+          imported_at?: string | null
+        }
+        Update: {
+          id?: string
+          room_id?: string
+          announcement_id?: string | null
+          recipient_user_id?: string
+          admin_user_id?: string
+          ephemeral_public_key?: string
+          encrypted_key?: string
+          key_version?: string
+          created_at?: string
+          imported_at?: string | null
+        }
+        Relationships: []
+      }
+      room_bans: {
+        Row: {
+          room_id: string
+          user_id: string
+          banned_at: string
+        }
+        Insert: {
+          room_id: string
+          user_id: string
+          banned_at?: string
+        }
+        Update: {
+          room_id?: string
+          user_id?: string
+          banned_at?: string
+        }
+        Relationships: []
+      }
       rooms: {
         Row: {
           admin_recovery_hash: string | null
@@ -194,6 +257,24 @@ export type Database = {
           name?: string | null
           password_hash?: string | null
           was_ever_encrypted?: boolean
+        }
+        Relationships: []
+      }
+      user_public_keys: {
+        Row: {
+          user_id: string
+          public_key: string
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          public_key: string
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          public_key?: string
+          created_at?: string
         }
         Relationships: []
       }
@@ -247,6 +328,24 @@ export type Database = {
         }
         Returns: string
       }
+      distribute_key_packages: {
+        Args: {
+          p_room_id: string
+          p_message: string
+          p_key_version: string
+          p_ephemeral_public_key: string
+          p_packages: unknown
+        }
+        Returns: string
+      }
+      admin_key_package_status: {
+        Args: { p_room_id: string; p_key_version: string }
+        Returns: {
+          recipient_user_id: string
+          imported_at: string | null
+          created_at: string
+        }[]
+      }
       is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
@@ -255,6 +354,10 @@ export type Database = {
         Returns: boolean
       }
       kick_room_member: {
+        Args: { p_room_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      unban_room_member: {
         Args: { p_room_id: string; p_user_id: string }
         Returns: boolean
       }
