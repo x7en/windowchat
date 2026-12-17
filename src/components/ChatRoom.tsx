@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
@@ -136,6 +136,9 @@ function MessageBody({
                       className="win-emoticon"
                       alt={emo.text}
                       loading="lazy"
+                      decoding="async"
+                      width={19}
+                      height={19}
                     />
                   ) : (
                     <span key={ei}>{emo.text}</span>
@@ -234,8 +237,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const isAdmin = Boolean(userId && room?.admin_user_id === userId);
   const encryptionOn = room?.encryption_enabled !== false;
   // Current key for encryption (sending); current + previous for decryption.
-  const decryptKeys = [roomKey, prevRoomKey].filter(
-    (key): key is CryptoKey => key !== null,
+  // Memoized so the array identity is stable between renders — without this,
+  // every MessageBody's useMediaUrl effect restarts on each parent re-render,
+  // canceling in-progress attachment downloads and leaving them stuck on
+  // "Loading attachment…".
+  const decryptKeys = useMemo(
+    () => [roomKey, prevRoomKey].filter((key): key is CryptoKey => key !== null),
+    [roomKey, prevRoomKey],
   );
 
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -1039,52 +1047,56 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </div>
 
             <form className="win-actionbar" onSubmit={handleSubmit}>
-              <input
-                ref={draftInputRef}
-                type="text"
-                value={draft}
-                placeholder={`Message as ${screenName}`}
-                aria-label="Message"
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  notifyTyping();
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setEmojiOpen(true)}
-                disabled={sending || settingsLoading}
-                aria-label="Emoji"
-              >
-                😊
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={sending || settingsLoading}
-              >
-                Attach
-              </button>
-              <button
-                type="button"
-                onClick={() => setCameraOpen(true)}
-                disabled={sending || settingsLoading}
-              >
-                Take Snapshot
-              </button>
-              <button
-                type="button"
-                onClick={() => setVoiceOpen(true)}
-                disabled={sending || settingsLoading}
-              >
-                Record Voice
-              </button>
-              <button
-                type="submit"
-                disabled={sending || settingsLoading || missingKey || !draft.trim()}
-              >
-                Send
-              </button>
+              <div className="win-toolbar">
+                <button
+                  type="button"
+                  onClick={() => setEmojiOpen(true)}
+                  disabled={sending || settingsLoading}
+                  aria-label="Emoji"
+                >
+                  😊
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={sending || settingsLoading}
+                >
+                  📎 Attach
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(true)}
+                  disabled={sending || settingsLoading}
+                >
+                  📷 Snap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVoiceOpen(true)}
+                  disabled={sending || settingsLoading}
+                >
+                  🎤 Voice
+                </button>
+              </div>
+              <div className="win-input-row">
+                <input
+                  ref={draftInputRef}
+                  type="text"
+                  value={draft}
+                  placeholder={`Message as ${screenName}`}
+                  aria-label="Message"
+                  onChange={(event) => {
+                    setDraft(event.target.value);
+                    notifyTyping();
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={sending || settingsLoading || missingKey || !draft.trim()}
+                >
+                  Send
+                </button>
+              </div>
               <input
                 ref={fileInputRef}
                 type="file"

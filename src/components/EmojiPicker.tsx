@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MSN_CATEGORIES, msnImageUrl } from "@/lib/msnEmoticons";
+import { MSN_CATEGORIES, MSN_EMOTICON_COUNT, msnImageUrl } from "@/lib/msnEmoticons";
 import { msnToken } from "@/lib/chat";
 
 interface EmojiPickerProps {
@@ -25,8 +25,28 @@ const UNICODE_CATEGORIES: Array<{ label: string; emojis: string[] }> = [
   },
 ];
 
-// MSN emoticons paginated within the selected category.
-const MSN_PAGE_SIZE = 60;
+// Build a flat list of { id, name, catName } once. IDs are 1-based sequential
+// matching the offset scheme in msnEmoticons.ts.
+interface FlatEmo {
+  id: number;
+  file: string;
+  catName: string;
+  catSlug: string;
+}
+
+const ALL_EMOTICONS: FlatEmo[] = (() => {
+  const out: FlatEmo[] = [];
+  let id = 1;
+  for (const cat of MSN_CATEGORIES) {
+    for (const file of cat.files) {
+      out.push({ id, file, catName: cat.name, catSlug: cat.slug });
+      id++;
+    }
+  }
+  return out;
+})();
+
+const MSN_PAGE_SIZE = 72;
 
 type TabId = "msn" | "unicode-faces" | "unicode-gestures";
 
@@ -42,32 +62,55 @@ const TABS: TabDef[] = [
 ];
 
 /**
- * A Windows 98 styled emoji/emoticon palette. The MSN tab shows classic MSN
- * Messenger emoticons (animated GIFs) that insert as :msnN: tokens and render
- * inline in chat messages. The MSN tab has a scrollable category sidebar with
- * 46 collections and per-category pagination. The Unicode tabs insert standard
- * emoji characters.
+ * Windows 98 styled emoji/emoticon palette. The MSN tab has a search box and
+ * a scrollable category sidebar for browsing 2000+ classic MSN Messenger
+ * emoticons (animated GIFs) that insert as :msnN: tokens.
  */
 export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
   const [activeTab, setActiveTab] = useState<TabId>("msn");
   const [catIndex, setCatIndex] = useState(0);
   const [msnPage, setMsnPage] = useState(0);
+  const [query, setQuery] = useState("");
 
   const activeTabIndex = TABS.findIndex((t) => t.id === activeTab);
-  const activeCat = MSN_CATEGORIES[catIndex];
-  const msnPages = Math.ceil(activeCat.emoticons.length / MSN_PAGE_SIZE);
 
-  const visibleEmoticons = useMemo(
-    () =>
-      activeCat.emoticons.slice(
-        msnPage * MSN_PAGE_SIZE,
-        (msnPage + 1) * MSN_PAGE_SIZE,
-      ),
-    [activeCat, msnPage],
+  // Search results: filter by filename or category name.
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return null;
+    return ALL_EMOTICONS.filter(
+      (e) => e.file.toLowerCase().includes(q) || e.catName.toLowerCase().includes(q),
+    );
+  }, [query]);
+
+  // When browsing: the active category's emoticons.
+  const activeCat = MSN_CATEGORIES[catIndex];
+  const browsingEmos = useMemo(() => {
+    if (searchResults) return searchResults;
+    let id = 1;
+    for (let i = 0; i < catIndex; i++) id += MSN_CATEGORIES[i].files.length;
+    return activeCat.files.map((file, fi) => ({
+      id: id + fi,
+      file,
+      catName: activeCat.name,
+      catSlug: activeCat.slug,
+    }));
+  }, [searchResults, catIndex, activeCat]);
+
+  const msnPages = Math.ceil(browsingEmos.length / MSN_PAGE_SIZE);
+  const visibleEmoticons = browsingEmos.slice(
+    msnPage * MSN_PAGE_SIZE,
+    (msnPage + 1) * MSN_PAGE_SIZE,
   );
 
   function selectCategory(index: number) {
     setCatIndex(index);
+    setMsnPage(0);
+    setQuery("");
+  }
+
+  function handleSearch(value: string) {
+    setQuery(value);
     setMsnPage(0);
   }
 
@@ -80,7 +123,9 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     >
       <div className="window win-emoji-picker">
         <div className="title-bar">
-          <div className="title-bar-text">Emoticons</div>
+          <div className="title-bar-text">
+            Emoticons — {MSN_EMOTICON_COUNT} icons
+          </div>
           <div className="title-bar-controls">
             <button aria-label="Close" type="button" onClick={onClose} />
           </div>
@@ -118,37 +163,59 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
                   <button
                     key={cat.slug}
                     type="button"
-                    className={`win-msn-cat-btn${i === catIndex ? " active" : ""}`}
+                    className={`win-msn-cat-btn${i === catIndex && !query ? " active" : ""}`}
                     onClick={() => selectCategory(i)}
                   >
-                    {cat.name}
-                    <span className="win-msn-cat-count">{cat.emoticons.length}</span>
+                    <span className="win-msn-cat-name">{cat.name}</span>
+                    <span className="win-msn-cat-count">{cat.files.length}</span>
                   </button>
                 ))}
               </div>
 
-              {/* Emoticon grid */}
+              {/* Emoticon pane */}
               <div className="win-msn-pane">
+                {/* Search box */}
+                <div className="win-msn-search">
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    placeholder="Search emoticons…"
+                    aria-label="Search emoticons"
+                  />
+                </div>
+
+                {/* Grid */}
                 <div className="sunken-panel win-emoji-grid win-msn-grid">
-                  {visibleEmoticons.map((emoticon) => (
+                  {visibleEmoticons.length === 0 ? (
+                    <p className="win-hint" style={{ gridColumn: "1 / -1", textAlign: "center" }}>
+                      No emoticons found.
+                    </p>
+                  ) : null}
+                  {visibleEmoticons.map((emo) => (
                     <button
-                      key={emoticon.id}
+                      key={emo.id}
                       type="button"
                       className="win-emoji-cell win-msn-cell"
-                      title={`:${emoticon.id}:`}
+                      title={`${emo.file} (${emo.catName})`}
                       onClick={() => {
-                        onPick(msnToken(emoticon.id));
+                        onPick(msnToken(emo.id));
                         onClose();
                       }}
                     >
                       <img
-                        src={msnImageUrl(emoticon.id) ?? ""}
+                        src={msnImageUrl(emo.id) ?? ""}
                         alt=""
                         loading="lazy"
+                        decoding="async"
+                        width={19}
+                        height={19}
                       />
                     </button>
                   ))}
                 </div>
+
+                {/* Pagination */}
                 {msnPages > 1 ? (
                   <div className="win-emoji-pager">
                     <button
