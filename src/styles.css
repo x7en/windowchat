@@ -478,6 +478,22 @@
   width: min(720px, 100%);
 }
 
+.win-visualizer {
+  display: block;
+  margin: 4px auto 2px;
+  image-rendering: pixelated;
+  background: #1a1a1a;
+  border: 1px inset #808080;
+  padding: 3px 4px;
+}
+
+.win-visualizer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 .win-preview-body {
   display: flex;
   justify-content: center;
