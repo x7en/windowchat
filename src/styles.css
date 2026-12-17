@@ -857,7 +857,6 @@
   justify-content: center;
   border-radius: 0;
   flex-shrink: 0;
-  overflow: hidden;
 }
 
 .win-msn-cell:hover {

@@ -78,7 +78,7 @@ function EmoticonGrid({
                 onPick(emo.id);
               }}
             >
-              <EmoticonImg id={emo.id} maxHeight={30} maxWidth={72} lazy />
+              <EmoticonImg id={emo.id} size={30} lazy />
             </button>
           ))}
         </div>
