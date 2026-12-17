@@ -15,10 +15,14 @@ const commit = (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7);
 const buildLabel = commit || `local-${new Date().toISOString().slice(5, 16)}`;
 const buildTime = new Date().toISOString().slice(0, 16).replace("T", " ");
 
+import pkg from "./package.json" with { type: "json" };
+const appVersion = pkg.version;
+
 export default defineConfig(({ command }) => ({
   define: {
     __BUILD_LABEL__: JSON.stringify(buildLabel),
     __BUILD_TIME__: JSON.stringify(buildTime),
+    __APP_VERSION__: JSON.stringify(appVersion),
   },
   server: {
     allowedHosts: [".e2b.app"],
