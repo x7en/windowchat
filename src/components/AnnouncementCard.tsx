@@ -14,6 +14,10 @@ interface AnnouncementCardProps {
 
 /**
  * A full-width system announcement card rendered inside the chat message feed.
+ * Styled as a classic Windows 98 window: silver chrome, navy gradient title bar
+ * with pixel-art megaphone icon, sunken white body panel with pixel-art key icon,
+ * and a standard silver Win98 button for the import action.
+ *
  * When a key package exists for the current user, shows an "Import New Key"
  * button that performs automatic ECIES decryption + local key storage.
  */
@@ -52,30 +56,24 @@ export function AnnouncementCard({
   return (
     <div className="win-announcement">
       <div className="win-announcement-header">
-        <span className="win-announcement-label">
-          <span className="win-icon-megaphone" aria-hidden="true">📢</span>
-          Announcement
-        </span>
+        <span className="win-announcement-label">Announcement</span>
         <span className="win-announcement-time">
           {formatTimestamp(message.created_at)}
         </span>
       </div>
       <div className="win-announcement-body">
-        <div className="win-announcement-heading">
-          <span className="win-icon-shield" aria-hidden="true">🔒</span>
-          {heading}
-        </div>
+        <div className="win-announcement-heading">{heading}</div>
         <p className="win-announcement-text">{text}</p>
 
         {keyPackage && !imported ? (
           <div className="win-announcement-action">
             <button
               type="button"
-              className="win-btn-import"
+              className="default"
               disabled={importing}
               onClick={handleImport}
             >
-              {importing ? "Importing…" : "Import New Key"}
+              {importing ? "Importing..." : "Import New Key"}
             </button>
             {error ? (
               <p className="win-announcement-error">
@@ -95,7 +93,7 @@ export function AnnouncementCard({
 
         {keyPackage && imported ? (
           <div className="win-announcement-action">
-            <span className="win-imported-badge">✓ New Encryption Key Imported</span>
+            <span className="win-imported-badge">New Encryption Key Imported</span>
           </div>
         ) : null}
 

@@ -581,42 +581,65 @@
   white-space: nowrap;
 }
 
-/* ---- Announcement card (in-chat system message) ---- */
+/* ---- Announcement card (in-chat system message, Win98 themed) ---- */
 
 .win-announcement {
   width: 100%;
   max-width: none;
-  border: 2px solid;
-  border-color: oklch(1 0 0) oklch(0.35 0 0) oklch(0.35 0 0) oklch(1 0 0);
-  background: var(--win-bubble);
-  box-shadow: 1px 1px 0 oklch(0 0 0 / 20%);
   align-self: stretch;
+  /* Exact .window chrome from 98.css */
+  background: silver;
+  box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf,
+    inset -2px -2px grey, inset 2px 2px #fff;
+  padding: 2px;
+  -webkit-font-smoothing: none;
+  font-family: "Pixelated MS Sans Serif", Arial;
+  font-size: 11px;
+  color: #222;
 }
 
+/* Title bar — exact 98.css gradient + pixel font */
 .win-announcement-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 3px 8px;
+  padding: 3px 2px 3px 3px;
   background: linear-gradient(90deg, navy, #1084d0);
   color: #fff;
   font-weight: 700;
-  font-size: 11px;
 }
 
 .win-announcement-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+/* Pixel-art megaphone icon (navy/white, 16x14) */
+.win-announcement-label::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 14px;
+  flex: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='16' height='14' xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M2 5h2v4H2zM4 4h2v6H4zM6 2h8v10H6z'/%3E%3Cpath fill='%23dfdfdf' d='M7 3h6v1H7zM7 9h6v1H7z'/%3E%3Cpath fill='%23000' d='M14 2h1v10h-1zM6 2h1v10H6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  vertical-align: middle;
 }
 
 .win-announcement-time {
-  opacity: 0.9;
   font-weight: 400;
+  margin-right: 4px;
 }
 
+/* Body — sunken white panel (98.css .sunken-panel style) */
 .win-announcement-body {
-  padding: 10px 12px 12px;
+  background: #fff;
+  box-shadow: inset -1px -1px #fff, inset 1px 1px grey,
+    inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+  padding: 8px 10px 10px;
+  margin: 2px;
 }
 
 .win-announcement-heading {
@@ -624,66 +647,78 @@
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   margin-bottom: 4px;
+}
+
+/* Pixel-art key icon (gold, 16x16) */
+.win-announcement-heading::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='16' height='16' xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Cpath fill='%23daa520' d='M2 6h4v4H2zM1 5h1v1H1zM1 10h1v1H1zM5 5h1v1H5zM5 10h1v1H5z'/%3E%3Cpath fill='%23000' d='M2 6h1v1H2zM5 6h1v1H5zM2 9h1v1H2zM5 9h1v1H5zM3 7h2v2H3z'/%3E%3Cpath fill='%23daa520' d='M6 7h8v2H6zM10 9h1v3h-1zM12 9h1v3h-1z'/%3E%3Cpath fill='%23000' d='M6 7h1v2H6zM13 7h1v2h-1zM10 9h1v1H10zM12 9h1v1H12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
 .win-announcement-text {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .win-announcement-action {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 }
 
-.win-btn-import {
-  background: linear-gradient(180deg, #1e90ff, #0066cc);
-  color: #fff;
-  border: 2px solid;
-  border-color: oklch(1 0 0) oklch(0.2 0 0) oklch(0.2 0 0) oklch(1 0 0);
-  box-shadow: inset 1px 1px 0 oklch(1 0 0 / 30%);
-  text-shadow: 1px 1px 0 oklch(0 0 0 / 40%);
-  font-weight: 700;
-  min-width: 130px;
-  cursor: pointer;
+/* Import button inherits the 98.css button chrome. We add .default for the
+ * emphasized border (thicker, primary action). No custom overrides — it
+ * renders as a genuine silver Win98 button. */
+.win-announcement-action button {
+  min-width: 120px;
 }
 
-.win-btn-import:disabled {
-  opacity: 0.6;
-}
-
-.win-btn-import:not(:disabled):active {
-  background: linear-gradient(180deg, #0066cc, #1e90ff);
-}
-
+/* Imported badge — 98.css sunken status-field-border style */
 .win-imported-badge {
   display: inline-block;
-  padding: 3px 12px;
-  background: oklch(0.45 0.12 145);
-  color: #fff;
-  border: 2px solid;
-  border-color: oklch(1 0 0) oklch(0.2 0 0) oklch(0.2 0 0) oklch(1 0 0);
+  padding: 2px 8px;
+  background: silver;
+  box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px grey;
   font-weight: 700;
   font-size: 11px;
-  text-shadow: 1px 1px 0 oklch(0 0 0 / 40%);
+  color: #222;
+  white-space: nowrap;
+}
+
+/* Checkmark pixel icon before the badge text */
+.win-imported-badge::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 11px;
+  margin-right: 4px;
+  vertical-align: middle;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='12' height='11' xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Cpath fill='%23008000' d='M1 5h2v1H1zM2 6h2v1H2zM3 7h2v1H3zM4 8h2v1H4zM5 7h2v1H5zM6 6h2v1H6zM7 5h2v1H7zM8 4h2v1H8zM9 3h2v1H9z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
 }
 
 .win-announcement-error {
   margin: 0;
   font-size: 11px;
-  color: var(--win-error);
+  color: #800;
 }
 
 .win-announcement-note {
   margin: 6px 0 0;
   font-size: 11px;
-  opacity: 0.65;
+  opacity: 0.7;
 }
 
 .win-check-row {
