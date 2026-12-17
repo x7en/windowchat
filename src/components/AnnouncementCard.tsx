@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ChatMessage } from "@/types";
 import type { KeyPackage } from "@/lib/keyDistribution";
 import { formatTimestamp } from "@/lib/chat";
+import { ToolbarIcon } from "@/components/ToolbarIcon";
 
 interface AnnouncementCardProps {
   message: ChatMessage;
@@ -56,6 +57,7 @@ export function AnnouncementCard({
   return (
     <div className="win-announcement">
       <div className="win-announcement-header">
+        <ToolbarIcon name="announce.svg" size={14} alt="Announcement" />
         <span className="win-announcement-label">Announcement</span>
         <span className="win-announcement-time">
           {formatTimestamp(message.created_at)}
