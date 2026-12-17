@@ -5,7 +5,6 @@ import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { EmojiPicker } from "@/components/EmojiPicker";
-import { PixelIcon } from "@/components/PixelIcon";
 import { ToolbarIcon } from "@/components/ToolbarIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
@@ -1108,7 +1107,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading || missingKey || !draft.trim()}
                   className="win-tool-btn"
                 >
-                  <PixelIcon name="send" />
+                  <ToolbarIcon name="send.png" size={18} />
                   <span>Send</span>
                 </button>
               </div>
