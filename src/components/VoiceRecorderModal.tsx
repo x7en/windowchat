@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { formatClock } from "@/lib/audioDuration";
 
 interface VoiceRecorderModalProps {
@@ -16,6 +17,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   const [seconds, setSeconds] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [recordedSeconds, setRecordedSeconds] = useState(0);
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -41,6 +43,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
   function stopTracks() {
     recorderRef.current?.stream.getTracks().forEach((track) => track.stop());
+    setStream(null);
   }
 
   useEffect(() => {
@@ -67,8 +70,9 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
     setSeconds(0);
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setStream(micStream);
+      const recorder = new MediaRecorder(micStream);
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (event) => {
@@ -133,6 +137,12 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
                 ? "Review your voice message."
                 : "Ready to record (2 minute limit)."}
           </p>
+
+          {recording ? (
+            <div className="win-visualizer-row">
+              <AudioVisualizer stream={stream} active={recording} segments={20} />
+            </div>
+          ) : null}
 
           {previewUrl ? <AudioPlayer src={previewUrl} knownDuration={recordedSeconds} /> : null}
 
