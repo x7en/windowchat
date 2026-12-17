@@ -303,14 +303,15 @@
         "msn-classic",
         "red-lips.png"
       ],
-      [
-        "msn-classic",
-        "left-hug.png"
-      ],
-      [
-        "msn-classic",
-        "right-hug.png"
-      ],
+      {
+        "dir": "msn-classic",
+        "file": "left-hug.png",
+        "w": 38,
+        "h": 19,
+        "animated": false,
+        "pack": "msn-classic",
+        "orig": "Big Hug"
+      },
       [
         "msn-yahoo",
         "broken-heart.gif"
@@ -3763,8 +3764,8 @@
         "dir": "msn-2000",
         "file": "e0270.png",
         "pack": "frierce",
-        "orig": "LeftHand.PNG",
-        "w": 19,
+        "orig": "Hands Together",
+        "w": 38,
         "h": 19,
         "animated": false
       },
@@ -3799,17 +3800,8 @@
         "dir": "msn-2000",
         "file": "e0274.png",
         "pack": "frierce",
-        "orig": "Psycho Smile Left.png",
-        "w": 19,
-        "h": 19,
-        "animated": false
-      },
-      {
-        "dir": "msn-2000",
-        "file": "e0275.png",
-        "pack": "frierce",
-        "orig": "Psycho Smile Right.png",
-        "w": 19,
+        "orig": "Psycho Smile",
+        "w": 38,
         "h": 19,
         "animated": false
       },
@@ -3836,15 +3828,6 @@
         "file": "e0278.png",
         "pack": "frierce",
         "orig": "ROFLOL.PNG",
-        "w": 19,
-        "h": 19,
-        "animated": false
-      },
-      {
-        "dir": "msn-2000",
-        "file": "e0279.png",
-        "pack": "frierce",
-        "orig": "Righthand.PNG",
         "w": 19,
         "h": 19,
         "animated": false

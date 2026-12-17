@@ -859,6 +859,12 @@
   background: navy !important;
 }
 
+.win-msn-cell.picked {
+  background: navy !important;
+  outline: 2px solid #ffff00;
+  outline-offset: -2px;
+}
+
 .win-msn-cell:active {
   background: navy !important;
 }

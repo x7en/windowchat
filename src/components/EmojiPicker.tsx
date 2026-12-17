@@ -25,10 +25,12 @@ function VirtualGrid({
   items,
   onPick,
   scrollResetSignal,
+  pickedId,
 }: {
   items: FlatEmo[];
   onPick: (id: number) => void;
   scrollResetSignal: number;
+  pickedId: number | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -99,9 +101,12 @@ function VirtualGrid({
               <button
                 key={emo.id}
                 type="button"
-                className="win-emoji-cell win-msn-cell"
+                className={`win-emoji-cell win-msn-cell${emo.id === pickedId ? " picked" : ""}`}
                 title={`${emo.file} · ${emo.catName}`}
-                onClick={() => onPick(emo.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPick(emo.id);
+                }}
               >
                 <EmoticonImg id={emo.id} size={32} lazy />
               </button>
@@ -153,12 +158,17 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     setScrollReset((s) => s + 1);
   }, []);
 
+  const [lastPicked, setLastPicked] = useState<number | null>(null);
+
   const handlePick = useCallback(
     (id: number) => {
       onPick(msnToken(id));
-      onClose();
+      setLastPicked(id);
+      // Brief highlight flash so the user sees the pick registered,
+      // then clear after 600ms so it can fire again on re-click.
+      window.setTimeout(() => setLastPicked((prev) => (prev === id ? null : prev)), 600);
     },
-    [onPick, onClose],
+    [onPick],
   );
 
   return (
@@ -167,6 +177,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
       role="dialog"
       aria-label="Emoticon picker"
       style={{ alignItems: "flex-end", justifyContent: "flex-end", padding: "12px" }}
+      onClick={onClose}
     >
       <div className="window win-emoji-picker" onClick={(e) => e.stopPropagation()}>
         <div className="title-bar">
@@ -221,6 +232,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
                 items={browsingEmos}
                 onPick={handlePick}
                 scrollResetSignal={scrollReset}
+                pickedId={lastPicked}
               />
 
               <div className="win-msn-foot">
