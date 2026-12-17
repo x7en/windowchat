@@ -778,3 +778,50 @@
 .win-emoji-cell:active {
   background: navy !important;
 }
+
+/* MSN emoticons — inline images in message text */
+.win-emoticon {
+  display: inline-block;
+  vertical-align: middle;
+  width: 22px;
+  height: 22px;
+  margin: 0 1px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* MSN emoticon grid cells — image-based, slightly larger */
+.win-msn-cell {
+  padding: 2px !important;
+}
+
+.win-msn-cell img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.win-msn-grid {
+  grid-template-columns: repeat(8, 1fr);
+}
+
+/* Pagination for MSN emoticon pages */
+.win-emoji-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 4px;
+}
+
+.win-emoji-pager button {
+  min-width: 60px;
+}
+
+.win-emoji-pager .win-hint {
+  margin: 0;
+}

@@ -183,3 +183,30 @@ export function splitLinks(text: string): Array<{ text: string; href?: string }>
   if (lastIndex < text.length) parts.push({ text: text.slice(lastIndex) });
   return parts;
 }
+
+// MSN emoticons are stored as :msnN: tokens in message text. This splits a
+// plain-text string into runs of text and emoticon markers so the renderer can
+// swap in <img> tags. Call this on the non-link portions from splitLinks.
+const MSN_PATTERN = /:msn(\d+):/g;
+
+export function splitEmoticons(
+  text: string,
+): Array<{ text: string; msnId?: number }> {
+  const parts: Array<{ text: string; msnId?: number }> = [];
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(MSN_PATTERN)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) parts.push({ text: text.slice(lastIndex, index) });
+    parts.push({ text: match[0], msnId: parseInt(match[1], 10) });
+    lastIndex = index + match[0].length;
+  }
+
+  if (lastIndex < text.length) parts.push({ text: text.slice(lastIndex) });
+  return parts;
+}
+
+// Builds the token that represents an MSN emoticon in message text.
+export function msnToken(id: number): string {
+  return `:msn${id}:`;
+}
