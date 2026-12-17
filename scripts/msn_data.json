@@ -1283,7 +1283,7 @@
         "file": "e0001.png",
         "pack": "5mao",
         "orig": "mao (1).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1310,7 +1310,7 @@
         "file": "e0004.png",
         "pack": "5mao",
         "orig": "mao (12).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1319,7 +1319,7 @@
         "file": "e0005.png",
         "pack": "5mao",
         "orig": "mao (13).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1355,7 +1355,7 @@
         "file": "e0009.png",
         "pack": "5mao",
         "orig": "mao (17).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1373,7 +1373,7 @@
         "file": "e0011.png",
         "pack": "5mao",
         "orig": "mao (19).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1382,7 +1382,7 @@
         "file": "e0012.png",
         "pack": "5mao",
         "orig": "mao (2).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1400,7 +1400,7 @@
         "file": "e0014.png",
         "pack": "5mao",
         "orig": "mao (21).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1409,7 +1409,7 @@
         "file": "e0015.png",
         "pack": "5mao",
         "orig": "mao (22).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1418,7 +1418,7 @@
         "file": "e0016.png",
         "pack": "5mao",
         "orig": "mao (23).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1427,7 +1427,7 @@
         "file": "e0017.png",
         "pack": "5mao",
         "orig": "mao (24).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1454,7 +1454,7 @@
         "file": "e0020.png",
         "pack": "5mao",
         "orig": "mao (4).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1463,7 +1463,7 @@
         "file": "e0021.png",
         "pack": "5mao",
         "orig": "mao (5).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1481,7 +1481,7 @@
         "file": "e0023.png",
         "pack": "5mao",
         "orig": "mao (7).gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -1508,7 +1508,7 @@
         "file": "e0026.png",
         "pack": "5mao",
         "orig": "mao.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       }
@@ -1522,7 +1522,7 @@
         "file": "e0027.png",
         "pack": "a-zcolor",
         "orig": "!.gif",
-        "w": 20,
+        "w": 7,
         "h": 20,
         "animated": false
       },
@@ -1540,7 +1540,7 @@
         "file": "e0029.png",
         "pack": "a-zcolor",
         "orig": "B.gif",
-        "w": 20,
+        "w": 18,
         "h": 20,
         "animated": false
       },
@@ -1549,7 +1549,7 @@
         "file": "e0030.png",
         "pack": "a-zcolor",
         "orig": "C.gif",
-        "w": 20,
+        "w": 15,
         "h": 20,
         "animated": false
       },
@@ -1558,7 +1558,7 @@
         "file": "e0031.png",
         "pack": "a-zcolor",
         "orig": "D.gif",
-        "w": 20,
+        "w": 18,
         "h": 20,
         "animated": false
       },
@@ -1567,7 +1567,7 @@
         "file": "e0032.png",
         "pack": "a-zcolor",
         "orig": "E.gif",
-        "w": 20,
+        "w": 14,
         "h": 20,
         "animated": false
       },
@@ -1576,7 +1576,7 @@
         "file": "e0033.png",
         "pack": "a-zcolor",
         "orig": "F.gif",
-        "w": 20,
+        "w": 12,
         "h": 20,
         "animated": false
       },
@@ -1594,7 +1594,7 @@
         "file": "e0035.png",
         "pack": "a-zcolor",
         "orig": "H.gif",
-        "w": 20,
+        "w": 14,
         "h": 20,
         "animated": false
       },
@@ -1621,7 +1621,7 @@
         "file": "e0038.png",
         "pack": "a-zcolor",
         "orig": "K.gif",
-        "w": 20,
+        "w": 18,
         "h": 20,
         "animated": false
       },
@@ -1630,7 +1630,7 @@
         "file": "e0039.png",
         "pack": "a-zcolor",
         "orig": "L.gif",
-        "w": 20,
+        "w": 14,
         "h": 20,
         "animated": false
       },
@@ -1684,7 +1684,7 @@
         "file": "e0045.png",
         "pack": "a-zcolor",
         "orig": "QUESTION.gif",
-        "w": 20,
+        "w": 12,
         "h": 20,
         "animated": false
       },
@@ -1711,7 +1711,7 @@
         "file": "e0048.png",
         "pack": "a-zcolor",
         "orig": "T.gif",
-        "w": 20,
+        "w": 17,
         "h": 20,
         "animated": false
       },
@@ -1720,7 +1720,7 @@
         "file": "e0049.png",
         "pack": "a-zcolor",
         "orig": "U.gif",
-        "w": 20,
+        "w": 17,
         "h": 20,
         "animated": false
       },
@@ -1729,7 +1729,7 @@
         "file": "e0050.png",
         "pack": "a-zcolor",
         "orig": "V.gif",
-        "w": 20,
+        "w": 16,
         "h": 20,
         "animated": false
       },
@@ -1756,7 +1756,7 @@
         "file": "e0053.png",
         "pack": "a-zcolor",
         "orig": "Y.gif",
-        "w": 22,
+        "w": 20,
         "h": 20,
         "animated": false
       },
@@ -2628,7 +2628,7 @@
         "file": "e0146.png",
         "pack": "crippoa-9",
         "orig": "!.gif",
-        "w": 19,
+        "w": 9,
         "h": 19,
         "animated": false
       },
@@ -2646,7 +2646,7 @@
         "file": "e0148.png",
         "pack": "crippoa-9",
         "orig": "1.gif",
-        "w": 19,
+        "w": 11,
         "h": 19,
         "animated": false
       },
@@ -2655,7 +2655,7 @@
         "file": "e0149.png",
         "pack": "crippoa-9",
         "orig": "2.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2664,7 +2664,7 @@
         "file": "e0150.png",
         "pack": "crippoa-9",
         "orig": "3.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2682,7 +2682,7 @@
         "file": "e0152.png",
         "pack": "crippoa-9",
         "orig": "5.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2700,7 +2700,7 @@
         "file": "e0154.png",
         "pack": "crippoa-9",
         "orig": "7.gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -2745,7 +2745,7 @@
         "file": "e0159.png",
         "pack": "crippoa-9",
         "orig": "C.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2763,7 +2763,7 @@
         "file": "e0161.png",
         "pack": "crippoa-9",
         "orig": "E.gif",
-        "w": 19,
+        "w": 17,
         "h": 20,
         "animated": false
       },
@@ -2772,7 +2772,7 @@
         "file": "e0162.png",
         "pack": "crippoa-9",
         "orig": "F.gif",
-        "w": 19,
+        "w": 16,
         "h": 20,
         "animated": false
       },
@@ -2781,8 +2781,8 @@
         "file": "e0163.png",
         "pack": "crippoa-9",
         "orig": "FullStop.gif",
-        "w": 19,
-        "h": 19,
+        "w": 9,
+        "h": 8,
         "animated": false
       },
       {
@@ -2808,7 +2808,7 @@
         "file": "e0166.png",
         "pack": "crippoa-9",
         "orig": "I.gif",
-        "w": 19,
+        "w": 9,
         "h": 20,
         "animated": false
       },
@@ -2835,7 +2835,7 @@
         "file": "e0169.png",
         "pack": "crippoa-9",
         "orig": "L.gif",
-        "w": 19,
+        "w": 15,
         "h": 20,
         "animated": false
       },
@@ -2889,7 +2889,7 @@
         "file": "e0175.png",
         "pack": "crippoa-9",
         "orig": "QuestionMark.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2907,7 +2907,7 @@
         "file": "e0177.png",
         "pack": "crippoa-9",
         "orig": "S.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -2916,7 +2916,7 @@
         "file": "e0178.png",
         "pack": "crippoa-9",
         "orig": "T.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -3003,7 +3003,7 @@
         "pack": "diandian",
         "orig": "22.gif",
         "w": 20,
-        "h": 20,
+        "h": 18,
         "animated": false
       },
       {
@@ -3012,7 +3012,7 @@
         "pack": "diandian",
         "orig": "33.gif",
         "w": 20,
-        "h": 20,
+        "h": 18,
         "animated": false
       },
       {
@@ -3089,7 +3089,7 @@
         "pack": "dmsn",
         "orig": "Angry Boo.gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -3151,7 +3151,7 @@
         "file": "e0203.png",
         "pack": "dmsn",
         "orig": "Koopa Troopa.gif",
-        "w": 19,
+        "w": 14,
         "h": 19,
         "animated": false
       },
@@ -3160,7 +3160,7 @@
         "file": "e0204.png",
         "pack": "dmsn",
         "orig": "Lakitu.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -3169,7 +3169,7 @@
         "file": "e0205.png",
         "pack": "dmsn",
         "orig": "Luigi.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -3215,7 +3215,7 @@
         "pack": "dmsn",
         "orig": "Red Shell.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -3223,7 +3223,7 @@
         "file": "e0211.png",
         "pack": "dmsn",
         "orig": "Shyguy.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -3259,7 +3259,7 @@
         "file": "e0215.png",
         "pack": "dmsn",
         "orig": "Toad.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -3305,7 +3305,7 @@
         "pack": "dmsn",
         "orig": "cat.gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -3422,7 +3422,7 @@
         "pack": "dmsn",
         "orig": "rabbit.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -3886,8 +3886,8 @@
         "file": "e0283.png",
         "pack": "gtafont",
         "orig": "!.gif",
-        "w": 19,
-        "h": 19,
+        "w": 8,
+        "h": 16,
         "animated": false
       },
       {
@@ -3895,8 +3895,8 @@
         "file": "e0284.png",
         "pack": "gtafont",
         "orig": "0.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3904,8 +3904,8 @@
         "file": "e0285.png",
         "pack": "gtafont",
         "orig": "1.gif",
-        "w": 19,
-        "h": 19,
+        "w": 8,
+        "h": 16,
         "animated": false
       },
       {
@@ -3913,8 +3913,8 @@
         "file": "e0286.png",
         "pack": "gtafont",
         "orig": "2.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3922,8 +3922,8 @@
         "file": "e0287.png",
         "pack": "gtafont",
         "orig": "3.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3931,8 +3931,8 @@
         "file": "e0288.png",
         "pack": "gtafont",
         "orig": "4.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3940,8 +3940,8 @@
         "file": "e0289.png",
         "pack": "gtafont",
         "orig": "5.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3949,8 +3949,8 @@
         "file": "e0290.png",
         "pack": "gtafont",
         "orig": "6.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3958,8 +3958,8 @@
         "file": "e0291.png",
         "pack": "gtafont",
         "orig": "7.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -3967,8 +3967,8 @@
         "file": "e0292.png",
         "pack": "gtafont",
         "orig": "8.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3976,8 +3976,8 @@
         "file": "e0293.png",
         "pack": "gtafont",
         "orig": "9.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3985,8 +3985,8 @@
         "file": "e0294.png",
         "pack": "gtafont",
         "orig": "a.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -3994,8 +3994,8 @@
         "file": "e0295.png",
         "pack": "gtafont",
         "orig": "andsymbol.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -4003,7 +4003,7 @@
         "file": "e0296.png",
         "pack": "gtafont",
         "orig": "b.gif",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -4012,8 +4012,8 @@
         "file": "e0297.png",
         "pack": "gtafont",
         "orig": "c.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4021,7 +4021,7 @@
         "file": "e0298.png",
         "pack": "gtafont",
         "orig": "d.gif",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -4030,8 +4030,8 @@
         "file": "e0299.png",
         "pack": "gtafont",
         "orig": "e.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4039,8 +4039,8 @@
         "file": "e0300.png",
         "pack": "gtafont",
         "orig": "f.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4048,8 +4048,8 @@
         "file": "e0301.png",
         "pack": "gtafont",
         "orig": "fullstop.gif",
-        "w": 19,
-        "h": 19,
+        "w": 8,
+        "h": 7,
         "animated": false
       },
       {
@@ -4057,7 +4057,7 @@
         "file": "e0302.png",
         "pack": "gtafont",
         "orig": "g.gif",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -4066,7 +4066,7 @@
         "file": "e0303.png",
         "pack": "gtafont",
         "orig": "h.gif",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -4075,8 +4075,8 @@
         "file": "e0304.png",
         "pack": "gtafont",
         "orig": "hyphen.gif",
-        "w": 19,
-        "h": 19,
+        "w": 9,
+        "h": 7,
         "animated": false
       },
       {
@@ -4084,8 +4084,8 @@
         "file": "e0305.png",
         "pack": "gtafont",
         "orig": "i.gif",
-        "w": 19,
-        "h": 19,
+        "w": 8,
+        "h": 16,
         "animated": false
       },
       {
@@ -4093,8 +4093,8 @@
         "file": "e0306.png",
         "pack": "gtafont",
         "orig": "j.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4102,8 +4102,8 @@
         "file": "e0307.png",
         "pack": "gtafont",
         "orig": "k.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4111,7 +4111,7 @@
         "file": "e0308.png",
         "pack": "gtafont",
         "orig": "l.gif",
-        "w": 19,
+        "w": 14,
         "h": 19,
         "animated": false
       },
@@ -4120,8 +4120,8 @@
         "file": "e0309.png",
         "pack": "gtafont",
         "orig": "m.gif",
-        "w": 19,
-        "h": 19,
+        "w": 18,
+        "h": 16,
         "animated": false
       },
       {
@@ -4129,8 +4129,8 @@
         "file": "e0310.png",
         "pack": "gtafont",
         "orig": "n.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4138,8 +4138,8 @@
         "file": "e0311.png",
         "pack": "gtafont",
         "orig": "p.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4147,7 +4147,7 @@
         "file": "e0312.png",
         "pack": "gtafont",
         "orig": "q.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -4156,8 +4156,8 @@
         "file": "e0313.png",
         "pack": "gtafont",
         "orig": "questionmark.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4165,7 +4165,7 @@
         "file": "e0314.png",
         "pack": "gtafont",
         "orig": "r.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -4174,8 +4174,8 @@
         "file": "e0315.png",
         "pack": "gtafont",
         "orig": "s.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4183,8 +4183,8 @@
         "file": "e0316.png",
         "pack": "gtafont",
         "orig": "t.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -4192,8 +4192,8 @@
         "file": "e0317.png",
         "pack": "gtafont",
         "orig": "u.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4201,8 +4201,8 @@
         "file": "e0318.png",
         "pack": "gtafont",
         "orig": "v.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -4211,7 +4211,7 @@
         "pack": "gtafont",
         "orig": "w.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -4219,8 +4219,8 @@
         "file": "e0320.png",
         "pack": "gtafont",
         "orig": "x.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -4228,7 +4228,7 @@
         "file": "e0321.png",
         "pack": "gtafont",
         "orig": "y.gif",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -4237,8 +4237,8 @@
         "file": "e0322.png",
         "pack": "gtafont",
         "orig": "z.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       }
     ]
@@ -4792,7 +4792,7 @@
         "file": "e0382.gif",
         "pack": "imu",
         "orig": "expression01.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4810,7 +4810,7 @@
         "file": "e0384.gif",
         "pack": "imu",
         "orig": "expression03.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4819,7 +4819,7 @@
         "file": "e0385.gif",
         "pack": "imu",
         "orig": "expression04.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4846,7 +4846,7 @@
         "file": "e0388.gif",
         "pack": "imu",
         "orig": "expression07.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4855,7 +4855,7 @@
         "file": "e0389.gif",
         "pack": "imu",
         "orig": "expression08.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4864,7 +4864,7 @@
         "file": "e0390.gif",
         "pack": "imu",
         "orig": "expression09.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4873,7 +4873,7 @@
         "file": "e0391.gif",
         "pack": "imu",
         "orig": "expression10.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4891,7 +4891,7 @@
         "file": "e0393.gif",
         "pack": "imu",
         "orig": "expression12.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4900,7 +4900,7 @@
         "file": "e0394.gif",
         "pack": "imu",
         "orig": "expression13.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4918,7 +4918,7 @@
         "file": "e0396.gif",
         "pack": "imu",
         "orig": "expression15.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4936,7 +4936,7 @@
         "file": "e0398.gif",
         "pack": "imu",
         "orig": "expression17.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4945,7 +4945,7 @@
         "file": "e0399.gif",
         "pack": "imu",
         "orig": "expression18.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4954,7 +4954,7 @@
         "file": "e0400.gif",
         "pack": "imu",
         "orig": "expression19.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4990,7 +4990,7 @@
         "file": "e0404.gif",
         "pack": "imu",
         "orig": "expression23.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -4999,7 +4999,7 @@
         "file": "e0405.gif",
         "pack": "imu",
         "orig": "expression24.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": true
       },
@@ -5170,8 +5170,8 @@
         "file": "e0424.gif",
         "pack": "imu",
         "orig": "expression45.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": true
       },
       {
@@ -6247,7 +6247,7 @@
         "file": "e0542.png",
         "pack": "kusos33",
         "orig": "kusos.com.11.19.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6256,7 +6256,7 @@
         "file": "e0543.png",
         "pack": "kusos33",
         "orig": "kusos.com.11.20.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6288,7 +6288,7 @@
         "file": "e0546.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.01.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6297,7 +6297,7 @@
         "file": "e0547.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.02.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6306,7 +6306,7 @@
         "file": "e0548.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.03.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6315,7 +6315,7 @@
         "file": "e0549.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.04.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6342,7 +6342,7 @@
         "file": "e0552.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.07.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -6360,7 +6360,7 @@
         "file": "e0554.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.09.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6369,7 +6369,7 @@
         "file": "e0555.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.10.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6378,7 +6378,7 @@
         "file": "e0556.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.11.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6387,7 +6387,7 @@
         "file": "e0557.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.12.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6405,7 +6405,7 @@
         "file": "e0559.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.14.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -6450,7 +6450,7 @@
         "file": "e0564.png",
         "pack": "kusos6",
         "orig": "kusos.com.206.19.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       }
@@ -6617,7 +6617,7 @@
         "file": "e0582.png",
         "pack": "lemoticons2",
         "orig": "whitegirl.jpg",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       }
@@ -6835,7 +6835,7 @@
         "pack": "lian1",
         "orig": "ch1.jpg",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -6844,7 +6844,7 @@
         "pack": "lian1",
         "orig": "ch2.jpg",
         "w": 19,
-        "h": 19,
+        "h": 12,
         "animated": false
       },
       {
@@ -6853,7 +6853,7 @@
         "pack": "lian1",
         "orig": "ch3.jpg",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -6862,7 +6862,7 @@
         "pack": "lian1",
         "orig": "cr1.jpg",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -6888,8 +6888,8 @@
         "file": "e0611.png",
         "pack": "lian1",
         "orig": "hd1.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -6898,7 +6898,7 @@
         "pack": "lian1",
         "orig": "hd2.gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -6906,8 +6906,8 @@
         "file": "e0613.png",
         "pack": "lian1",
         "orig": "hd3.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -6915,8 +6915,8 @@
         "file": "e0614.png",
         "pack": "lian1",
         "orig": "lnk1.jpg",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 15,
         "animated": false
       },
       {
@@ -6925,7 +6925,7 @@
         "pack": "lian1",
         "orig": "lnk2.jpg",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -6933,8 +6933,8 @@
         "file": "e0616.png",
         "pack": "lian1",
         "orig": "lnk3.jpg",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -6943,7 +6943,7 @@
         "pack": "lian1",
         "orig": "snk1.jpg",
         "w": 19,
-        "h": 19,
+        "h": 8,
         "animated": false
       },
       {
@@ -6970,7 +6970,7 @@
         "pack": "lian1",
         "orig": "snk4.jpg",
         "w": 19,
-        "h": 19,
+        "h": 10,
         "animated": false
       },
       {
@@ -7606,7 +7606,7 @@
         "pack": "mess.be",
         "orig": "TFR27.png",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -7713,7 +7713,7 @@
         "file": "e0701.png",
         "pack": "mess.be",
         "orig": "TFR32.png",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -7722,7 +7722,7 @@
         "file": "e0702.png",
         "pack": "mess.be",
         "orig": "TFR33.png",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -7875,7 +7875,7 @@
         "file": "e0719.png",
         "pack": "mess.be",
         "orig": "TFR43.png",
-        "w": 19,
+        "w": 13,
         "h": 19,
         "animated": false
       },
@@ -8431,7 +8431,7 @@
         "pack": "msnemotions",
         "orig": "27.gif",
         "w": 20,
-        "h": 20,
+        "h": 18,
         "animated": false
       },
       {
@@ -8440,7 +8440,7 @@
         "pack": "msnemotions",
         "orig": "28.gif",
         "w": 20,
-        "h": 20,
+        "h": 18,
         "animated": false
       },
       {
@@ -8493,7 +8493,7 @@
         "file": "e0786.png",
         "pack": "msnemotions",
         "orig": "34.gif",
-        "w": 20,
+        "w": 12,
         "h": 20,
         "animated": false
       },
@@ -8512,7 +8512,7 @@
         "pack": "msnemotions",
         "orig": "36.gif",
         "w": 20,
-        "h": 20,
+        "h": 15,
         "animated": false
       },
       {
@@ -8530,7 +8530,7 @@
         "pack": "msnemotions",
         "orig": "38.gif",
         "w": 20,
-        "h": 20,
+        "h": 16,
         "animated": false
       },
       {
@@ -8539,7 +8539,7 @@
         "pack": "msnemotions",
         "orig": "39.gif",
         "w": 20,
-        "h": 20,
+        "h": 17,
         "animated": false
       },
       {
@@ -8547,8 +8547,8 @@
         "file": "e0792.png",
         "pack": "msnemotions",
         "orig": "40.gif",
-        "w": 20,
-        "h": 20,
+        "w": 19,
+        "h": 18,
         "animated": false
       },
       {
@@ -8575,7 +8575,7 @@
         "pack": "msnemotions",
         "orig": "43.gif",
         "w": 20,
-        "h": 20,
+        "h": 15,
         "animated": false
       },
       {
@@ -8602,7 +8602,7 @@
         "pack": "msnemotions",
         "orig": "49.gif",
         "w": 20,
-        "h": 20,
+        "h": 18,
         "animated": false
       },
       {
@@ -8611,7 +8611,7 @@
         "pack": "msnemotions",
         "orig": "e01.gif",
         "w": 22,
-        "h": 22,
+        "h": 16,
         "animated": false
       },
       {
@@ -8620,7 +8620,7 @@
         "pack": "msnemotions",
         "orig": "e02.gif",
         "w": 22,
-        "h": 22,
+        "h": 20,
         "animated": false
       },
       {
@@ -8628,8 +8628,8 @@
         "file": "e0801.png",
         "pack": "msnemotions",
         "orig": "e03.gif",
-        "w": 22,
-        "h": 22,
+        "w": 18,
+        "h": 20,
         "animated": false
       },
       {
@@ -8637,8 +8637,8 @@
         "file": "e0802.png",
         "pack": "msnemotions",
         "orig": "e04.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 14,
         "animated": false
       },
       {
@@ -8673,7 +8673,7 @@
         "file": "e0806.png",
         "pack": "msnemotions",
         "orig": "fuck-4.gif",
-        "w": 20,
+        "w": 17,
         "h": 20,
         "animated": false
       },
@@ -9429,8 +9429,8 @@
         "file": "e0890.png",
         "pack": "msnemotions",
         "orig": "47.gif",
-        "w": 20,
-        "h": 20,
+        "w": 18,
+        "h": 19,
         "animated": false
       },
       {
@@ -9438,8 +9438,8 @@
         "file": "e0891.png",
         "pack": "msnemotions",
         "orig": "48.gif",
-        "w": 20,
-        "h": 20,
+        "w": 18,
+        "h": 19,
         "animated": false
       },
       {
@@ -9447,7 +9447,7 @@
         "file": "e0892.png",
         "pack": "msnemotions",
         "orig": "50.gif",
-        "w": 20,
+        "w": 17,
         "h": 20,
         "animated": false
       },
@@ -9713,7 +9713,7 @@
         "file": "e0921.png",
         "pack": "munaiyi",
         "orig": "001.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9722,7 +9722,7 @@
         "file": "e0922.png",
         "pack": "munaiyi",
         "orig": "002.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9731,7 +9731,7 @@
         "file": "e0923.png",
         "pack": "munaiyi",
         "orig": "003.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9758,7 +9758,7 @@
         "file": "e0926.png",
         "pack": "munaiyi",
         "orig": "006.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9767,7 +9767,7 @@
         "file": "e0927.png",
         "pack": "munaiyi",
         "orig": "007.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9776,7 +9776,7 @@
         "file": "e0928.png",
         "pack": "munaiyi",
         "orig": "008.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9785,7 +9785,7 @@
         "file": "e0929.png",
         "pack": "munaiyi",
         "orig": "009.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -9794,7 +9794,7 @@
         "file": "e0930.png",
         "pack": "munaiyi",
         "orig": "010.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -9803,7 +9803,7 @@
         "file": "e0931.png",
         "pack": "munaiyi",
         "orig": "011.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -9812,7 +9812,7 @@
         "file": "e0932.png",
         "pack": "munaiyi",
         "orig": "012.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9821,7 +9821,7 @@
         "file": "e0933.png",
         "pack": "munaiyi",
         "orig": "013.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9839,7 +9839,7 @@
         "file": "e0935.png",
         "pack": "munaiyi",
         "orig": "015.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9848,7 +9848,7 @@
         "file": "e0936.png",
         "pack": "munaiyi",
         "orig": "016.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9857,7 +9857,7 @@
         "file": "e0937.png",
         "pack": "munaiyi",
         "orig": "017.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9866,7 +9866,7 @@
         "file": "e0938.png",
         "pack": "munaiyi",
         "orig": "018.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9884,7 +9884,7 @@
         "file": "e0940.png",
         "pack": "munaiyi",
         "orig": "020.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9893,7 +9893,7 @@
         "file": "e0941.png",
         "pack": "munaiyi",
         "orig": "021.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9902,7 +9902,7 @@
         "file": "e0942.png",
         "pack": "munaiyi",
         "orig": "022.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -9911,7 +9911,7 @@
         "file": "e0943.png",
         "pack": "munaiyi",
         "orig": "023.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9920,7 +9920,7 @@
         "file": "e0944.png",
         "pack": "munaiyi",
         "orig": "024.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -9929,7 +9929,7 @@
         "file": "e0945.png",
         "pack": "munaiyi",
         "orig": "025.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       }
@@ -9980,7 +9980,7 @@
         "pack": "nangua",
         "orig": "Halloween_broom1.gif",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -9989,7 +9989,7 @@
         "pack": "nangua",
         "orig": "Halloween_broom2a.gif",
         "w": 19,
-        "h": 19,
+        "h": 8,
         "animated": false
       },
       {
@@ -9998,7 +9998,7 @@
         "pack": "nangua",
         "orig": "Halloween_broom3a.gif",
         "w": 19,
-        "h": 19,
+        "h": 8,
         "animated": false
       },
       {
@@ -10006,8 +10006,8 @@
         "file": "e0953.png",
         "pack": "nangua",
         "orig": "Halloween_broom4a.gif",
-        "w": 19,
-        "h": 19,
+        "w": 8,
+        "h": 8,
         "animated": false
       },
       {
@@ -10042,8 +10042,8 @@
         "file": "e0957.png",
         "pack": "nangua",
         "orig": "Halloween_dead2.gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 11,
         "animated": false
       },
       {
@@ -10106,7 +10106,7 @@
         "pack": "nangua",
         "orig": "Halloween_jacko.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -10114,7 +10114,7 @@
         "file": "e0965.png",
         "pack": "nangua",
         "orig": "Halloween_pumpkin1.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -10123,7 +10123,7 @@
         "file": "e0966.png",
         "pack": "nangua",
         "orig": "Halloween_pumpkin2.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -10196,7 +10196,7 @@
         "pack": "nangua",
         "orig": "Halloween_witchhat.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -10353,8 +10353,8 @@
         "file": "e0991.png",
         "pack": "neomars",
         "orig": "3D_Kiss.gif",
-        "w": 50,
-        "h": 38,
+        "w": 46,
+        "h": 35,
         "animated": false
       },
       {
@@ -10498,7 +10498,7 @@
         "pack": "neomars",
         "orig": "China.gif",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -11394,7 +11394,7 @@
         "pack": "new1225",
         "orig": "new (193).gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -12114,7 +12114,7 @@
         "pack": "new1225",
         "orig": "new (380).gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       },
       {
@@ -12150,7 +12150,7 @@
         "pack": "new1225",
         "orig": "new (384).gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -12158,8 +12158,8 @@
         "file": "e1191.png",
         "pack": "new1225",
         "orig": "new (385).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 12,
         "animated": false
       },
       {
@@ -12176,8 +12176,8 @@
         "file": "e1193.png",
         "pack": "new1225",
         "orig": "new (387).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 15,
         "animated": false
       },
       {
@@ -12194,7 +12194,7 @@
         "file": "e1195.png",
         "pack": "new1225",
         "orig": "new (389).gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -12213,7 +12213,7 @@
         "pack": "new1225",
         "orig": "new (390).gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -12221,8 +12221,8 @@
         "file": "e1198.png",
         "pack": "new1225",
         "orig": "new (391).gif",
-        "w": 19,
-        "h": 19,
+        "w": 18,
+        "h": 14,
         "animated": false
       },
       {
@@ -12230,8 +12230,8 @@
         "file": "e1199.png",
         "pack": "new1225",
         "orig": "new (392).gif",
-        "w": 19,
-        "h": 19,
+        "w": 12,
+        "h": 18,
         "animated": false
       },
       {
@@ -12239,8 +12239,8 @@
         "file": "e1200.png",
         "pack": "new1225",
         "orig": "new (393).gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 15,
         "animated": false
       },
       {
@@ -12248,8 +12248,8 @@
         "file": "e1201.png",
         "pack": "new1225",
         "orig": "new (394).gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 15,
         "animated": false
       },
       {
@@ -12266,7 +12266,7 @@
         "file": "e1203.png",
         "pack": "new1225",
         "orig": "new (396).gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -12284,8 +12284,8 @@
         "file": "e1205.png",
         "pack": "new1225",
         "orig": "new (398).gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 15,
         "animated": false
       },
       {
@@ -12293,8 +12293,8 @@
         "file": "e1206.png",
         "pack": "new1225",
         "orig": "new (399).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 13,
         "animated": false
       },
       {
@@ -12329,8 +12329,8 @@
         "file": "e1210.png",
         "pack": "new1225",
         "orig": "new (401).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 13,
         "animated": false
       },
       {
@@ -12339,7 +12339,7 @@
         "pack": "new1225",
         "orig": "new (402).gif",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -12356,8 +12356,8 @@
         "file": "e1213.png",
         "pack": "new1225",
         "orig": "new (404).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 13,
         "animated": false
       },
       {
@@ -12365,8 +12365,8 @@
         "file": "e1214.png",
         "pack": "new1225",
         "orig": "new (405).gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 16,
         "animated": false
       },
       {
@@ -12374,7 +12374,7 @@
         "file": "e1215.png",
         "pack": "new1225",
         "orig": "new (406).gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -12383,8 +12383,8 @@
         "file": "e1216.png",
         "pack": "new1225",
         "orig": "new (407).gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 18,
         "animated": false
       },
       {
@@ -12401,8 +12401,8 @@
         "file": "e1218.png",
         "pack": "new1225",
         "orig": "new (409).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -12419,8 +12419,8 @@
         "file": "e1220.png",
         "pack": "new1225",
         "orig": "new (410).gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -12428,8 +12428,8 @@
         "file": "e1221.png",
         "pack": "new1225",
         "orig": "new (411).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 14,
         "animated": false
       },
       {
@@ -12437,8 +12437,8 @@
         "file": "e1222.png",
         "pack": "new1225",
         "orig": "new (412).gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 15,
         "animated": false
       },
       {
@@ -12446,8 +12446,8 @@
         "file": "e1223.png",
         "pack": "new1225",
         "orig": "new (413).gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 16,
         "animated": false
       },
       {
@@ -12473,8 +12473,8 @@
         "file": "e1226.png",
         "pack": "new1225",
         "orig": "new (416).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 15,
         "animated": false
       },
       {
@@ -12482,8 +12482,8 @@
         "file": "e1227.png",
         "pack": "new1225",
         "orig": "new (417).gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 14,
         "animated": false
       },
       {
@@ -12500,8 +12500,8 @@
         "file": "e1229.png",
         "pack": "new1225",
         "orig": "new (419).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 14,
         "animated": false
       },
       {
@@ -12536,8 +12536,8 @@
         "file": "e1233.png",
         "pack": "new1225",
         "orig": "new (422).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 13,
         "animated": false
       },
       {
@@ -12545,8 +12545,8 @@
         "file": "e1234.png",
         "pack": "new1225",
         "orig": "new (423).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -12572,8 +12572,8 @@
         "file": "e1237.png",
         "pack": "new1225",
         "orig": "new (426).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 14,
         "animated": false
       },
       {
@@ -12581,8 +12581,8 @@
         "file": "e1238.png",
         "pack": "new1225",
         "orig": "new (427).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 14,
         "animated": false
       },
       {
@@ -12590,8 +12590,8 @@
         "file": "e1239.png",
         "pack": "new1225",
         "orig": "new (428).gif",
-        "w": 19,
-        "h": 19,
+        "w": 12,
+        "h": 12,
         "animated": false
       },
       {
@@ -12599,8 +12599,8 @@
         "file": "e1240.png",
         "pack": "new1225",
         "orig": "new (429).gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 16,
         "animated": false
       },
       {
@@ -12617,8 +12617,8 @@
         "file": "e1242.png",
         "pack": "new1225",
         "orig": "new (430).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 15,
         "animated": false
       },
       {
@@ -12626,8 +12626,8 @@
         "file": "e1243.png",
         "pack": "new1225",
         "orig": "new (431).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 13,
         "animated": false
       },
       {
@@ -12635,8 +12635,8 @@
         "file": "e1244.png",
         "pack": "new1225",
         "orig": "new (432).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 14,
         "animated": false
       },
       {
@@ -12645,7 +12645,7 @@
         "pack": "new1225",
         "orig": "new (433).gif",
         "w": 19,
-        "h": 19,
+        "h": 14,
         "animated": false
       },
       {
@@ -12653,8 +12653,8 @@
         "file": "e1246.png",
         "pack": "new1225",
         "orig": "new (434).gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 15,
         "animated": false
       },
       {
@@ -12671,8 +12671,8 @@
         "file": "e1248.png",
         "pack": "new1225",
         "orig": "new (436).gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 15,
         "animated": false
       },
       {
@@ -12680,8 +12680,8 @@
         "file": "e1249.png",
         "pack": "new1225",
         "orig": "new (437).gif",
-        "w": 19,
-        "h": 19,
+        "w": 13,
+        "h": 14,
         "animated": false
       },
       {
@@ -12698,8 +12698,8 @@
         "file": "e1251.png",
         "pack": "new1225",
         "orig": "new (439).gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 15,
         "animated": false
       },
       {
@@ -13758,7 +13758,7 @@
         "pack": "shen",
         "orig": "as3.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -14005,7 +14005,7 @@
         "file": "e1394.png",
         "pack": "shock",
         "orig": "dasding05.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -14014,7 +14014,7 @@
         "file": "e1395.png",
         "pack": "shock",
         "orig": "dasding06.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14023,7 +14023,7 @@
         "file": "e1396.png",
         "pack": "shock",
         "orig": "dasding07.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14032,7 +14032,7 @@
         "file": "e1397.png",
         "pack": "shock",
         "orig": "dasding08.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14041,7 +14041,7 @@
         "file": "e1398.png",
         "pack": "shock",
         "orig": "dasding09.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14050,7 +14050,7 @@
         "file": "e1399.png",
         "pack": "shock",
         "orig": "dasding10.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14059,7 +14059,7 @@
         "file": "e1400.png",
         "pack": "shock",
         "orig": "dasding11.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14104,7 +14104,7 @@
         "file": "e1405.png",
         "pack": "shock",
         "orig": "dasding16.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -14113,7 +14113,7 @@
         "file": "e1406.png",
         "pack": "shock",
         "orig": "dasding17.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -14122,7 +14122,7 @@
         "file": "e1407.png",
         "pack": "shock",
         "orig": "dasding18.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -14158,7 +14158,7 @@
         "file": "e1411.png",
         "pack": "shock",
         "orig": "qa02.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -14194,7 +14194,7 @@
         "file": "e1415.png",
         "pack": "shock",
         "orig": "qa06.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -14361,8 +14361,8 @@
         "file": "e1433.png",
         "pack": "superkao",
         "orig": "superkao1.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14370,8 +14370,8 @@
         "file": "e1434.png",
         "pack": "superkao",
         "orig": "superkao10.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14379,8 +14379,8 @@
         "file": "e1435.png",
         "pack": "superkao",
         "orig": "superkao11.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14388,8 +14388,8 @@
         "file": "e1436.png",
         "pack": "superkao",
         "orig": "superkao12.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14397,8 +14397,8 @@
         "file": "e1437.png",
         "pack": "superkao",
         "orig": "superkao13.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 17,
         "animated": false
       },
       {
@@ -14406,8 +14406,8 @@
         "file": "e1438.png",
         "pack": "superkao",
         "orig": "superkao14.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -14415,8 +14415,8 @@
         "file": "e1439.png",
         "pack": "superkao",
         "orig": "superkao15.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 13,
         "animated": false
       },
       {
@@ -14424,8 +14424,8 @@
         "file": "e1440.png",
         "pack": "superkao",
         "orig": "superkao16.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 13,
         "animated": false
       },
       {
@@ -14433,8 +14433,8 @@
         "file": "e1441.png",
         "pack": "superkao",
         "orig": "superkao17.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14442,8 +14442,8 @@
         "file": "e1442.png",
         "pack": "superkao",
         "orig": "superkao18.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 15,
         "animated": false
       },
       {
@@ -14451,8 +14451,8 @@
         "file": "e1443.png",
         "pack": "superkao",
         "orig": "superkao19.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 14,
         "animated": false
       },
       {
@@ -14460,8 +14460,8 @@
         "file": "e1444.png",
         "pack": "superkao",
         "orig": "superkao2.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14469,8 +14469,8 @@
         "file": "e1445.png",
         "pack": "superkao",
         "orig": "superkao20.gif",
-        "w": 19,
-        "h": 19,
+        "w": 18,
+        "h": 17,
         "animated": false
       },
       {
@@ -14478,8 +14478,8 @@
         "file": "e1446.png",
         "pack": "superkao",
         "orig": "superkao21.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14487,8 +14487,8 @@
         "file": "e1447.png",
         "pack": "superkao",
         "orig": "superkao22.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14496,8 +14496,8 @@
         "file": "e1448.png",
         "pack": "superkao",
         "orig": "superkao23.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14505,8 +14505,8 @@
         "file": "e1449.png",
         "pack": "superkao",
         "orig": "superkao24.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14514,8 +14514,8 @@
         "file": "e1450.png",
         "pack": "superkao",
         "orig": "superkao25.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 15,
         "animated": false
       },
       {
@@ -14523,8 +14523,8 @@
         "file": "e1451.png",
         "pack": "superkao",
         "orig": "superkao26.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 15,
         "animated": false
       },
       {
@@ -14532,8 +14532,8 @@
         "file": "e1452.png",
         "pack": "superkao",
         "orig": "superkao27.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14541,8 +14541,8 @@
         "file": "e1453.png",
         "pack": "superkao",
         "orig": "superkao28.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 13,
         "animated": false
       },
       {
@@ -14550,8 +14550,8 @@
         "file": "e1454.png",
         "pack": "superkao",
         "orig": "superkao29.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14559,8 +14559,8 @@
         "file": "e1455.png",
         "pack": "superkao",
         "orig": "superkao3.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -14568,8 +14568,8 @@
         "file": "e1456.png",
         "pack": "superkao",
         "orig": "superkao30.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -14577,8 +14577,8 @@
         "file": "e1457.png",
         "pack": "superkao",
         "orig": "superkao31#.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14595,8 +14595,8 @@
         "file": "e1459.png",
         "pack": "superkao",
         "orig": "superkao33.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14604,8 +14604,8 @@
         "file": "e1460.png",
         "pack": "superkao",
         "orig": "superkao34.gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 18,
         "animated": false
       },
       {
@@ -14613,8 +14613,8 @@
         "file": "e1461.png",
         "pack": "superkao",
         "orig": "superkao35.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14622,8 +14622,8 @@
         "file": "e1462.png",
         "pack": "superkao",
         "orig": "superkao36.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14631,8 +14631,8 @@
         "file": "e1463.png",
         "pack": "superkao",
         "orig": "superkao37.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14640,8 +14640,8 @@
         "file": "e1464.png",
         "pack": "superkao",
         "orig": "superkao38.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14649,8 +14649,8 @@
         "file": "e1465.png",
         "pack": "superkao",
         "orig": "superkao39.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14658,8 +14658,8 @@
         "file": "e1466.png",
         "pack": "superkao",
         "orig": "superkao4.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -14667,8 +14667,8 @@
         "file": "e1467.png",
         "pack": "superkao",
         "orig": "superkao40.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 14,
         "animated": false
       },
       {
@@ -14676,8 +14676,8 @@
         "file": "e1468.png",
         "pack": "superkao",
         "orig": "superkao41.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 16,
         "animated": false
       },
       {
@@ -14685,8 +14685,8 @@
         "file": "e1469.png",
         "pack": "superkao",
         "orig": "superkao42.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 16,
         "animated": false
       },
       {
@@ -14694,8 +14694,8 @@
         "file": "e1470.png",
         "pack": "superkao",
         "orig": "superkao43.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14703,8 +14703,8 @@
         "file": "e1471.png",
         "pack": "superkao",
         "orig": "superkao44.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14712,8 +14712,8 @@
         "file": "e1472.png",
         "pack": "superkao",
         "orig": "superkao45.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14731,7 +14731,7 @@
         "pack": "superkao",
         "orig": "superkao47.gif",
         "w": 19,
-        "h": 19,
+        "h": 15,
         "animated": false
       },
       {
@@ -14739,8 +14739,8 @@
         "file": "e1475.png",
         "pack": "superkao",
         "orig": "superkao5.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14748,8 +14748,8 @@
         "file": "e1476.png",
         "pack": "superkao",
         "orig": "superkao6.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14757,8 +14757,8 @@
         "file": "e1477.png",
         "pack": "superkao",
         "orig": "superkao7.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14766,8 +14766,8 @@
         "file": "e1478.png",
         "pack": "superkao",
         "orig": "superkao8.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14775,8 +14775,8 @@
         "file": "e1479.png",
         "pack": "superkao",
         "orig": "superkao9.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       }
     ]
@@ -14843,8 +14843,8 @@
         "file": "e1486.png",
         "pack": "tark",
         "orig": "tarke1.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -14852,8 +14852,8 @@
         "file": "e1487.png",
         "pack": "tark",
         "orig": "tarke10.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14888,8 +14888,8 @@
         "file": "e1491.png",
         "pack": "tark",
         "orig": "tarke14.gif",
-        "w": 19,
-        "h": 19,
+        "w": 14,
+        "h": 17,
         "animated": false
       },
       {
@@ -14897,8 +14897,8 @@
         "file": "e1492.png",
         "pack": "tark",
         "orig": "tarke15.gif",
-        "w": 19,
-        "h": 19,
+        "w": 18,
+        "h": 17,
         "animated": false
       },
       {
@@ -14915,8 +14915,8 @@
         "file": "e1494.png",
         "pack": "tark",
         "orig": "tarke17.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 9,
         "animated": false
       },
       {
@@ -14924,7 +14924,7 @@
         "file": "e1495.png",
         "pack": "tark",
         "orig": "tarke18.gif",
-        "w": 19,
+        "w": 10,
         "h": 19,
         "animated": false
       },
@@ -14942,8 +14942,8 @@
         "file": "e1497.png",
         "pack": "tark",
         "orig": "tarke2.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -14960,8 +14960,8 @@
         "file": "e1499.png",
         "pack": "tark",
         "orig": "tarke21.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14969,8 +14969,8 @@
         "file": "e1500.png",
         "pack": "tark",
         "orig": "tarke22.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14978,8 +14978,8 @@
         "file": "e1501.png",
         "pack": "tark",
         "orig": "tarke23.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -14987,8 +14987,8 @@
         "file": "e1502.png",
         "pack": "tark",
         "orig": "tarke24.gif",
-        "w": 19,
-        "h": 19,
+        "w": 16,
+        "h": 16,
         "animated": false
       },
       {
@@ -15042,7 +15042,7 @@
         "pack": "tark",
         "orig": "tarke3.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -15050,7 +15050,7 @@
         "file": "e1509.png",
         "pack": "tark",
         "orig": "tarke30.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -15059,7 +15059,7 @@
         "file": "e1510.png",
         "pack": "tark",
         "orig": "tarke31.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -15068,7 +15068,7 @@
         "file": "e1511.png",
         "pack": "tark",
         "orig": "tarke32.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -15077,8 +15077,8 @@
         "file": "e1512.png",
         "pack": "tark",
         "orig": "tarke34.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 17,
         "animated": false
       },
       {
@@ -15131,8 +15131,8 @@
         "file": "e1518.png",
         "pack": "tark",
         "orig": "tarke38.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 16,
         "animated": false
       },
       {
@@ -15149,7 +15149,7 @@
         "file": "e1520.png",
         "pack": "tark",
         "orig": "tarke4.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -15167,7 +15167,7 @@
         "file": "e1522.png",
         "pack": "tark",
         "orig": "tarke6.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -15176,7 +15176,7 @@
         "file": "e1523.png",
         "pack": "tark",
         "orig": "tarke7.gif",
-        "w": 19,
+        "w": 10,
         "h": 19,
         "animated": false
       },
@@ -15185,8 +15185,8 @@
         "file": "e1524.png",
         "pack": "tark",
         "orig": "tarke8.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15194,8 +15194,8 @@
         "file": "e1525.png",
         "pack": "tark",
         "orig": "tarke9.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 17,
         "animated": false
       },
       {
@@ -15203,8 +15203,8 @@
         "file": "e1526.png",
         "pack": "tark",
         "orig": "tarkn1.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15212,8 +15212,8 @@
         "file": "e1527.png",
         "pack": "tark",
         "orig": "tarkn2.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15221,8 +15221,8 @@
         "file": "e1528.png",
         "pack": "tark",
         "orig": "tarkn3.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15230,8 +15230,8 @@
         "file": "e1529.png",
         "pack": "tark",
         "orig": "tarkn4.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15239,8 +15239,8 @@
         "file": "e1530.png",
         "pack": "tark",
         "orig": "tarkn5.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       }
     ]
@@ -15253,7 +15253,7 @@
         "file": "e1531.png",
         "pack": "teenlaugh",
         "orig": "teenlaughsbum1.gif",
-        "w": 19,
+        "w": 7,
         "h": 19,
         "animated": false
       },
@@ -15289,7 +15289,7 @@
         "file": "e1535.png",
         "pack": "teenlaugh",
         "orig": "teenlaughscoke.gif",
-        "w": 19,
+        "w": 10,
         "h": 19,
         "animated": false
       },
@@ -15316,8 +15316,8 @@
         "file": "e1538.png",
         "pack": "teenlaugh",
         "orig": "teenlaughsmug.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 15,
         "animated": false
       },
       {
@@ -15334,7 +15334,7 @@
         "file": "e1540.png",
         "pack": "teenlaugh",
         "orig": "teenlaughsredbull.gif",
-        "w": 19,
+        "w": 10,
         "h": 19,
         "animated": false
       },
@@ -15344,7 +15344,7 @@
         "pack": "teenlaugh",
         "orig": "teenlaughswhitesheep.gif",
         "w": 19,
-        "h": 19,
+        "h": 17,
         "animated": false
       }
     ]
@@ -15650,7 +15650,7 @@
         "file": "e1574.png",
         "pack": "xmas",
         "orig": "xmas08.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -15749,7 +15749,7 @@
         "file": "e1585.png",
         "pack": "xmas",
         "orig": "xmas19.gif",
-        "w": 19,
+        "w": 15,
         "h": 19,
         "animated": false
       },
@@ -15812,8 +15812,8 @@
         "file": "e1592.png",
         "pack": "xmas",
         "orig": "xmas26.gif",
-        "w": 19,
-        "h": 19,
+        "w": 17,
+        "h": 18,
         "animated": false
       },
       {
@@ -15821,7 +15821,7 @@
         "file": "e1593.png",
         "pack": "xmas",
         "orig": "xmas27.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -15830,7 +15830,7 @@
         "file": "e1594.png",
         "pack": "xmas",
         "orig": "xmas28.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -15839,8 +15839,8 @@
         "file": "e1595.png",
         "pack": "xmas",
         "orig": "xmas29.gif",
-        "w": 19,
-        "h": 19,
+        "w": 15,
+        "h": 18,
         "animated": false
       },
       {
@@ -15848,7 +15848,7 @@
         "file": "e1596.png",
         "pack": "xmas",
         "orig": "xmas30.gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -15884,7 +15884,7 @@
         "file": "e1600.png",
         "pack": "xmas",
         "orig": "xmas34.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -15912,7 +15912,7 @@
         "pack": "xmas",
         "orig": "xmas37.gif",
         "w": 19,
-        "h": 19,
+        "h": 16,
         "animated": false
       },
       {
@@ -15992,7 +15992,7 @@
         "file": "e1612.png",
         "pack": "xmas",
         "orig": "xmas46.gif",
-        "w": 19,
+        "w": 17,
         "h": 19,
         "animated": false
       },
@@ -16001,7 +16001,7 @@
         "file": "e1613.png",
         "pack": "xmas",
         "orig": "xmas47.gif",
-        "w": 19,
+        "w": 14,
         "h": 19,
         "animated": false
       },
@@ -16154,7 +16154,7 @@
         "file": "e1630.png",
         "pack": "xmas",
         "orig": "xmas64.gif",
-        "w": 19,
+        "w": 16,
         "h": 19,
         "animated": false
       },
@@ -16172,7 +16172,7 @@
         "file": "e1632.png",
         "pack": "xmas",
         "orig": "xmas66.gif",
-        "w": 19,
+        "w": 14,
         "h": 19,
         "animated": false
       },
