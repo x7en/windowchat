@@ -2,12 +2,25 @@ import { supabase } from "@/integrations/supabase/client";
 import type { RoomSummary } from "@/types";
 
 export async function ensureAnonSession(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user?.id) return data.session.user.id;
+  // Wrap in a timeout so a slow/unreachable Supabase doesn't hang the
+  // app forever on the green loading screen.
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), 8000),
+  );
 
-  const { data: signed, error } = await supabase.auth.signInAnonymously();
-  if (error) throw new Error(error.message);
-  return signed.user?.id ?? null;
+  const session = await Promise.race([
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user?.id) return data.session.user.id;
+
+      const { data: signed, error } = await supabase.auth.signInAnonymously();
+      if (error) throw new Error(error.message);
+      return signed.user?.id ?? null;
+    })(),
+    timeout,
+  ]);
+
+  return session;
 }
 
 export async function createRoom(

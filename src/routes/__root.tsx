@@ -91,7 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
       },
       {
-        "http-equiv": "Content-Security-Policy",
+        "httpEquiv": "Content-Security-Policy",
         content: [
           "default-src 'self'",
           "script-src 'self' 'unsafe-inline'",
