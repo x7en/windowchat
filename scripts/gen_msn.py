@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """
-Generate src/lib/msnEmoticons.ts — the MSN emoticon manifest.
+Generate src/lib/msnEmoticons.ts — the MSN/Yahoo emoticon manifest.
 
-All emoticons are LOCAL assets served from /msn-classic/ and /msn-custom/.
-No remote dependencies — every image is verified to exist on disk.
-
-Categories are organized by content (Smileys, Animals, Food, etc.), not by
-source collection. Each filename is stored exactly once; ID→URL lookup uses
-a precomputed offset array.
+All emoticons are LOCAL assets. Categories are content-based (Smileys,
+Animals, Food, etc.). Each file is stored exactly once; ID→URL lookup
+uses a precomputed offset array.
 """
 
 import json
@@ -17,20 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(HERE, "msn_data.json")
 OUTPUT_FILE = os.path.join(HERE, "..", "src", "lib", "msnEmoticons.ts")
 
-# Canonical category order — content-based, curated by what each image depicts.
 CATEGORY_ORDER = [
-    "smileys",      # Smileys & Expressions
-    "hearts",       # Hearts & Emotions
-    "people",       # People & Gestures
-    "animals",      # Animals
-    "nature",       # Nature & Weather
-    "food",         # Food & Drinks
-    "celebrations", # Celebrations
-    "sports",       # Sports & Activities
-    "transport",    # Transportation
-    "objects",      # Objects & Technology
-    "misc",         # Miscellaneous
-    "custompack",   # Retro Pack (additional emoticons)
+    "smileys", "hearts", "people", "animals", "nature",
+    "food", "celebrations", "sports", "transport", "objects",
+    "misc", "retropack",
 ]
 
 
@@ -50,16 +37,14 @@ def generate() -> str:
         cats.append({
             "slug": slug,
             "name": entry["name"],
-            "dir": entry["dir"],
-            "base": entry["base"],
-            "files": entry["files"],
+            "items": entry["items"],  # list of [dir, file]
         })
 
     offsets = []
     cum = 0
     for cat in cats:
         offsets.append(cum)
-        cum += len(cat["files"])
+        cum += len(cat["items"])
     total = cum
 
     lines: list[str] = []
@@ -68,18 +53,25 @@ def generate() -> str:
     lines.append("// All images are LOCAL — no remote dependencies.")
     lines.append("")
 
+    lines.append("export interface MsnEmoticon {")
+    lines.append("  dir: string;")
+    lines.append("  file: string;")
+    lines.append("}")
+    lines.append("")
     lines.append("export interface MsnCategory {")
     lines.append("  slug: string;")
     lines.append("  name: string;")
-    lines.append("  base: string;")
-    lines.append("  files: string[];")
+    lines.append("  items: MsnEmoticon[];")
     lines.append("}")
     lines.append("")
 
     lines.append("export const MSN_CATEGORIES: MsnCategory[] = [")
     for cat in cats:
-        files_str = ", ".join(f'"{escape_ts(f)}"' for f in cat["files"])
-        lines.append(f'  {{ slug: "{escape_ts(cat["slug"])}", name: "{escape_ts(cat["name"])}", base: "{escape_ts(cat["base"])}", files: [{files_str}] }},')
+        items_str = ", ".join(
+            f'{{ dir: "{escape_ts(d)}", file: "{escape_ts(f)}" }}'
+            for d, f in cat["items"]
+        )
+        lines.append(f'  {{ slug: "{escape_ts(cat["slug"])}", name: "{escape_ts(cat["name"])}", items: [{items_str}] }},')
     lines.append("];")
     lines.append("")
 
@@ -87,7 +79,7 @@ def generate() -> str:
     lines.append(f"const MSN_OFFSETS: number[] = [{offsets_str}];")
     lines.append("")
 
-    lines.append("/** Returns the URL for an MSN emoticon by its numeric ID (1-based). */")
+    lines.append("/** Returns the URL for an emoticon by its numeric ID (1-based). */")
     lines.append("export function msnImageUrl(id: number): string | null {")
     lines.append("  const idx = id - 1;")
     lines.append("  if (idx < 0 || idx >= MSN_EMOTICON_COUNT) return null;")
@@ -98,9 +90,9 @@ def generate() -> str:
     lines.append("  }")
     lines.append("  const cat = MSN_CATEGORIES[lo];")
     lines.append("  if (!cat) return null;")
-    lines.append("  const file = cat.files[idx - MSN_OFFSETS[lo]];")
-    lines.append("  if (!file) return null;")
-    lines.append("  return `${cat.base}/${file}`;")
+    lines.append("  const item = cat.items[idx - MSN_OFFSETS[lo]];")
+    lines.append("  if (!item) return null;")
+    lines.append("  return `/${item.dir}/${item.file}`;")
     lines.append("}")
     lines.append("")
 
@@ -117,6 +109,6 @@ if __name__ == "__main__":
         f.write(output)
     with open(DATA_FILE, encoding="utf-8") as f:
         data = json.load(f)
-    total = sum(len(v["files"]) for v in data.values())
+    total = sum(len(v["items"]) for v in data.values())
     print(f"Generated {len(CATEGORY_ORDER)} categories, {total} emoticons")
     print(f"Written to {os.path.relpath(OUTPUT_FILE, HERE)}")
