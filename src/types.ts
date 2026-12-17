@@ -13,6 +13,14 @@ export interface ChatMessage {
   file_name: string | null;
   file_size: number | null;
   created_at: string;
+  is_announcement?: boolean;
+  announcement_data?: AnnouncementData | null;
+}
+
+export interface AnnouncementData {
+  type?: string;
+  key_version?: string;
+  heading?: string;
 }
 
 export interface RoomSummary {
