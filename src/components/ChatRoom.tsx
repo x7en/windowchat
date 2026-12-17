@@ -5,6 +5,7 @@ import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { EmojiPicker } from "@/components/EmojiPicker";
+import { PixelIcon } from "@/components/PixelIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
@@ -139,6 +140,9 @@ function MessageBody({
                       decoding="async"
                       width={19}
                       height={19}
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
                     />
                   ) : (
                     <span key={ei}>{emo.text}</span>
@@ -1052,30 +1056,37 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   type="button"
                   onClick={() => setEmojiOpen(true)}
                   disabled={sending || settingsLoading}
-                  aria-label="Emoji"
+                  aria-label="Emoticons"
+                  className="win-tool-btn"
                 >
-                  😊
+                  <PixelIcon name="smile" />
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={sending || settingsLoading}
+                  className="win-tool-btn"
                 >
-                  📎 Attach
+                  <PixelIcon name="attach" />
+                  <span>Attach</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCameraOpen(true)}
                   disabled={sending || settingsLoading}
+                  className="win-tool-btn"
                 >
-                  📷 Snap
+                  <PixelIcon name="camera" />
+                  <span>Snap</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setVoiceOpen(true)}
                   disabled={sending || settingsLoading}
+                  className="win-tool-btn"
                 >
-                  🎤 Voice
+                  <PixelIcon name="mic" />
+                  <span>Voice</span>
                 </button>
               </div>
               <div className="win-input-row">
@@ -1093,8 +1104,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <button
                   type="submit"
                   disabled={sending || settingsLoading || missingKey || !draft.trim()}
+                  className="win-tool-btn"
                 >
-                  Send
+                  <PixelIcon name="send" />
+                  <span>Send</span>
                 </button>
               </div>
               <input

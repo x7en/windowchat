@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MSN_CATEGORIES, MSN_EMOTICON_COUNT, msnImageUrl } from "@/lib/msnEmoticons";
+import { MSN_CATEGORIES, MSN_GROUPS, MSN_EMOTICON_COUNT, msnImageUrl } from "@/lib/msnEmoticons";
 import { msnToken } from "@/lib/chat";
 
 interface EmojiPickerProps {
@@ -25,21 +25,26 @@ const UNICODE_CATEGORIES: Array<{ label: string; emojis: string[] }> = [
   },
 ];
 
-// Build a flat list of { id, name, catName } once. IDs are 1-based sequential
-// matching the offset scheme in msnEmoticons.ts.
+// Build a flat list of { id, file, groupName } for search. IDs are 1-based
+// sequential matching the offset scheme in msnEmoticons.ts.
 interface FlatEmo {
   id: number;
   file: string;
-  catName: string;
-  catSlug: string;
+  groupName: string;
 }
 
 const ALL_EMOTICONS: FlatEmo[] = (() => {
   const out: FlatEmo[] = [];
   let id = 1;
   for (const cat of MSN_CATEGORIES) {
+    // Find group name for this category.
+    const grp = MSN_GROUPS.find((g) => {
+      const idx = MSN_CATEGORIES.indexOf(cat);
+      return idx >= g.startCat && idx < g.endCat;
+    });
+    const gname = grp?.name ?? cat.name;
     for (const file of cat.files) {
-      out.push({ id, file, catName: cat.name, catSlug: cat.slug });
+      out.push({ id, file, groupName: gname });
       id++;
     }
   }
@@ -61,41 +66,54 @@ const TABS: TabDef[] = [
   { id: "unicode-gestures", label: "Gestures" },
 ];
 
+/** Hides an <img> if it fails to load (broken remote images). */
+function handleImgError(e: React.SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  img.style.display = "none";
+  const btn = img.parentElement;
+  if (btn) btn.style.opacity = "0.3";
+}
+
 /**
  * Windows 98 styled emoji/emoticon palette. The MSN tab has a search box and
- * a scrollable category sidebar for browsing 2000+ classic MSN Messenger
+ * a scrollable group sidebar for browsing 2000+ classic MSN Messenger
  * emoticons (animated GIFs) that insert as :msnN: tokens.
  */
 export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
   const [activeTab, setActiveTab] = useState<TabId>("msn");
-  const [catIndex, setCatIndex] = useState(0);
+  const [groupIndex, setGroupIndex] = useState(0);
   const [msnPage, setMsnPage] = useState(0);
   const [query, setQuery] = useState("");
 
   const activeTabIndex = TABS.findIndex((t) => t.id === activeTab);
 
-  // Search results: filter by filename or category name.
+  // Search results: filter by filename or group name.
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
     return ALL_EMOTICONS.filter(
-      (e) => e.file.toLowerCase().includes(q) || e.catName.toLowerCase().includes(q),
+      (e) => e.file.toLowerCase().includes(q) || e.groupName.toLowerCase().includes(q),
     );
   }, [query]);
 
-  // When browsing: the active category's emoticons.
-  const activeCat = MSN_CATEGORIES[catIndex];
+  // When browsing: collect emoticons from all categories in the active group.
   const browsingEmos = useMemo(() => {
     if (searchResults) return searchResults;
+    const grp = MSN_GROUPS[groupIndex];
+    if (!grp) return [];
+    const emos: FlatEmo[] = [];
     let id = 1;
-    for (let i = 0; i < catIndex; i++) id += MSN_CATEGORIES[i].files.length;
-    return activeCat.files.map((file, fi) => ({
-      id: id + fi,
-      file,
-      catName: activeCat.name,
-      catSlug: activeCat.slug,
-    }));
-  }, [searchResults, catIndex, activeCat]);
+    for (let ci = 0; ci < MSN_CATEGORIES.length; ci++) {
+      const cat = MSN_CATEGORIES[ci];
+      for (const file of cat.files) {
+        if (ci >= grp.startCat && ci < grp.endCat) {
+          emos.push({ id, file, groupName: grp.name });
+        }
+        id++;
+      }
+    }
+    return emos;
+  }, [searchResults, groupIndex]);
 
   const msnPages = Math.ceil(browsingEmos.length / MSN_PAGE_SIZE);
   const visibleEmoticons = browsingEmos.slice(
@@ -103,8 +121,8 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     (msnPage + 1) * MSN_PAGE_SIZE,
   );
 
-  function selectCategory(index: number) {
-    setCatIndex(index);
+  function selectGroup(index: number) {
+    setGroupIndex(index);
     setMsnPage(0);
     setQuery("");
   }
@@ -157,17 +175,17 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
           {/* Content */}
           {activeTab === "msn" ? (
             <div className="win-msn-browser">
-              {/* Category sidebar */}
+              {/* Group sidebar */}
               <div className="sunken-panel win-msn-cats">
-                {MSN_CATEGORIES.map((cat, i) => (
+                {MSN_GROUPS.map((grp, i) => (
                   <button
-                    key={cat.slug}
+                    key={grp.slug}
                     type="button"
-                    className={`win-msn-cat-btn${i === catIndex && !query ? " active" : ""}`}
-                    onClick={() => selectCategory(i)}
+                    className={`win-msn-cat-btn${i === groupIndex && !query ? " active" : ""}`}
+                    onClick={() => selectGroup(i)}
                   >
-                    <span className="win-msn-cat-name">{cat.name}</span>
-                    <span className="win-msn-cat-count">{cat.files.length}</span>
+                    <span className="win-msn-cat-name">{grp.name}</span>
+                    <span className="win-msn-cat-count">{grp.count}</span>
                   </button>
                 ))}
               </div>
@@ -197,7 +215,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
                       key={emo.id}
                       type="button"
                       className="win-emoji-cell win-msn-cell"
-                      title={`${emo.file} (${emo.catName})`}
+                      title={`${emo.file} (${emo.groupName})`}
                       onClick={() => {
                         onPick(msnToken(emo.id));
                         onClose();
@@ -210,6 +228,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
                         decoding="async"
                         width={19}
                         height={19}
+                        onError={handleImgError}
                       />
                     </button>
                   ))}
