@@ -14,12 +14,26 @@ interface EmojiPickerProps {
 }
 
 /* ------------------------------------------------------------------ */
-/* Virtualized MSN grid                                                */
+/* Virtualized MSN grid — flex-wrap with height-based sizing           */
 /* ------------------------------------------------------------------ */
 
-const CELL_SIZE = 44; // px — consistent visual footprint per icon
-const GRID_GAP = 8; // px — comfortable spacing
-const OVERSCAN = 8; // rows of buffer above/below viewport
+/*
+ * SIZING STRATEGY:
+ * All emoticons are rendered at a consistent HEIGHT (30px). Width is auto,
+ * preserving the original aspect ratio. Wide multi-character emoticons
+ * (e.g. exercise.gif at 95×18) extend wider but have the same vertical
+ * presence as a standard 19×19 smiley. This matches MSN Messenger behavior.
+ *
+ * The grid uses flex-wrap (not CSS grid) so cells can have variable widths.
+ * Virtualization estimates items-per-row conservatively and renders a
+ * generous window of items around the scroll position.
+ */
+
+const IMG_HEIGHT = 30; // px — consistent display height for all emoticons
+const CELL_HEIGHT = 44; // px — clickable cell height (padding around image)
+const GRID_GAP = 8; // px — gap between cells
+const OVERSCAN = 10; // extra rows of buffer (generous for flex-wrap variance)
+const AVG_ITEM_WIDTH = 40; // conservative estimate for items-per-row calc
 
 function VirtualGrid({
   items,
@@ -34,17 +48,15 @@ function VirtualGrid({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
-  const [viewportH, setViewportH] = useState(400); // sensible default
-  const [cols, setCols] = useState(10);
+  const [viewportH, setViewportH] = useState(400);
+  const [containerW, setContainerW] = useState(400);
 
-  // Recompute columns + height on resize
+  // Track container dimensions
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
-      const w = el.clientWidth - 8; // padding
-      const c = Math.max(4, Math.floor((w + GRID_GAP) / (CELL_SIZE + GRID_GAP)));
-      setCols(c);
+      setContainerW(el.clientWidth - 8);
       setViewportH(el.clientHeight);
     };
     update();
@@ -61,16 +73,19 @@ function VirtualGrid({
     }
   }, [scrollResetSignal]);
 
-  const rowHeight = CELL_SIZE + GRID_GAP;
-  const totalRows = Math.ceil(items.length / cols);
+  // Estimate items per row (conservative — wide items take more space)
+  const itemsPerRow = Math.max(3, Math.floor((containerW + GRID_GAP) / (AVG_ITEM_WIDTH + GRID_GAP)));
+  const rowHeight = CELL_HEIGHT + GRID_GAP;
+  const totalRows = Math.ceil(items.length / itemsPerRow);
   const totalHeight = totalRows * rowHeight;
 
+  // Compute visible window
   const firstRow = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
   const visibleRows = Math.ceil(viewportH / rowHeight) + OVERSCAN * 2;
   const lastRow = Math.min(totalRows, firstRow + visibleRows);
 
-  const startIdx = firstRow * cols;
-  const endIdx = Math.min(items.length, lastRow * cols);
+  const startIdx = firstRow * itemsPerRow;
+  const endIdx = Math.min(items.length, lastRow * itemsPerRow);
   const visibleItems = items.slice(startIdx, endIdx);
   const offsetY = firstRow * rowHeight;
 
@@ -91,10 +106,11 @@ function VirtualGrid({
               top: offsetY,
               left: 0,
               right: 0,
-              display: "grid",
-              gridTemplateColumns: `repeat(${cols}, ${CELL_SIZE}px)`,
+              display: "flex",
+              flexWrap: "wrap",
               gap: `${GRID_GAP}px`,
               justifyContent: "center",
+              alignContent: "flex-start",
             }}
           >
             {visibleItems.map((emo) => (
@@ -108,7 +124,7 @@ function VirtualGrid({
                   onPick(emo.id);
                 }}
               >
-                <EmoticonImg id={emo.id} size={32} lazy />
+                <EmoticonImg id={emo.id} size={IMG_HEIGHT} lazy />
               </button>
             ))}
           </div>
@@ -126,6 +142,7 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
   const [catIndex, setCatIndex] = useState(0);
   const [query, setQuery] = useState("");
   const [scrollReset, setScrollReset] = useState(0);
+  const [lastPicked, setLastPicked] = useState<number | null>(null);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -158,14 +175,10 @@ export function EmojiPicker({ onPick, onClose }: EmojiPickerProps) {
     setScrollReset((s) => s + 1);
   }, []);
 
-  const [lastPicked, setLastPicked] = useState<number | null>(null);
-
   const handlePick = useCallback(
     (id: number) => {
       onPick(msnToken(id));
       setLastPicked(id);
-      // Brief highlight flash so the user sees the pick registered,
-      // then clear after 600ms so it can fire again on re-click.
       window.setTimeout(() => setLastPicked((prev) => (prev === id ? null : prev)), 600);
     },
     [onPick],

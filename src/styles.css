@@ -823,10 +823,9 @@
 .win-emoticon {
   display: inline-block;
   vertical-align: middle;
-  width: 19px;
   height: 19px;
+  width: auto;
   margin: 0 1px;
-  object-fit: contain;
   image-rendering: pixelated;
   -ms-interpolation-mode: nearest-neighbor;
 }
@@ -834,7 +833,6 @@
 /* Picker / preview emoticons — fit inside a fixed display box */
 .win-emo-img {
   display: block;
-  object-fit: contain;
   image-rendering: pixelated;
   -ms-interpolation-mode: nearest-neighbor;
 }
@@ -844,15 +842,22 @@
   image-rendering: auto; /* let GIF scale smoothly when larger */
 }
 
-/* MSN emoticon grid cells */
+/*
+ * MSN emoticon grid cells — height-based sizing.
+ * Cells have a fixed HEIGHT but variable WIDTH so wide emoticons
+ * (multi-character scenes) get the horizontal space they need without
+ * being shrunk to fit a square box. All emoticons share the same
+ * vertical presence → consistent visual weight.
+ */
 .win-msn-cell {
-  padding: 0 !important;
-  width: 44px;
+  padding: 4px 6px !important;
   height: 44px;
+  min-width: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 0;
+  flex-shrink: 0;
 }
 
 .win-msn-cell:hover {
@@ -1085,9 +1090,9 @@
   grid-template-columns: repeat(10, 1fr);
 }
 
+/* Cell images — height set inline by EmoticonImg, width auto */
 .win-msn-cell img {
   display: block;
-  object-fit: contain;
   image-rendering: pixelated;
   pointer-events: none;
 }
