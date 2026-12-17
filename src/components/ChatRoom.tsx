@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { PixelIcon } from "@/components/PixelIcon";
+import { ToolbarIcon } from "@/components/ToolbarIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
@@ -1048,7 +1049,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   aria-label="Emoticons"
                   className="win-tool-btn"
                 >
-                  <PixelIcon name="smile" />
+                  <ToolbarIcon name="emoji.png" size={18} />
                 </button>
                 <button
                   type="button"
@@ -1056,7 +1057,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <PixelIcon name="attach" />
+                  <ToolbarIcon name="attach.png" size={18} />
                   <span>Attach</span>
                 </button>
                 <button
@@ -1065,7 +1066,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <PixelIcon name="camera" />
+                  <ToolbarIcon name="snapshot.png" size={18} />
                   <span>Snap</span>
                 </button>
                 <button
@@ -1074,9 +1075,21 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <PixelIcon name="mic" />
+                  <ToolbarIcon name="record.png" size={18} />
                   <span>Voice</span>
                 </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={openDistribute}
+                    disabled={sending || settingsLoading}
+                    className="win-tool-btn"
+                    aria-label="Announcements"
+                  >
+                    <ToolbarIcon name="announce.svg" size={18} />
+                    <span>Announce</span>
+                  </button>
+                ) : null}
               </div>
               <div className="win-input-row">
                 <input

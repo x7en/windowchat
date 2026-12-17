@@ -391,6 +391,21 @@
   flex-shrink: 0;
 }
 
+.win-toolbar-icon {
+  flex-shrink: 0;
+  /* Black line-art icons — inherit button text color */
+  filter: contrast(1);
+  opacity: 0.85;
+}
+
+.win-tool-btn:hover .win-toolbar-icon {
+  opacity: 1;
+}
+
+.win-tool-btn:disabled .win-toolbar-icon {
+  opacity: 0.4;
+}
+
 .win-input-row {
   display: flex;
   gap: 6px;
@@ -640,11 +655,17 @@
 .win-announcement-header {
   display: flex;
   align-items: center;
+  gap: 4px;
   justify-content: space-between;
   padding: 3px 2px 3px 3px;
   background: linear-gradient(90deg, navy, #1084d0);
   color: #fff;
   font-weight: 700;
+}
+
+.win-announcement-header .win-toolbar-icon {
+  opacity: 1;
+  filter: brightness(0) invert(1);
 }
 
 .win-announcement-label {
