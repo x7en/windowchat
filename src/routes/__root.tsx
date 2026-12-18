@@ -68,8 +68,64 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
+/**
+ * Build the Content-Security-Policy header value with a per-request nonce.
+ *
+ * The nonce replaces 'unsafe-inline' for scripts — only inline scripts that
+ * carry the matching nonce attribute execute. TanStack Router's <Scripts>,
+ * <HeadContent>, and <Asset> components automatically add the nonce from
+ * router.options.ssr.nonce.
+ *
+ * Styles still need 'unsafe-inline' because the Windows 98 UI components
+ * inject inline styles. This is the one remaining relaxation.
+ */
+function buildCsp(nonce: string | undefined): string {
+  const scriptSrc = nonce
+    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
+    : "script-src 'self' 'unsafe-inline'";
+
+  return [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://*.supabase.co",
+    "media-src 'self' blob: https://*.supabase.co",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    "font-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  // Security + meta headers applied to every SSR response.
+  headers: (ctx) => {
+    const nonce = ctx.ssr?.nonce;
+    const headers: Record<string, string> = {
+      "Content-Security-Policy": buildCsp(nonce),
+      "X-Frame-Options": "DENY",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Content-Type-Options": "nosniff",
+      // Restrict browser features the app doesn't use. Camera and microphone
+      // are allowed for same-origin only (voice messages + camera snapshots).
+      "Permissions-Policy": [
+        "camera=(self)",
+        "microphone=(self)",
+        "geolocation=()",
+        "payment=()",
+        "usb=()",
+        "magnetometer=()",
+        "gyroscope=()",
+        "accelerometer=()",
+        "interest-cohort=()",
+      ].join(", "),
+    };
+    return headers;
+  },
+  head: (ctx) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -90,31 +146,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "twitter:description",
         content: "A small, private, end-to-end encrypted chat room app you can host yourself.",
       },
-      {
-        "httpEquiv": "Content-Security-Policy",
-        content: [
-          "default-src 'self'",
-          "script-src 'self' 'unsafe-inline'",
-          // Inline styles are used by the Windows 98 UI components; removing
-          // them requires a nonce-based refactor. This is the one relaxation.
-          "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob: https://*.supabase.co",
-          "media-src 'self' blob: https://*.supabase.co",
-          "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-          "font-src 'self'",
-          "object-src 'none'",
-          "base-uri 'self'",
-          "form-action 'self'",
-        ].join("; "),
-      },
-      {
-        name: "Referrer-Policy",
-        content: "strict-origin-when-cross-origin",
-      },
-      {
-        name: "X-Content-Type-Options",
-        content: "nosniff",
-      },
+      // The nonce is exposed here so the client-side framework can read it
+      // and set router.options.ssr.nonce for dynamically injected scripts.
+      { property: "csp-nonce", content: ctx.ssr?.nonce ?? "" },
     ],
     links: [
       { rel: "stylesheet", href: "/98/98.css" },

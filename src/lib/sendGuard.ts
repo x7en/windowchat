@@ -1,5 +1,9 @@
 // The pre-flight check for a message send, kept separate from the Supabase
 // client so it can be tested without a browser or a network.
+
+/** Maximum message length in characters. Prevents abuse and storage bloat. */
+export const MAX_MESSAGE_LENGTH = 10_000;
+
 export type SendCheckInput = {
   /** True when the room is encrypted, so the payload must be encrypted. */
   encrypted?: boolean;
@@ -22,6 +26,13 @@ export class SendError extends Error {}
  */
 export function assertSendable(input: SendCheckInput): void {
   const hasMedia = Boolean(input.mediaPath);
+
+  // Enforce message length limit on the caption / text content.
+  if (input.content && input.content.length > MAX_MESSAGE_LENGTH) {
+    throw new SendError(
+      `Message is too long (max ${MAX_MESSAGE_LENGTH.toLocaleString()} characters).`,
+    );
+  }
 
   if (input.encrypted !== false) {
     if (!input.hasKey) {
