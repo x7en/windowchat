@@ -6,6 +6,7 @@ import {
   joinRoom,
   listMyRooms,
   reclaimAdmin,
+  roomHasIdentityTotp,
   roomHasTotp,
 } from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
@@ -33,6 +34,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [joinKey, setJoinKey] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [hasTotp, setHasTotp] = useState(false);
+  const [hasIdentityTotp, setHasIdentityTotp] = useState(false);
   const [checkingTotp, setCheckingTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -89,17 +91,25 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   }
 
   // Check whether the room has TOTP enabled whenever the room ID changes.
+  // Also checks for dynamic identity TOTP (rotating room ID suffix).
   async function checkTotp(id: string) {
     const trimmed = id.trim();
     if (!trimmed) {
       setHasTotp(false);
+      setHasIdentityTotp(false);
       return;
     }
     setCheckingTotp(true);
     try {
-      setHasTotp(await roomHasTotp(trimmed));
+      const [pw, ident] = await Promise.all([
+        roomHasTotp(trimmed),
+        roomHasIdentityTotp(trimmed),
+      ]);
+      setHasTotp(pw);
+      setHasIdentityTotp(ident);
     } catch {
       setHasTotp(false);
+      setHasIdentityTotp(false);
     } finally {
       setCheckingTotp(false);
     }
@@ -122,30 +132,30 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       }
 
       const code = totpCode.trim();
-      const ok = recovering
+      // joinRoom / reclaimAdmin now return the actual room ID (text) on
+      // success, or null on failure. For dynamic-identity rooms, the
+      // returned ID is the base (e.g. "polaris") even if the user entered
+      // "polaris-72943618" — the client stores and restores that base ID.
+      const result = recovering
         ? await reclaimAdmin(id, recoveryPhrase, code || undefined)
         : await joinRoom(id, password, code || undefined);
-      if (ok) {
-        const normalized = id
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
-        // The site-admin dashboard room holds no encrypted content.
-        const state = await getRoomEncryption(normalized);
-        if (state?.enabled && !key && !readRoomKey(normalized)) {
+      if (result) {
+        const state = await getRoomEncryption(result);
+        if (state?.enabled && !key && !readRoomKey(result)) {
           setError("This room needs an encryption key. Ask the room admin for it.");
           return;
         }
-        if (key) storeRoomKey(normalized, key);
-        onSuccess(normalized);
+        if (key) storeRoomKey(result, key);
+        onSuccess(result);
       } else {
         setError(
-          hasTotp && !code
-            ? "This room requires an authenticator code."
-            : recovering
-              ? "Incorrect recovery phrase."
-              : "Room not found, or the password is incorrect.",
+          hasIdentityTotp && !id.match(/-\d{8}$/)
+            ? "This room uses a dynamic identity. Enter the room name with its current 8-digit suffix (e.g. polaris-12345678)."
+            : hasTotp && !code
+              ? "This room requires an authenticator code."
+              : recovering
+                ? "Incorrect recovery phrase."
+                : "Room not found, or the password is incorrect.",
         );
       }
     } catch {
@@ -329,6 +339,16 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       required
                     />
                   </div>
+                  {hasIdentityTotp ? (
+                    <p
+                      className="win-hint"
+                      style={{ margin: "4px 0", fontStyle: "italic" }}
+                    >
+                      🔒 This room uses a dynamic identity. Enter the room name
+                      with its current 8-digit suffix from your authenticator
+                      (e.g. polaris-12345678).
+                    </p>
+                  ) : null}
                   {recovering ? (
                     <div className="field-row-stacked" style={{ width: "100%" }}>
                       <label htmlFor="room-recovery">Recovery Phrase:</label>

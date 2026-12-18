@@ -44,28 +44,28 @@ export async function joinRoom(
   roomId: string,
   password: string,
   totpCode?: string,
-): Promise<boolean> {
+): Promise<string | null> {
   const { data, error } = await supabase.rpc("join_room", {
     p_room_id: roomId,
     p_password: password,
     p_totp_code: totpCode ?? null,
   });
   if (error) throw new Error(error.message);
-  return data === true;
+  return data as string | null;
 }
 
 export async function reclaimAdmin(
   roomId: string,
   recoveryPhrase: string,
   totpCode?: string,
-): Promise<boolean> {
+): Promise<string | null> {
   const { data, error } = await supabase.rpc("reclaim_admin", {
     p_room_id: roomId,
     p_recovery_phrase: recoveryPhrase,
     p_totp_code: totpCode ?? null,
   });
   if (error) throw new Error(error.message);
-  return data === true;
+  return data as string | null;
 }
 
 /** Check whether a room has TOTP (authenticator app) enabled. */
@@ -95,6 +95,46 @@ export async function enableRoomTotp(
 /** Disable TOTP on a room (admin only). Requires a current TOTP code. */
 export async function disableRoomTotp(roomId: string, code: string): Promise<boolean> {
   const { data, error } = await supabase.rpc("disable_room_totp", {
+    p_room_id: roomId,
+    p_code: code,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+// ── Dynamic Room Identity (8-digit TOTP) ────────────────────────────
+// A second, independent TOTP mechanism. The room ID itself includes a
+// rotating 8-digit suffix: "polaris-XXXXXXXX". The admin enrolls a
+// separate secret in their authenticator app and enters the current code
+// as part of the room ID at login.
+
+/** Check whether a room has dynamic identity TOTP enabled. */
+export async function roomHasIdentityTotp(roomId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("room_has_identity_totp", {
+    p_room_id: roomId,
+  });
+  if (error) return false;
+  return Boolean(data);
+}
+
+/** Enable dynamic identity TOTP on a room (admin only). The code must verify. */
+export async function enableIdentityTotp(
+  roomId: string,
+  secretHex: string,
+  code: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("enable_identity_totp", {
+    p_room_id: roomId,
+    p_secret_hex: secretHex,
+    p_code: code,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+/** Disable / reset dynamic identity TOTP (admin only). Requires a current code. */
+export async function disableIdentityTotp(roomId: string, code: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("disable_identity_totp", {
     p_room_id: roomId,
     p_code: code,
   });
@@ -220,6 +260,19 @@ export async function fetchOtherMembersLastRead(roomId: string): Promise<string 
 // Room deletion and message clearing run server-side (see
 // src/lib/roomAdmin.functions.ts) so storage is always emptied before the
 // database rows, regardless of the caller's storage policies.
+
+/**
+ * True when the room is flagged as a site administration room (POLARIS).
+ * Used by the router to render the PolarisDashboard instead of ChatRoom.
+ */
+export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("rooms_public")
+    .select("is_site_admin")
+    .eq("id", roomId)
+    .maybeSingle();
+  return data?.is_site_admin === true;
+}
 
 export async function setRoomEncryption(roomId: string, enabled: boolean): Promise<boolean> {
   const { data, error } = await supabase.rpc("set_room_encryption", {

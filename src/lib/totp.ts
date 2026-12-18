@@ -55,15 +55,20 @@ export function generateTotpSecret(): { hex: string; base32: string } {
 /**
  * Build the otpauth:// URI that QR codes encode and authenticator apps scan.
  *
- * Format: otpauth://totp/LABEL?secret=BASE32&issuer=ISSUER&digits=6&period=30
+ * Format: otpauth://totp/LABEL?secret=BASE32&issuer=ISSUER&digits=D&period=30
+ *
+ * The `digits` parameter controls the OTP length: 6 (standard, used for the
+ * password TOTP) or 8 (used for the dynamic room identity suffix). Most
+ * authenticator apps (Google Authenticator, Microsoft Authenticator, Authy,
+ * 1Password) support both.
  */
-export function totpUri(label: string, base32Secret: string): string {
+export function totpUri(label: string, base32Secret: string, digits: number = 6): string {
   const issuer = "WindowChat";
   const encodedLabel = encodeURIComponent(`${issuer}:${label}`);
   const params = new URLSearchParams({
     secret: base32Secret,
     issuer,
-    digits: "6",
+    digits: String(digits),
     period: "30",
   });
   return `otpauth://totp/${encodedLabel}?${params}`;

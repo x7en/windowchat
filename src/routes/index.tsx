@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
+import { PolarisDashboard } from "@/components/PolarisDashboard";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
-import { ensureAnonSession, isRoomMember } from "@/lib/rooms";
+import { ensureAnonSession, getRoom, isRoomMember, isSiteAdminRoom } from "@/lib/rooms";
 
 const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
@@ -37,6 +38,8 @@ function Index() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [screenName, setScreenName] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [siteAdmin, setSiteAdmin] = useState(false);
+  const [roomDisplayName, setRoomDisplayName] = useState("");
 
   // Start a session, then trust a remembered room only if this session is
   // still a member of it. A replaced anonymous session keeps the handle but
@@ -71,6 +74,21 @@ function Index() {
       setRoomId(validRoom);
       setScreenName(localStorage.getItem(NAME_KEY));
       setReady(true);
+
+      // Check whether the restored room is the POLARIS admin room.
+      if (validRoom) {
+        try {
+          const isAdmin = await isSiteAdminRoom(validRoom);
+          if (!active) return;
+          setSiteAdmin(isAdmin);
+          if (isAdmin) {
+            const room = await getRoom(validRoom);
+            if (active) setRoomDisplayName(room?.name ?? validRoom);
+          }
+        } catch {
+          // If the check fails, render as a regular chat room.
+        }
+      }
     }
 
     void restore();
@@ -82,6 +100,27 @@ function Index() {
   function signOut() {
     localStorage.removeItem(ROOM_KEY);
     setRoomId(null);
+    setSiteAdmin(false);
+    setRoomDisplayName("");
+  }
+
+  // After a successful join, check whether the room is the POLARIS admin
+  // room and fetch its display name for the dashboard title.
+  async function handleRoomJoin(id: string) {
+    localStorage.setItem(ROOM_KEY, id);
+    setRoomId(id);
+    setSiteAdmin(false);
+    setRoomDisplayName("");
+    try {
+      const isAdmin = await isSiteAdminRoom(id);
+      setSiteAdmin(isAdmin);
+      if (isAdmin) {
+        const room = await getRoom(id);
+        setRoomDisplayName(room?.name ?? id);
+      }
+    } catch {
+      // Render as a regular chat room.
+    }
   }
 
   if (!ready) {
@@ -121,12 +160,23 @@ function Index() {
         ) : (
           <LoginModal
             onEditProfile={() => setEditingProfile(true)}
-            onSuccess={(id) => {
-              localStorage.setItem(ROOM_KEY, id);
-              setRoomId(id);
-            }}
+            onSuccess={handleRoomJoin}
           />
         )}
+      </main>
+    );
+  }
+
+  // POLARIS admin room → render the dashboard with dual TOTP settings.
+  if (siteAdmin) {
+    return (
+      <main className="desktop-main">
+        <h1 className="sr-only">POLARIS site administration</h1>
+        <PolarisDashboard
+          roomId={roomId}
+          roomName={roomDisplayName || roomId}
+          onSignOut={signOut}
+        />
       </main>
     );
   }

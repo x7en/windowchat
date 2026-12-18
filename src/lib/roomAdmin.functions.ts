@@ -6,7 +6,62 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const roomInput = (data: { roomId: string }) =>
   z.object({ roomId: z.string().min(1).max(200) }).parse(data);
 
-// Room admins: storage is always emptied before the database rows are removed,
+// ── Site admin (POLARIS dashboard) ────────────────────────────────
+// These functions power the POLARIS admin dashboard. They call SQL
+// functions gated by is_site_admin_user(), which checks membership in
+// any room flagged is_site_admin = true.
+
+export interface SiteAdminRoomRow {
+  roomId: string;
+  roomName: string;
+  members: number;
+  messages: number;
+  lastActivity: string | null;
+}
+
+export const siteAdminRooms = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SiteAdminRoomRow[]> => {
+    const { data, error } = await context.supabase.rpc("site_admin_list_rooms");
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      roomId: row.room_id,
+      roomName: row.room_name ?? row.room_id,
+      members: Number(row.member_count ?? 0),
+      messages: Number(row.message_count ?? 0),
+      lastActivity: row.last_activity ?? null,
+    }));
+  });
+
+export const siteAdminRemoveRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    // Storage first, then the rows — same order as every other purge path.
+    const { purgeMediaFor } = await import("@/lib/admin.server");
+    await purgeMediaFor([data.roomId]);
+    const { error } = await context.supabase.rpc("site_admin_delete_room", {
+      p_room_id: data.roomId,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+export const siteAdminMetrics = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    const { collectMetrics } = await import("@/lib/admin.server");
+    // The caller's client, not the service role: these functions are gated on
+    // auth.uid(), which the admin client does not carry.
+    return collectMetrics(context.supabase);
+  });
+
+// ── Room admins ───────────────────────────────────────────────────
+// Storage is always emptied before the database rows are removed,
 // so no media file is ever orphaned against the storage quota.
 export const adminDeleteRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
