@@ -198,9 +198,9 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
       case "requesting":
         return "Requesting microphone permission…";
       case "recording":
-        return `● Recording — ${formatClock(seconds)}`;
+        return `Recording — ${formatClock(seconds)}`;
       case "paused":
-        return `❚❚ Paused — ${formatClock(seconds)}`;
+        return `Paused — ${formatClock(seconds)}`;
       case "preview":
         return "Review your voice message.";
       case "sending":
