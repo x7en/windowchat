@@ -98,6 +98,7 @@ async function createPolarisDb() {
     "20261220000000_polaris_dual_totp.sql",
     "20261221000000_polaris_digit_swap.sql",
     "20261222000000_room_code.sql",
+    "20261223000000_set_recovery_phrase.sql",
   ];
 
   for (const file of migrations) {

@@ -408,6 +408,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_room_id: string }
         Returns: boolean
       }
+      set_room_recovery_phrase: {
+        Args: { p_recovery_phrase: string; p_room_id: string }
+        Returns: boolean
+      }
       shares_room_with: { Args: { _user_id: string }; Returns: boolean }
       site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
       site_admin_list_rooms: {
