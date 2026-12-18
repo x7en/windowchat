@@ -15,6 +15,8 @@ import {
   type AdminMetrics,
   type Measured,
 } from "@/lib/adminMetrics";
+import { enableRoomTotp, roomHasTotp } from "@/lib/rooms";
+import { generateTotpSecret, totpUri, formatSecretForDisplay } from "@/lib/totp";
 
 interface SiteAdminDashboardProps {
   roomName: string;
@@ -140,6 +142,16 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
 
+  // TOTP (2FA) — dashboard only, irrevocable once enabled.
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [totpSetup, setTotpSetup] = useState<{
+    secretHex: string;
+    secretBase32: string;
+    qrDataUrl: string;
+  } | null>(null);
+  const [totpCode, setTotpCode] = useState("");
+  const [totpBusy, setTotpBusy] = useState(false);
+
   const loadMetrics = useCallback(async () => {
     setMetricsError(null);
     try {
@@ -155,13 +167,15 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
     try {
       setRows(await siteAdminRooms());
       await loadMetrics();
+      // Check whether 2FA is already enabled on the dashboard room.
+      setTotpEnabled(await roomHasTotp(roomName));
     } catch (err) {
       console.error("[SiteAdminDashboard] load failed:", err);
       setWarning(err instanceof Error ? err.message : "The room list could not be loaded.");
     } finally {
       setBusy(false);
     }
-  }, [loadMetrics]);
+  }, [loadMetrics, roomName]);
 
   useEffect(() => {
     load();
@@ -175,6 +189,44 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
     } catch (err) {
       console.error("[SiteAdminDashboard] delete failed:", err);
       setWarning(err instanceof Error ? err.message : "That room could not be deleted.");
+    }
+  }
+
+  // ── TOTP (authenticator 2FA) — dashboard only, irrevocable ────────
+  async function handleStartTotpSetup() {
+    setTotpCode("");
+    const { hex, base32 } = generateTotpSecret();
+    const uri = totpUri(roomName, base32);
+    try {
+      const QRCode = (await import("qrcode")).default;
+      const qrDataUrl = await QRCode.toDataURL(uri, { width: 200, margin: 1 });
+      setTotpSetup({ secretHex: hex, secretBase32: base32, qrDataUrl });
+    } catch {
+      setWarning("Could not generate the QR code. You can enter the secret manually.");
+      setTotpSetup({ secretHex: hex, secretBase32: base32, qrDataUrl: "" });
+    }
+  }
+
+  async function handleConfirmTotp() {
+    if (!totpSetup || totpCode.length !== 6) return;
+    setTotpBusy(true);
+    try {
+      const ok = await enableRoomTotp(roomName, totpSetup.secretHex, totpCode);
+      if (ok) {
+        setTotpSetup(null);
+        setTotpCode("");
+        setTotpEnabled(true);
+      } else {
+        setWarning("The code didn't match. Make sure your device's clock is correct and try again.");
+      }
+    } catch (err) {
+      setWarning(
+        err instanceof Error
+          ? `Could not enable 2FA: ${err.message}`
+          : "Could not enable 2FA. Try again.",
+      );
+    } finally {
+      setTotpBusy(false);
     }
   }
 
@@ -241,6 +293,21 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
         ) : null}
         {metrics ? <MetricPanel metrics={metrics} /> : null}
 
+        {/* 2FA (authenticator) — dashboard only, irrevocable once enabled */}
+        <div className="sunken-panel" style={{ padding: 8, marginTop: 8 }}>
+          <strong>Dashboard security</strong>
+          <p style={{ margin: "4px 0" }}>
+            {totpEnabled
+              ? "Authenticator (2FA): Enabled ✓ — a 6-digit code is required every time you log in. This cannot be turned off."
+              : "Authenticator (2FA): Not enabled. Once enabled, a 6-digit code from your authenticator app will be required every time you log in. This cannot be turned off."}
+          </p>
+          {totpEnabled ? null : (
+            <button type="button" onClick={handleStartTotpSetup}>
+              Enable authenticator (2FA)
+            </button>
+          )}
+        </div>
+
         <p className="win-hint">
           Message contents are end-to-end encrypted and never shown here — counts and timestamps
           only.
@@ -248,7 +315,7 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
       </div>
       <div className="status-bar">
         <p className="status-bar-field">Owner console</p>
-        <p className="status-bar-field">Metadata only</p>
+        <p className="status-bar-field">{totpEnabled ? "2FA on" : "Metadata only"}</p>
         <p className="status-bar-field">
           {metrics ? `Sampled ${new Date(metrics.generatedAt).toLocaleTimeString()}` : "—"}
         </p>
@@ -264,6 +331,91 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
         />
       ) : null}
       {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+
+      {/* TOTP setup dialog — shown once when enabling 2FA */}
+      {totpSetup ? (
+        <div className="win-overlay" role="dialog" aria-label="Enable authenticator">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Set Up Authenticator</div>
+              <div className="title-bar-controls">
+                <button
+                  aria-label="Close"
+                  type="button"
+                  onClick={() => {
+                    setTotpSetup(null);
+                    setTotpCode("");
+                  }}
+                />
+              </div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0 }}>
+                Scan this QR code with your authenticator app (Google Authenticator, Authy,
+                1Password, etc.).
+              </p>
+              {totpSetup.qrDataUrl ? (
+                <div style={{ textAlign: "center", margin: "8px 0" }}>
+                  <img
+                    src={totpSetup.qrDataUrl}
+                    alt="QR code for authenticator app"
+                    width={200}
+                    height={200}
+                  />
+                </div>
+              ) : null}
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                Or enter this secret manually:
+              </p>
+              <div
+                className="sunken-panel"
+                style={{ padding: 8, wordBreak: "break-all", textAlign: "center" }}
+              >
+                <code style={{ fontSize: 14, letterSpacing: 1 }}>
+                  {formatSecretForDisplay(totpSetup.secretBase32)}
+                </code>
+              </div>
+              <div className="field-row-stacked" style={{ width: "100%", marginTop: 8 }}>
+                <label htmlFor="totp-confirm">Enter the 6-digit code from your app:</label>
+                <input
+                  id="totp-confirm"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={totpCode}
+                  onChange={(event) =>
+                    setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                  }
+                />
+              </div>
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                Once enabled, you will need a 6-digit code every time you log in. This cannot be
+                turned off.
+              </p>
+              <div className="win-dialog-actions">
+                <button
+                  type="button"
+                  onClick={handleConfirmTotp}
+                  disabled={totpBusy || totpCode.length !== 6}
+                >
+                  {totpBusy ? "Enabling…" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTotpSetup(null);
+                    setTotpCode("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
