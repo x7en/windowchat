@@ -7,21 +7,20 @@
  * AUDIO
  *  - Creates its own AudioContext + AnalyserNode from the recording stream.
  *  - Calls ctx.resume() — mobile Chrome starts suspended.
- *  - fftSize=1024, smoothingTimeConstant=0 (raw, spiky).
- *  - Reads getByteTimeDomainData every animation frame (~16ms).
- *  - One column per frame.
+ *  - fftSize=1024, smoothingTimeConstant=0.3 (slightly smoothed, not spiky).
+ *  - Reads getByteTimeDomainData every animation frame.
+ *  - One column every ~33ms (every other frame) — less dense, sweet spot.
  *  - NEVER connects the mic to ctx.destination.
  *  - On cleanup: disconnects nodes + closes ctx + cancels rAF.
  *    Does NOT stop stream tracks — MediaRecorder owns the stream.
  *
  * PER COLUMN
- *  - Computes true max, min, and RMS of the time-domain window.
+ *  - Computes true max and min of the time-domain window.
  *  - Shapes each: (min(1, dev*2.2))^0.7; blends 15% with previous column;
  *    floor 0.008.
  *
- * RENDERING (Audacity two-tone look)
- *  - Peak envelope filled navy #000080 from -min to +max.
- *  - Lighter periwinkle #8a8ae0 RMS body inside the envelope.
+ * RENDERING (single-tone navy)
+ *  - Asymmetric peak envelope filled navy #000080 from -min to +max.
  *  - Panel white #fbfbfe; horizontal guides at ±0.5 (#dcdcec) and ±0.25
  *    (#ececf6); center line #a9a9c9; no vertical grid.
  *  - 1px #1084d0 playhead at the write position.
@@ -48,19 +47,15 @@ const PANEL_BG = "#fbfbfe";
 const GUIDE_HALF = "#dcdcec"; // ±0.5
 const GUIDE_QUARTER = "#ececf6"; // ±0.25
 const CENTER_LINE = "#a9a9c9";
-const PEAK_FILL = "#000080"; // navy peak envelope
-const RMS_FILL = "#8a8ae0"; // periwinkle RMS body
+const PEAK_FILL = "#000080"; // navy waveform
 const PLAYHEAD = "#1084d0";
 
-// pixel:1 — backing store = cssWidth × cssHeight (1px columns).
-// Upscaled visually is not needed at pixel:1, but we keep pixelated
-// rendering so integer coordinates stay crisp.
-const PUSH_INTERVAL = 0; // one column per animation frame (~16ms)
+// Push one column every ~33ms — less dense than every frame, sweet spot.
+const PUSH_INTERVAL = 33;
 
 interface Column {
   max: number; // shaped max amplitude (0..1)
   min: number; // shaped min amplitude (0..1)
-  rms: number; // shaped rms amplitude (0..1)
 }
 
 export function AudioVisualizer({
@@ -85,7 +80,6 @@ export function AudioVisualizer({
   const columnsRef = useRef<Column[]>([]);
   const prevMaxRef = useRef(0);
   const prevMinRef = useRef(0);
-  const prevRmsRef = useRef(0);
   const lastPushRef = useRef(0);
 
   // Canvas dimensions
@@ -122,7 +116,7 @@ export function AudioVisualizer({
     const src = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0; // raw, spiky
+    analyser.smoothingTimeConstant = 0.3; // slightly smoothed
     src.connect(analyser);
     // NEVER connect to ctx.destination — prevents mic feedback.
 
@@ -154,7 +148,6 @@ export function AudioVisualizer({
     columnsRef.current = [];
     prevMaxRef.current = 0;
     prevMinRef.current = 0;
-    prevRmsRef.current = 0;
     lastPushRef.current = 0;
   }, [resetKey]);
 
@@ -217,27 +210,22 @@ export function AudioVisualizer({
         const data = waveDataRef.current;
         const len = data.length;
 
-        // True max, min, and RMS of the time-domain window.
+        // True max and min of the time-domain window.
         // Byte data is 0-255 centered at 128.  Convert to -1..1.
         let maxVal = 0; // most positive
         let minVal = 0; // most negative
-        let sumSq = 0;
         for (let i = 0; i < len; i++) {
           const v = (data[i] - 128) / 128; // -1..1
           if (v > maxVal) maxVal = v;
           if (v < minVal) minVal = v;
-          sumSq += v * v;
         }
-        const rms = Math.sqrt(sumSq / len);
 
         // Shape each independently.
         const sMax = shape(maxVal, prevMaxRef.current);
         const sMin = shape(-minVal, prevMinRef.current); // minVal is negative
-        const sRms = shape(rms, prevRmsRef.current);
 
         prevMaxRef.current = sMax;
         prevMinRef.current = sMin;
-        prevRmsRef.current = sRms;
 
         // Fill left→right; scroll left when full.
         const gridW = gridWRef.current;
@@ -245,7 +233,7 @@ export function AudioVisualizer({
         if (cols.length >= gridW) {
           cols.shift();
         }
-        cols.push({ max: sMax, min: sMin, rms: sRms });
+        cols.push({ max: sMax, min: sMin });
       }
 
       // ── Render ──────────────────────────────────────────────────
@@ -281,27 +269,18 @@ export function AudioVisualizer({
       ctx.fillStyle = CENTER_LINE;
       ctx.fillRect(0, Math.floor(midY), w, 1);
 
-      // Waveform columns — two-tone Audacity look.
+      // Waveform columns — single-tone navy.
       const cols = columnsRef.current;
+      ctx.fillStyle = PEAK_FILL;
       for (let i = 0; i < cols.length; i++) {
         const col = cols[i];
 
-        // Peak envelope: navy from -min to +max (asymmetric).
+        // Asymmetric envelope: navy from -min to +max.
         const peakTop = Math.round(midY - col.max * halfH);
         const peakBottom = Math.round(midY + col.min * halfH);
         const peakH = peakBottom - peakTop;
         if (peakH >= 1) {
-          ctx.fillStyle = PEAK_FILL;
           ctx.fillRect(i, peakTop, 1, peakH);
-        }
-
-        // RMS body: lighter periwinkle inside the envelope.
-        const rmsTop = Math.round(midY - col.rms * halfH);
-        const rmsBottom = Math.round(midY + col.rms * halfH);
-        const rmsH = rmsBottom - rmsTop;
-        if (rmsH >= 1) {
-          ctx.fillStyle = RMS_FILL;
-          ctx.fillRect(i, rmsTop, 1, rmsH);
         }
       }
 
