@@ -527,17 +527,34 @@
 .win-viz-container {
   width: 100%;
   margin: 6px 0 4px;
-  border: 1px inset #404040;
+  border: 2px inset #404040;
   background: #000;
   border-radius: 0;
   overflow: hidden;
+  /* CRT scanline effect overlay */
+  position: relative;
+}
+
+.win-viz-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.15) 2px,
+    rgba(0, 0, 0, 0.15) 3px
+  );
+  pointer-events: none;
 }
 
 .win-viz-canvas {
   display: block;
-  width: 100%;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
+
 
 /* Sending state */
 .win-rec-sending {
