@@ -286,15 +286,9 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
             </tbody>
           </table>
         </div>
-        {metricsError ? (
-          <p role="alert" className="win-error">
-            {metricsError}
-          </p>
-        ) : null}
-        {metrics ? <MetricPanel metrics={metrics} /> : null}
-
-        {/* 2FA (authenticator) — dashboard only, irrevocable once enabled */}
-        <div className="sunken-panel" style={{ padding: 8, marginTop: 8 }}>
+        {/* 2FA (authenticator) — dashboard only, irrevocable once enabled.
+            Shown at the top so it's immediately visible. */}
+        <div className="sunken-panel" style={{ padding: 8, marginTop: 4, marginBottom: 8 }}>
           <strong>Dashboard security</strong>
           <p style={{ margin: "4px 0" }}>
             {totpEnabled
@@ -302,11 +296,18 @@ export function SiteAdminDashboard({ roomName, onSignOut }: SiteAdminDashboardPr
               : "Authenticator (2FA): Not enabled. Once enabled, a 6-digit code from your authenticator app will be required every time you log in. This cannot be turned off."}
           </p>
           {totpEnabled ? null : (
-            <button type="button" onClick={handleStartTotpSetup}>
+            <button type="button" className="default" onClick={handleStartTotpSetup}>
               Enable authenticator (2FA)
             </button>
           )}
         </div>
+
+        {metricsError ? (
+          <p role="alert" className="win-error">
+            {metricsError}
+          </p>
+        ) : null}
+        {metrics ? <MetricPanel metrics={metrics} /> : null}
 
         <p className="win-hint">
           Message contents are end-to-end encrypted and never shown here — counts and timestamps
