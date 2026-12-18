@@ -59,6 +59,7 @@ async function createRoomCodeDb() {
     "20261220000000_polaris_dual_totp.sql",
     "20261221000000_polaris_digit_swap.sql",
     "20261222000000_room_code.sql",
+    "20261223000000_set_recovery_phrase.sql",
   ];
 
   for (const file of migrations) {
@@ -249,4 +250,80 @@ test("room_code can be used to flag a room as admin", async () => {
     [code],
   );
   assert.equal(check[0].is_site_admin, true, "Room should be flagged as site admin via room_code");
+});
+
+test("set_room_recovery_phrase lets admin set a new recovery phrase", async () => {
+  const db = await createRoomCodeDb();
+  const adminId = crypto.randomUUID();
+  const otherId = crypto.randomUUID();
+  await db.query("INSERT INTO auth.users (id) VALUES ($1), ($2)", [adminId, otherId]);
+
+  // Admin creates a room
+  await setCurrentUser(db, adminId);
+  await db.query("SET ROLE authenticated");
+  await db.query("SELECT public.create_room('recovery-test', 'pass', 'original-phrase', true)");
+  await db.query("RESET ROLE");
+
+  // Admin sets a new recovery phrase
+  await setCurrentUser(db, adminId);
+  await db.query("SET ROLE authenticated");
+  const { rows } = await db.query(
+    "SELECT public.set_room_recovery_phrase('recovery-test', 'new-phrase-123') as ok",
+  );
+  assert.equal(rows[0].ok, true, "Admin should be able to set a new recovery phrase");
+  await db.query("RESET ROLE");
+
+  // Verify the new phrase works with reclaim_admin (bypasses TOTP)
+  await setCurrentUser(db, otherId);
+  await db.query("SET ROLE authenticated");
+  const { rows: reclaim } = await db.query(
+    "SELECT public.reclaim_admin('recovery-test', 'new-phrase-123', NULL) as ok",
+  );
+  assert.equal(reclaim[0].ok, "recovery-test", "New recovery phrase should work with reclaim_admin");
+
+  // Old phrase should NOT work anymore
+  const { rows: oldReclaim } = await db.query(
+    "SELECT public.reclaim_admin('recovery-test', 'original-phrase', NULL) as ok",
+  );
+  assert.equal(oldReclaim[0].ok, null, "Old recovery phrase should no longer work");
+
+  await db.query("RESET ROLE");
+});
+
+test("set_room_recovery_phrase rejects short phrases", async () => {
+  const db = await createRoomCodeDb();
+  const adminId = crypto.randomUUID();
+  await db.query("INSERT INTO auth.users (id) VALUES ($1)", [adminId]);
+
+  await setCurrentUser(db, adminId);
+  await db.query("SET ROLE authenticated");
+  await db.query("SELECT public.create_room('short-test', 'pass', 'original-phrase', true)");
+
+  const { rows } = await db.query(
+    "SELECT public.set_room_recovery_phrase('short-test', 'short') as ok",
+  );
+  assert.equal(rows[0].ok, false, "Short recovery phrase should be rejected");
+
+  await db.query("RESET ROLE");
+});
+
+test("set_room_recovery_phrase rejects non-admins", async () => {
+  const db = await createRoomCodeDb();
+  const adminId = crypto.randomUUID();
+  const otherId = crypto.randomUUID();
+  await db.query("INSERT INTO auth.users (id) VALUES ($1), ($2)", [adminId, otherId]);
+
+  await setCurrentUser(db, adminId);
+  await db.query("SET ROLE authenticated");
+  await db.query("SELECT public.create_room('nonadmin-test', 'pass', 'original-phrase', true)");
+  await db.query("RESET ROLE");
+
+  await setCurrentUser(db, otherId);
+  await db.query("SET ROLE authenticated");
+  const { rows } = await db.query(
+    "SELECT public.set_room_recovery_phrase('nonadmin-test', 'new-phrase-123') as ok",
+  );
+  assert.equal(rows[0].ok, false, "Non-admin should not be able to set recovery phrase");
+
+  await db.query("RESET ROLE");
 });

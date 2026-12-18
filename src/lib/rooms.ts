@@ -295,6 +295,19 @@ export async function changeRoomPassword(roomId: string, newPassword: string): P
   return data === true;
 }
 
+/** Set or update the room's recovery phrase (admin only). */
+export async function setRoomRecoveryPhrase(
+  roomId: string,
+  recoveryPhrase: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("set_room_recovery_phrase", {
+    p_room_id: roomId,
+    p_recovery_phrase: recoveryPhrase,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
 /** Encryption state of a room the caller has just joined. */
 export async function getRoomEncryption(
   roomId: string,

@@ -118,6 +118,13 @@ async function createTotpDb() {
   );
   await db.exec(roomCodeSql);
 
+  // Run the set_recovery_phrase migration
+  const recoverySql = await readFile(
+    new URL("../supabase/migrations/20261223000000_set_recovery_phrase.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(recoverySql);
+
   return db;
 }
 

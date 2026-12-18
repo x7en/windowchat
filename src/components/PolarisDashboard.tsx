@@ -22,13 +22,16 @@ import {
   type SiteAdminRoomRow,
 } from "@/lib/roomAdmin.functions";
 import {
+  changeRoomPassword,
   disableIdentityTotp,
   disableRoomTotp,
   enableIdentityTotp,
   enableRoomTotp,
   roomHasIdentityTotp,
   roomHasTotp,
+  setRoomRecoveryPhrase,
 } from "@/lib/rooms";
+import { readRoomKey } from "@/lib/roomCrypto";
 import { formatBytes, type AdminMetrics, type Measured } from "@/lib/adminMetrics";
 import { formatSecretForDisplay, generateTotpSecret, totpUri } from "@/lib/totp";
 
@@ -96,6 +99,20 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   const [resetCode, setResetCode] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+
+  // Credential management
+  const [showKeyDialog, setShowKeyDialog] = useState(false);
+  const [encryptionKey, setEncryptionKey] = useState<string | null>(null);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [showRecoverySetup, setShowRecoverySetup] = useState(false);
+  const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [recoverySuccess, setRecoverySuccess] = useState(false);
 
   useEffect(() => {
     void load();
@@ -212,6 +229,68 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
       void load();
     } catch {
       // keep the dialog open so the error is visible
+    }
+  }
+
+  // ── Show encryption key (reads from localStorage, never from server) ──
+  function handleShowKey() {
+    const stored = readRoomKey(roomId);
+    setEncryptionKey(stored);
+    setShowKeyDialog(true);
+  }
+
+  // ── Change room password (admin only, no TOTP needed) ────────────
+  async function handleChangePassword(event: FormEvent) {
+    event.preventDefault();
+    if (newPassword.length < 1) return;
+    setPasswordBusy(true);
+    setPasswordError(null);
+    setPasswordSuccess(false);
+    try {
+      const ok = await changeRoomPassword(roomId, newPassword);
+      if (ok) {
+        setPasswordSuccess(true);
+        setNewPassword("");
+        setTimeout(() => {
+          setShowChangePassword(false);
+          setPasswordSuccess(false);
+        }, 2000);
+      } else {
+        setPasswordError("Could not change the password. Make sure you are the room admin.");
+      }
+    } catch {
+      setPasswordError("Something went wrong. Please try again.");
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  // ── Set recovery phrase (admin only) ─────────────────────────────
+  async function handleSetRecovery(event: FormEvent) {
+    event.preventDefault();
+    if (newRecoveryPhrase.trim().length < 8) {
+      setRecoveryError("Recovery phrase must be at least 8 characters.");
+      return;
+    }
+    setRecoveryBusy(true);
+    setRecoveryError(null);
+    setRecoverySuccess(false);
+    try {
+      const ok = await setRoomRecoveryPhrase(roomId, newRecoveryPhrase.trim());
+      if (ok) {
+        setRecoverySuccess(true);
+        setNewRecoveryPhrase("");
+        setTimeout(() => {
+          setShowRecoverySetup(false);
+          setRecoverySuccess(false);
+        }, 2000);
+      } else {
+        setRecoveryError("Could not set the recovery phrase. Make sure you are the room admin.");
+      }
+    } catch {
+      setRecoveryError("Something went wrong. Please try again.");
+    } finally {
+      setRecoveryBusy(false);
     }
   }
 
@@ -370,6 +449,47 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   )}
                 </span>
               </div>
+            </div>
+          </div>
+
+          {/* ── Room Credentials ───────────────────────────────────── */}
+          <div className="sunken-panel polaris-security-panel">
+            <div className="polaris-heading">
+              <KeyIcon size={15} />
+              Room Credentials
+            </div>
+            <p className="win-hint">
+              Recover or update your room's encryption key, password, and recovery phrase.
+              Save these somewhere safe — the server only stores hashes and cannot recover them.
+            </p>
+            <div className="field-row" style={{ gap: 6, flexWrap: "wrap" }}>
+              <button type="button" className="polaris-btn" onClick={handleShowKey}>
+                <KeyIcon size={12} /> Show Encryption Key
+              </button>
+              <button
+                type="button"
+                className="polaris-btn"
+                onClick={() => {
+                  setShowChangePassword(true);
+                  setNewPassword("");
+                  setPasswordError(null);
+                  setPasswordSuccess(false);
+                }}
+              >
+                <RefreshIcon size={12} /> Change Password
+              </button>
+              <button
+                type="button"
+                className="polaris-btn"
+                onClick={() => {
+                  setShowRecoverySetup(true);
+                  setNewRecoveryPhrase("");
+                  setRecoveryError(null);
+                  setRecoverySuccess(false);
+                }}
+              >
+                <ShieldIcon size={12} /> Set Recovery Phrase
+              </button>
             </div>
           </div>
 
@@ -641,6 +761,178 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ══ Show Encryption Key Dialog ═══════════════════════════════ */}
+      {showKeyDialog ? (
+        <div className="win-overlay" role="dialog" aria-label="Encryption key">
+          <div className="window win-dialog" style={{ width: "min(480px, 100%)" }}>
+            <div className="title-bar">
+              <div className="title-bar-text">Encryption Key — {roomName}</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setShowKeyDialog(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              {encryptionKey ? (
+                <>
+                  <p style={{ marginTop: 0, fontSize: 12 }}>
+                    This is the AES-256 encryption key for this room, stored locally on this device:
+                  </p>
+                  <div className="sunken-panel" style={{ padding: 8 }}>
+                    <p style={{ margin: 0, fontFamily: "monospace", fontSize: 11, wordBreak: "break-all" }}>
+                      {encryptionKey}
+                    </p>
+                  </div>
+                  <div className="win-dialog-actions">
+                    <button
+                      type="button"
+                      className="polaris-btn"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(encryptionKey).catch(() => undefined);
+                      }}
+                    >
+                      <KeyIcon size={12} /> Copy Key
+                    </button>
+                    <button type="button" className="default polaris-btn" onClick={() => setShowKeyDialog(false)}>
+                      <CheckIcon size={12} /> Done
+                    </button>
+                  </div>
+                  <p className="win-hint" style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                    <AlertIcon size={12} /> Save this key somewhere safe. If every device loses it,
+                    this room's message history is permanently unrecoverable.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p style={{ marginTop: 0, fontSize: 12 }}>
+                    <AlertIcon size={14} /> This device does not have the encryption key for this room.
+                  </p>
+                  <p className="win-hint">
+                    The encryption key is generated in the browser and never sent to the server.
+                    If you didn't save it when you created the room, it exists only on the device
+                    where you created it. If this is that device, the key should be in local storage.
+                  </p>
+                  <p className="win-hint">
+                    If the key is truly lost, you can still use the dashboard, but you won't be able
+                    to read encrypted messages on new devices. You would need to create a new room.
+                  </p>
+                  <div className="win-dialog-actions">
+                    <button type="button" onClick={() => setShowKeyDialog(false)}>Close</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ══ Change Password Dialog ══════════════════════════════════ */}
+      {showChangePassword ? (
+        <div className="win-overlay" role="dialog" aria-label="Change room password">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Change Room Password</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setShowChangePassword(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0, fontSize: 12 }}>
+                Set a new password for this room. You'll use it at login alongside your
+                authenticator codes. The old password cannot be recovered — it's stored as a hash.
+              </p>
+              <form onSubmit={handleChangePassword}>
+                <div className="field-row-stacked" style={{ width: "100%" }}>
+                  <label htmlFor="new-password" style={{ fontSize: 12 }}>New password:</label>
+                  <input
+                    id="new-password"
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoFocus
+                    style={{ fontSize: 14 }}
+                  />
+                </div>
+                {passwordError ? (
+                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                    <AlertIcon size={12} /> {passwordError}
+                  </p>
+                ) : null}
+                {passwordSuccess ? (
+                  <p className="polaris-status-on" style={{ marginTop: 4, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                    <CheckIcon size={12} /> Password changed successfully.
+                  </p>
+                ) : null}
+                <div className="win-dialog-actions">
+                  <button type="button" onClick={() => setShowChangePassword(false)}>Cancel</button>
+                  <button type="submit" className="default polaris-btn" disabled={passwordBusy || newPassword.length < 1}>
+                    {passwordBusy ? "Saving…" : "Change Password"}
+                  </button>
+                </div>
+              </form>
+              <p className="win-hint" style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                <AlertIcon size={12} /> Save the new password somewhere safe. Changing it does not
+                affect existing memberships — only future logins.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ══ Set Recovery Phrase Dialog ═══════════════════════════════ */}
+      {showRecoverySetup ? (
+        <div className="win-overlay" role="dialog" aria-label="Set recovery phrase">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Set Recovery Phrase</div>
+              <div className="title-bar-controls">
+                <button aria-label="Close" type="button" onClick={() => setShowRecoverySetup(false)} />
+              </div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0, fontSize: 12 }}>
+                Set a new recovery phrase for this room. The recovery phrase is the ultimate
+                safety valve — it bypasses both TOTP mechanisms if you lose your authenticator.
+              </p>
+              <form onSubmit={handleSetRecovery}>
+                <div className="field-row-stacked" style={{ width: "100%" }}>
+                  <label htmlFor="recovery-phrase" style={{ fontSize: 12 }}>
+                    New recovery phrase (min 8 characters):
+                  </label>
+                  <input
+                    id="recovery-phrase"
+                    type="text"
+                    value={newRecoveryPhrase}
+                    onChange={(e) => setNewRecoveryPhrase(e.target.value)}
+                    autoFocus
+                    style={{ fontSize: 14 }}
+                  />
+                </div>
+                {recoveryError ? (
+                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                    <AlertIcon size={12} /> {recoveryError}
+                  </p>
+                ) : null}
+                {recoverySuccess ? (
+                  <p className="polaris-status-on" style={{ marginTop: 4, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                    <CheckIcon size={12} /> Recovery phrase set successfully.
+                  </p>
+                ) : null}
+                <div className="win-dialog-actions">
+                  <button type="button" onClick={() => setShowRecoverySetup(false)}>Cancel</button>
+                  <button type="submit" className="default polaris-btn" disabled={recoveryBusy || newRecoveryPhrase.trim().length < 8}>
+                    {recoveryBusy ? "Saving…" : "Set Recovery Phrase"}
+                  </button>
+                </div>
+              </form>
+              <p className="win-hint" style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                <AlertIcon size={12} /> Save the recovery phrase somewhere safe. It cannot be
+                recovered from the server — only the hash is stored.
+              </p>
             </div>
           </div>
         </div>
