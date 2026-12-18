@@ -10,7 +10,7 @@ import { readFile } from "node:fs/promises";
 
 // ── TOTP computation in Node.js (reference implementation) ──────────
 
-// 6-digit TOTP (for password TOTP)
+// 8-digit TOTP (for password TOTP — Key B)
 function computeTotp(secretHex, stepOffset = 0) {
   const key = Buffer.from(secretHex, "hex");
   const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
@@ -23,10 +23,10 @@ function computeTotp(secretHex, stepOffset = 0) {
     ((hash[offset + 1] & 0xff) << 16) |
     ((hash[offset + 2] & 0xff) << 8) |
     (hash[offset + 3] & 0xff);
-  return String(binary % 1000000).padStart(6, "0");
+  return String(binary % 100000000).padStart(8, "0");
 }
 
-// 8-digit TOTP (for dynamic room identity)
+// 5-digit TOTP (for dynamic room identity — Key A)
 function computeIdentityTotp(secretHex, stepOffset = 0) {
   const key = Buffer.from(secretHex, "hex");
   const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
@@ -39,7 +39,7 @@ function computeIdentityTotp(secretHex, stepOffset = 0) {
     ((hash[offset + 1] & 0xff) << 16) |
     ((hash[offset + 2] & 0xff) << 8) |
     (hash[offset + 3] & 0xff);
-  return String(binary % 100000000).padStart(8, "0");
+  return String(binary % 100000).padStart(5, "0");
 }
 
 // ── Database setup (mirrors the TOTP test's createTotpDb) ───────────
@@ -96,6 +96,7 @@ async function createPolarisDb() {
     "20261213000000_rate_limiter_fix.sql",
     "20261219000000_totp_auth.sql",
     "20261220000000_polaris_dual_totp.sql",
+    "20261221000000_polaris_digit_swap.sql",
   ];
 
   for (const file of migrations) {
@@ -125,7 +126,7 @@ async function one(db, sql, params) {
 
 // ── Tests ───────────────────────────────────────────────────────────
 
-test("verify_identity_totp matches the Node.js 8-digit TOTP computation", async () => {
+test("verify_identity_totp matches the Node.js 5-digit TOTP computation", async () => {
   const db = await createPolarisDb();
   const secretHex = crypto.randomBytes(20).toString("hex");
   const code = computeIdentityTotp(secretHex);
@@ -134,15 +135,15 @@ test("verify_identity_totp matches the Node.js 8-digit TOTP computation", async 
     "SELECT public.verify_identity_totp($1, $2) as ok",
     [secretHex, code],
   );
-  assert.equal(rows[0].ok, true, "SQL 8-digit TOTP should match Node.js computation");
+  assert.equal(rows[0].ok, true, "SQL 5-digit TOTP should match Node.js computation");
 });
 
-test("verify_identity_totp rejects a wrong 8-digit code", async () => {
+test("verify_identity_totp rejects a wrong 5-digit code", async () => {
   const db = await createPolarisDb();
   const secretHex = crypto.randomBytes(20).toString("hex");
   const { rows } = await db.query(
     "SELECT public.verify_identity_totp($1, $2) as ok",
-    [secretHex, "00000000"],
+    [secretHex, "00000"],
   );
   assert.ok(!rows[0].ok, "Random code should not match");
 });
@@ -150,7 +151,7 @@ test("verify_identity_totp rejects a wrong 8-digit code", async () => {
 test("verify_identity_totp rejects null secret or code", async () => {
   const db = await createPolarisDb();
   const { rows: r1 } = await db.query(
-    "SELECT public.verify_identity_totp(NULL, '12345678') as ok",
+    "SELECT public.verify_identity_totp(NULL, '12345') as ok",
   );
   assert.equal(r1[0].ok, false);
 
@@ -210,7 +211,7 @@ test("enable_identity_totp rejects a wrong code", async () => {
   const secretHex = crypto.randomBytes(20).toString("hex");
 
   const { rows } = await db.query(
-    "SELECT public.enable_identity_totp('badcode', $1, '00000000') as ok",
+    "SELECT public.enable_identity_totp('badcode', $1, '00000') as ok",
     [secretHex],
   );
   assert.equal(rows[0].ok, false, "enable_identity_totp should reject a wrong code");
@@ -268,7 +269,7 @@ test("disable_identity_totp removes the secret after code verification", async (
   await db.query("RESET ROLE");
 });
 
-test("join_room with identity TOTP requires the 8-digit suffix", async () => {
+test("join_room with identity TOTP requires the 5-digit suffix", async () => {
   const db = await createPolarisDb();
   const adminId = crypto.randomUUID();
   const userId = crypto.randomUUID();
@@ -325,7 +326,7 @@ test("join_room with identity TOTP rejects a wrong suffix", async () => {
   // Wrong suffix (8 zeros)
   const { rows } = await db.query(
     "SELECT public.join_room($1, 'pass123', NULL) as ok",
-    ["guarded-00000000"],
+    ["guarded-00000"],
   );
   assert.equal(rows[0].ok, null, "join_room with wrong suffix should return null");
 
@@ -423,7 +424,7 @@ test("reclaim_admin bypasses BOTH TOTP mechanisms (recovery safety valve)", asyn
   await db.query("RESET ROLE");
 });
 
-test("reclaim_admin also works with the 8-digit suffix stripped", async () => {
+test("reclaim_admin also works with the 5-digit suffix stripped", async () => {
   const db = await createPolarisDb();
   const adminId = crypto.randomUUID();
   const recoveryId = crypto.randomUUID();
@@ -442,7 +443,7 @@ test("reclaim_admin also works with the 8-digit suffix stripped", async () => {
   await db.query("SET ROLE authenticated");
   const { rows } = await db.query(
     "SELECT public.reclaim_admin($1, 'recover-me', NULL) as ok",
-    ["suffix-test-12345678"],
+    ["suffix-test-12345"],
   );
   assert.equal(rows[0].ok, "suffix-test", "reclaim_admin should strip the suffix and return the base ID");
   await db.query("RESET ROLE");
@@ -562,7 +563,7 @@ test("join_room rate-limits after 10 failed identity suffix attempts", async () 
   for (let i = 0; i < 10; i++) {
     await db.query(
       "SELECT public.join_room($1, 'pass', NULL) as ok",
-      [`ratelimit-${String(i).padStart(8, "0")}`],
+      [`ratelimit-${String(i).padStart(5, "0")}`],
     );
   }
 
