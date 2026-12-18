@@ -1,15 +1,18 @@
 /**
  * Pixel-art audio visualizer for the voice recorder.
  *
- * Renders a retro CRT-style waveform on a low-resolution internal canvas
- * that is scaled up with image-rendering: pixelated — producing authentic
- * chunky pixels with no anti-aliasing.
+ * Renders a retro waveform on a low-resolution internal canvas that is
+ * scaled up with image-rendering: pixelated — producing authentic chunky
+ * pixels with no anti-aliasing.
+ *
+ * High pixel count (192×32) so the waveform shows fine intricacy while
+ * keeping the blocky pixel aesthetic. Blue phosphor palette, transparent
+ * background.
  *
  * Two layers:
- *  1. Frequency bars (background) — a row of vertical bars driven by
- *     getByteFrequencyData, drawn as discrete pixel blocks.
- *  2. Waveform line (foreground) — the actual audio waveform from
- *     getByteTimeDomainData, drawn as connected pixel dots.
+ *  1. Frequency bars (background) — driven by getByteFrequencyData.
+ *  2. Waveform line (foreground) — actual audio shape from
+ *     getByteTimeDomainData.
  *
  * Both are driven entirely by real microphone input — no fake data.
  */
@@ -23,25 +26,24 @@ interface AudioVisualizerProps {
   height?: number;
 }
 
-// Internal pixel grid resolution. The canvas is drawn at this size and
-// scaled up via CSS — this is what gives the chunky pixel look.
-const GRID_W = 96;
-const GRID_H = 24;
+// Internal pixel grid resolution. Higher = more waveform detail.
+// Scaled up via CSS image-rendering: pixelated for chunky pixels.
+const GRID_W = 192;
+const GRID_H = 32;
 
-// Retro green phosphor palette.
-const COLOR_BG = "#000000";
-const COLOR_BAR_LOW = "#003300";
-const COLOR_BAR_MID = "#008800";
-const COLOR_BAR_HIGH = "#00CC00";
-const COLOR_WAVE = "#00FF44";
-const COLOR_WAVE_DIM = "#00AA33";
-const COLOR_PEAK = "#88FF88";
+// Blue phosphor palette.
+const COLOR_BAR_LOW = "#0a1a3a";
+const COLOR_BAR_MID = "#1a4aaa";
+const COLOR_BAR_HIGH = "#2a7aff";
+const COLOR_WAVE = "#3da5ff";
+const COLOR_WAVE_BRIGHT = "#6dc0ff";
+const COLOR_WAVE_DIM = "#1a6ac0";
 
 export function AudioVisualizer({
   stream,
   active,
   paused = false,
-  height = 72,
+  height = 80,
 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -62,8 +64,8 @@ export function AudioVisualizer({
     const ctx = new AudioCtx();
     const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.7;
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.65;
     source.connect(analyser);
 
     audioCtxRef.current = ctx;
@@ -87,22 +89,19 @@ export function AudioVisualizer({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // The internal canvas is always GRID_W × GRID_H pixels.
-    // CSS scales it up to fill the container width.
     canvas.width = GRID_W;
     canvas.height = GRID_H;
 
     const analyser = analyserRef.current;
-    const freqBins = analyser ? analyser.frequencyBinCount : 128;
+    const freqBins = analyser ? analyser.frequencyBinCount : 256;
     const freqData = new Uint8Array(new ArrayBuffer(freqBins));
-    const waveData = new Uint8Array(new ArrayBuffer(analyser?.fftSize ?? 256));
+    const waveData = new Uint8Array(new ArrayBuffer(analyser?.fftSize ?? 512));
 
     function loop() {
       phaseRef.current += 0.05;
 
-      // ── Clear background ──────────────────────────────────────────
-      ctx!.fillStyle = COLOR_BG;
-      ctx!.fillRect(0, 0, GRID_W, GRID_H);
+      // Transparent background — no black fill.
+      ctx!.clearRect(0, 0, GRID_W, GRID_H);
 
       const isActive = active && !paused && analyser;
 
@@ -114,18 +113,17 @@ export function AudioVisualizer({
       const midY = GRID_H / 2;
 
       // ── Layer 1: Frequency bars (background, dimmer) ─────────────
-      // Map frequency bins onto the grid columns.
-      const numBarCols = Math.floor(GRID_W / 2); // every 2px = one bar
-      for (let col = 0; col < numBarCols; col++) {
-        const ratio = col / numBarCols;
+      // Every column gets its own bar — 1px wide for maximum detail.
+      for (let col = 0; col < GRID_W; col++) {
+        const ratio = col / GRID_W;
         // Logarithmic mapping — more resolution for low frequencies.
         const binIdx = Math.min(
           freqBins - 1,
-          Math.floor(Math.pow(ratio, 1.4) * (freqBins * 0.7)),
+          Math.floor(Math.pow(ratio, 1.4) * (freqBins * 0.6)),
         );
         const nextIdx = Math.min(
           freqBins - 1,
-          Math.floor(Math.pow((col + 1) / numBarCols, 1.4) * (freqBins * 0.7)),
+          Math.floor(Math.pow((col + 1) / GRID_W, 1.4) * (freqBins * 0.6)),
         );
 
         let raw = 0;
@@ -142,17 +140,15 @@ export function AudioVisualizer({
         } else {
           // Idle shimmer — subtle, never frozen.
           const shimmer =
-            Math.sin(phaseRef.current + col * 0.3) * 0.5 +
-            Math.sin(phaseRef.current * 0.6 + col * 0.12) * 0.5;
-          level = 0.03 + Math.abs(shimmer) * 0.04;
+            Math.sin(phaseRef.current + col * 0.25) * 0.5 +
+            Math.sin(phaseRef.current * 0.6 + col * 0.1) * 0.5;
+          level = 0.02 + Math.abs(shimmer) * 0.03;
         }
 
         const barH = Math.round(level * (GRID_H / 2 - 1));
         if (barH < 1) continue;
 
-        const x = col * 2;
-
-        // Draw the bar as pixel blocks (up and down from center).
+        // Draw the bar as 1px pixel blocks (up and down from center).
         for (let py = 0; py < barH; py++) {
           const intensity = py / Math.max(1, barH - 1);
           let color: string;
@@ -163,18 +159,20 @@ export function AudioVisualizer({
           } else {
             color = COLOR_BAR_HIGH;
           }
-          // Upper half
           ctx!.fillStyle = color;
-          ctx!.fillRect(x, midY - 1 - py, 2, 1);
+          // Upper half
+          ctx!.fillRect(col, midY - 1 - py, 1, 1);
           // Lower half (mirrored)
-          ctx!.fillRect(x, midY + py, 2, 1);
+          ctx!.fillRect(col, midY + py, 1, 1);
         }
       }
 
       // ── Layer 2: Waveform line (foreground, bright) ──────────────
-      // Draw the actual audio waveform as connected pixels across the grid.
+      // Draw the actual audio waveform as 1px pixels across the grid.
+      // With GRID_W=192 and fftSize=512 we get fine waveform detail.
       if (isActive && analyser) {
         const waveLen = waveData.length;
+        let prevY = midY;
         for (let col = 0; col < GRID_W; col++) {
           const sampleIdx = Math.floor((col / GRID_W) * waveLen);
           const sample = waveData[sampleIdx] ?? 128;
@@ -186,6 +184,10 @@ export function AudioVisualizer({
           ctx!.fillStyle = COLOR_WAVE;
           ctx!.fillRect(col, y, 1, 1);
 
+          // Brighter center pixel for the peak of the wave
+          ctx!.fillStyle = COLOR_WAVE_BRIGHT;
+          ctx!.fillRect(col, y, 1, 1);
+
           // Glow — dimmer pixels above and below
           if (y > 0) {
             ctx!.fillStyle = COLOR_WAVE_DIM;
@@ -195,13 +197,25 @@ export function AudioVisualizer({
             ctx!.fillStyle = COLOR_WAVE_DIM;
             ctx!.fillRect(col, y + 1, 1, 1);
           }
+
+          // Fill between previous and current Y for a connected look
+          // (so the waveform doesn't have gaps when it moves fast).
+          if (Math.abs(y - prevY) > 1) {
+            const step = y > prevY ? 1 : -1;
+            for (let fy = prevY + step; fy !== y; fy += step) {
+              ctx!.fillStyle = COLOR_WAVE;
+              ctx!.fillRect(col, fy, 1, 1);
+            }
+          }
+
+          prevY = y;
         }
       } else {
         // Idle waveform — gentle sine wave
         for (let col = 0; col < GRID_W; col++) {
           const wave =
-            Math.sin(phaseRef.current + col * 0.2) * 0.3 +
-            Math.sin(phaseRef.current * 0.5 + col * 0.08) * 0.15;
+            Math.sin(phaseRef.current + col * 0.15) * 0.3 +
+            Math.sin(phaseRef.current * 0.5 + col * 0.06) * 0.15;
           const y = Math.round(midY + wave * (GRID_H / 2 - 2));
           ctx!.fillStyle = COLOR_WAVE_DIM;
           ctx!.fillRect(col, y, 1, 1);
@@ -209,7 +223,7 @@ export function AudioVisualizer({
       }
 
       // ── Center line (faint) ──────────────────────────────────────
-      ctx!.fillStyle = "rgba(0,255,68,0.08)";
+      ctx!.fillStyle = "rgba(61,165,255,0.08)";
       ctx!.fillRect(0, midY, GRID_W, 1);
 
       rafRef.current = requestAnimationFrame(loop);
