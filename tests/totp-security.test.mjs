@@ -110,6 +110,14 @@ async function createTotpDb() {
   );
   await db.exec(digitSwapSql);
 
+  // Run the room_code migration (adds room_code column, changes create_room
+  // return type to jsonb, updates site_admin_list_rooms)
+  const roomCodeSql = await readFile(
+    new URL("../supabase/migrations/20261222000000_room_code.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(roomCodeSql);
+
   return db;
 }
 

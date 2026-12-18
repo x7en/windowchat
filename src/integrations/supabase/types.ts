@@ -233,6 +233,7 @@ export type Database = {
           is_site_admin: boolean
           name: string | null
           password_hash: string | null
+          room_code: string
           totp_secret: string | null
           was_ever_encrypted: boolean
         }
@@ -247,6 +248,7 @@ export type Database = {
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          room_code?: string
           totp_secret?: string | null
           was_ever_encrypted?: boolean
         }
@@ -261,6 +263,7 @@ export type Database = {
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          room_code?: string
           totp_secret?: string | null
           was_ever_encrypted?: boolean
         }
@@ -295,6 +298,7 @@ export type Database = {
           id: string | null
           is_site_admin: boolean | null
           name: string | null
+          room_code: string | null
           was_ever_encrypted: boolean | null
         }
         Insert: {
@@ -305,6 +309,7 @@ export type Database = {
           id?: string | null
           is_site_admin?: boolean | null
           name?: string | null
+          room_code?: string | null
           was_ever_encrypted?: boolean | null
         }
         Update: {
@@ -315,6 +320,7 @@ export type Database = {
           id?: string | null
           is_site_admin?: boolean | null
           name?: string | null
+          room_code?: string | null
           was_ever_encrypted?: boolean | null
         }
         Relationships: []
@@ -348,7 +354,7 @@ export type Database = {
           p_password: string
           p_recovery_phrase: string
         }
-        Returns: string
+        Returns: { id: string; room_code: string }
       }
       distribute_key_packages: {
         Args: {
@@ -411,6 +417,7 @@ export type Database = {
           member_count: number
           message_count: number
           room_id: string
+          room_code: string
           room_name: string
         }[]
       }

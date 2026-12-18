@@ -1267,6 +1267,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </div>
               <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
                 v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
+                {room?.room_code ? (
+                  <>
+                    {" · "}
+                    <strong>Room ID:</strong>{" "}
+                    <code>{room.room_code}</code>
+                  </>
+                ) : null}
               </p>
               <p className="win-hint" style={{ fontSize: 11, opacity: 0.7 }}>
                 Toolbar icons by The Noun Project (thenounproject.com)

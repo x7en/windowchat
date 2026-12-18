@@ -26,6 +26,7 @@ export interface AnnouncementData {
 export interface RoomSummary {
   id: string;
   name: string;
+  room_code?: string;
   admin_user_id: string | null;
   encryption_enabled?: boolean;
   was_ever_encrypted?: boolean;
