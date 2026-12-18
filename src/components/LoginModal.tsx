@@ -20,6 +20,7 @@ interface LoginModalProps {
 
 interface Invite {
   roomId: string;
+  roomCode: string;
   roomName: string;
   password: string;
   encryptionKey: string | null;
@@ -175,7 +176,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     setBusy(true);
     try {
       const exported = encryptionOn ? (await generateRoomKey()).exported : null;
-      const id = await createRoom(
+      const { id, roomCode } = await createRoom(
         roomName.trim(),
         newPassword,
         newRecoveryPhrase.trim(),
@@ -184,6 +185,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       if (exported) storeRoomKey(id, exported);
       setInvite({
         roomId: id,
+        roomCode,
         roomName: roomName.trim(),
         password: newPassword,
         encryptionKey: exported,
@@ -198,6 +200,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   if (invite) {
     const inviteBlock = [
       `Room: ${invite.roomId}`,
+      `Room ID: ${invite.roomCode}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
       invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : null,
     ]
@@ -220,6 +223,13 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
             <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
               <p style={{ margin: 0 }}>
                 <strong>Room:</strong> {invite.roomId}
+              </p>
+
+              <p style={{ margin: 0 }}>
+                <strong>Room ID:</strong>{" "}
+                <span style={{ fontFamily: "monospace", fontWeight: "bold" }}>
+                  {invite.roomCode}
+                </span>
               </p>
 
               <p style={{ margin: 0 }}>

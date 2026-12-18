@@ -13,6 +13,7 @@ const roomInput = (data: { roomId: string }) =>
 
 export interface SiteAdminRoomRow {
   roomId: string;
+  roomCode: string;
   roomName: string;
   members: number;
   messages: number;
@@ -26,6 +27,7 @@ export const siteAdminRooms = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => ({
       roomId: row.room_id,
+      roomCode: row.room_code ?? "",
       roomName: row.room_name ?? row.room_id,
       members: Number(row.member_count ?? 0),
       messages: Number(row.message_count ?? 0),

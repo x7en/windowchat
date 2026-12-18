@@ -28,7 +28,7 @@ export async function createRoom(
   password: string,
   recoveryPhrase: string,
   encryptionEnabled: boolean,
-): Promise<string> {
+): Promise<{ id: string; roomCode: string }> {
   const { data, error } = await supabase.rpc("create_room", {
     p_name: name,
     p_password: password,
@@ -37,7 +37,7 @@ export async function createRoom(
   });
   if (error) throw new Error(error.message);
   if (!data) throw new Error("The room could not be created.");
-  return data as string;
+  return { id: data.id as string, roomCode: data.room_code as string };
 }
 
 export async function joinRoom(
@@ -149,7 +149,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 
   const { data, error } = await supabase
     .from("room_members")
-    .select("room_id, joined_at, last_read_at, rooms(id, name, admin_user_id, is_site_admin)")
+    .select("room_id, joined_at, last_read_at, rooms(id, name, room_code, admin_user_id, is_site_admin)")
     .eq("user_id", myId)
     .order("joined_at", { ascending: true });
 
@@ -160,6 +160,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
       const room = row.rooms as {
         id: string;
         name: string | null;
+        room_code: string | null;
         admin_user_id: string | null;
         is_site_admin: boolean;
       } | null;
@@ -167,6 +168,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
       return {
         id: room.id,
         name: room.name ?? room.id,
+        ...(room.room_code ? { room_code: room.room_code } : {}),
         admin_user_id: room.admin_user_id,
         last_read_at: row.last_read_at as string,
       };
@@ -190,7 +192,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 export async function getRoom(roomId: string): Promise<RoomSummary | null> {
   const { data, error } = await supabase
     .from("rooms_public")
-    .select("id, name, admin_user_id, encryption_enabled, was_ever_encrypted")
+    .select("id, name, room_code, admin_user_id, encryption_enabled, was_ever_encrypted")
     .eq("id", roomId)
     .maybeSingle();
 
@@ -199,6 +201,7 @@ export async function getRoom(roomId: string): Promise<RoomSummary | null> {
   return {
     id: data.id,
     name: data.name ?? data.id,
+    room_code: data.room_code ?? undefined,
     admin_user_id: data.admin_user_id,
     encryption_enabled: data.encryption_enabled !== false,
     was_ever_encrypted: data.was_ever_encrypted === true,

@@ -327,6 +327,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               <thead>
                 <tr>
                   <th>Room</th>
+                  <th>Room ID</th>
                   <th>Members</th>
                   <th>Messages</th>
                   <th>Last activity</th>
@@ -337,6 +338,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 {rows.map((row) => (
                   <tr key={row.roomId}>
                     <td>{row.roomName}</td>
+                    <td>
+                      <code style={{ fontSize: 12 }}>{row.roomCode}</code>
+                    </td>
                     <td>{row.members}</td>
                     <td>{row.messages}</td>
                     <td>{formatWhen(row.lastActivity)}</td>
@@ -349,7 +353,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 ))}
                 {!busy && rows.length === 0 ? (
                   <tr>
-                    <td colSpan={5}>No rooms yet.</td>
+                    <td colSpan={6}>No rooms yet.</td>
                   </tr>
                 ) : null}
               </tbody>
