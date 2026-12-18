@@ -182,9 +182,9 @@ export function AudioVisualizer({
   }, [height]);
 
   // ── Shape helper ──────────────────────────────────────────────────
-  // (min(1, dev*1.5))^0.75; blend 15% with previous; no floor.
+  // (min(1, dev*1.65))^0.75; blend 15% with previous; no floor.
   function shape(dev: number, prev: number): number {
-    const shaped = Math.pow(Math.min(1, dev * 1.5), 0.75);
+    const shaped = Math.pow(Math.min(1, dev * 1.65), 0.75);
     const blended = shaped * 0.85 + prev * 0.15;
     return blended;
   }
