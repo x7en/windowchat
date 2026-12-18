@@ -29,6 +29,9 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  // Increments on each new recording — passed to AudioVisualizer as resetKey
+  // so it clears its waveform columns.
+  const [recordId, setRecordId] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -98,6 +101,8 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
     pausedAccumRef.current = 0;
     startedAtRef.current = 0;
     setSeconds(0);
+    // Clear the visualizer for the new recording.
+    setRecordId((n) => n + 1);
     setState("requesting");
 
     try {
@@ -205,7 +210,10 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
     }
   })();
 
-  const showVisualizer = state === "recording" || state === "paused";
+  // Show the visualizer during recording, paused, and preview (Stop keeps
+  // the waveform).  Cancel / new recording clears it via resetKey.
+  const showVisualizer =
+    state === "recording" || state === "paused" || state === "preview";
   const isBusy = state === "requesting" || state === "sending";
 
   return (
@@ -246,7 +254,13 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
           {/* Live visualizer */}
           {showVisualizer ? (
-            <AudioVisualizer stream={stream} active={state === "recording"} paused={paused} height={72} />
+            <AudioVisualizer
+              stream={stream}
+              active={state === "recording"}
+              paused={paused}
+              resetKey={recordId}
+              height={72}
+            />
           ) : null}
 
           {/* Sending overlay */}
