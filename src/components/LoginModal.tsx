@@ -7,6 +7,7 @@ import {
   joinRoom,
   listMyRooms,
   reclaimAdmin,
+  roomHasTotp,
 } from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
 
@@ -31,6 +32,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [recovering, setRecovering] = useState(false);
   const [recoveryPhrase, setRecoveryPhrase] = useState("");
   const [joinKey, setJoinKey] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [hasTotp, setHasTotp] = useState(false);
+  const [checkingTotp, setCheckingTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
@@ -85,6 +89,23 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     }
   }
 
+  // Check whether the room has TOTP enabled whenever the room ID changes.
+  async function checkTotp(id: string) {
+    const trimmed = id.trim();
+    if (!trimmed) {
+      setHasTotp(false);
+      return;
+    }
+    setCheckingTotp(true);
+    try {
+      setHasTotp(await roomHasTotp(trimmed));
+    } catch {
+      setHasTotp(false);
+    } finally {
+      setCheckingTotp(false);
+    }
+  }
+
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -101,7 +122,10 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         }
       }
 
-      const ok = recovering ? await reclaimAdmin(id, recoveryPhrase) : await joinRoom(id, password);
+      const code = totpCode.trim();
+      const ok = recovering
+        ? await reclaimAdmin(id, recoveryPhrase, code || undefined)
+        : await joinRoom(id, password, code || undefined);
       if (ok) {
         const normalized = id
           .trim()
@@ -123,9 +147,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         onSuccess(normalized);
       } else {
         setError(
-          recovering
-            ? "Incorrect recovery phrase."
-            : "Room not found, or the password is incorrect.",
+          hasTotp && !code
+            ? "This room requires an authenticator code."
+            : recovering
+              ? "Incorrect recovery phrase."
+              : "Room not found, or the password is incorrect.",
         );
       }
     } catch {
@@ -302,7 +328,10 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       type="text"
                       value={roomId}
                       autoComplete="off"
-                      onChange={(event) => setRoomId(event.target.value)}
+                      onChange={(event) => {
+                        setRoomId(event.target.value);
+                        void checkTotp(event.target.value);
+                      }}
                       required
                     />
                   </div>
@@ -328,6 +357,23 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       />
                     </div>
                   )}
+                  {hasTotp ? (
+                    <div className="field-row-stacked" style={{ width: "100%" }}>
+                      <label htmlFor="totp-code">Authenticator Code (6 digits):</label>
+                      <input
+                        id="totp-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        placeholder="000000"
+                        value={totpCode}
+                        onChange={(event) =>
+                          setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                        }
+                      />
+                    </div>
+                  ) : null}
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-key">Encryption Key (if the room uses one):</label>
                     <input
@@ -362,7 +408,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim()}>
+                    <button type="submit" disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 6)}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button
@@ -371,6 +417,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                         setPassword("");
                         setRecoveryPhrase("");
                         setJoinKey("");
+                        setTotpCode("");
                         setError(null);
                       }}
                     >

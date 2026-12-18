@@ -47,13 +47,17 @@ import {
   type KeyPackage,
 } from "@/lib/keyDistribution";
 import { ensureUserKeyPair } from "@/lib/userKeys";
+import { generateTotpSecret, totpUri, formatSecretForDisplay } from "@/lib/totp";
 import {
   changeRoomPassword,
+  disableRoomTotp,
+  enableRoomTotp,
   fetchOtherMembersLastRead,
   getRoom,
   kickMember,
   listRoomMembers,
   markRoomRead,
+  roomHasTotp,
   type RoomMember,
 } from "@/lib/rooms";
 
@@ -209,6 +213,16 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [invitePwOpen, setInvitePwOpen] = useState(false);
   const [invitePwDraft, setInvitePwDraft] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [totpSetup, setTotpSetup] = useState<{
+    secretHex: string;
+    secretBase32: string;
+    uri: string;
+    qrDataUrl: string;
+  } | null>(null);
+  const [totpCode, setTotpCode] = useState("");
+  const [totpEnabled, setTotpEnabled] = useState(false);
+  const [totpBusy, setTotpBusy] = useState(false);
+  const [totpDisabling, setTotpDisabling] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [memberProfiles, setMemberProfiles] = useState<Record<string, Profile>>({});
@@ -260,6 +274,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       active = false;
     };
   }, [roomId]);
+
+  // Check whether the room has TOTP (2FA) enabled — for the admin settings UI.
+  useEffect(() => {
+    if (!isAdmin) return;
+    void checkTotpStatus();
+  }, [roomId, isAdmin]);
 
   // Ensure the current user has an ECDH key pair (for receiving distributed keys).
   useEffect(() => {
@@ -514,6 +534,76 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           ? `The messages could not be cleared: ${error.message}`
           : "The messages could not be cleared. Try again.",
       );
+    }
+  }
+
+  // ── TOTP (authenticator app) setup and disable ────────────────────
+  async function checkTotpStatus() {
+    try {
+      setTotpEnabled(await roomHasTotp(roomId));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function handleStartTotpSetup() {
+    setSettingsOpen(false);
+    setTotpCode("");
+    const { hex, base32 } = generateTotpSecret();
+    const uri = totpUri(roomId, base32);
+    try {
+      const QRCode = (await import("qrcode")).default;
+      const qrDataUrl = await QRCode.toDataURL(uri, { width: 200, margin: 1 });
+      setTotpSetup({ secretHex: hex, secretBase32: base32, uri, qrDataUrl });
+    } catch {
+      setWarning("Could not generate the QR code. You can enter the secret manually.");
+      setTotpSetup({ secretHex: hex, secretBase32: base32, uri, qrDataUrl: "" });
+    }
+  }
+
+  async function handleConfirmTotp() {
+    if (!totpSetup || totpCode.length !== 6) return;
+    setTotpBusy(true);
+    try {
+      const ok = await enableRoomTotp(roomId, totpSetup.secretHex, totpCode);
+      if (ok) {
+        setTotpSetup(null);
+        setTotpCode("");
+        setTotpEnabled(true);
+      } else {
+        setWarning("The code didn't match. Make sure your device's clock is correct and try again.");
+      }
+    } catch (error) {
+      setWarning(
+        error instanceof Error
+          ? `Could not enable 2FA: ${error.message}`
+          : "Could not enable 2FA. Try again.",
+      );
+    } finally {
+      setTotpBusy(false);
+    }
+  }
+
+  async function handleDisableTotp() {
+    if (totpCode.length !== 6) return;
+    setTotpBusy(true);
+    try {
+      const ok = await disableRoomTotp(roomId, totpCode);
+      if (ok) {
+        setTotpDisabling(false);
+        setTotpCode("");
+        setTotpEnabled(false);
+      } else {
+        setWarning("The code didn't match. Try again.");
+      }
+    } catch (error) {
+      setWarning(
+        error instanceof Error
+          ? `Could not disable 2FA: ${error.message}`
+          : "Could not disable 2FA. Try again.",
+      );
+    } finally {
+      setTotpBusy(false);
     }
   }
 
@@ -1244,6 +1334,22 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 <button type="button" onClick={openMembers}>
                   Manage members
                 </button>
+                {totpEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setTotpDisabling(true);
+                      setTotpCode("");
+                    }}
+                  >
+                    Disable authenticator (2FA)
+                  </button>
+                ) : (
+                  <button type="button" onClick={handleStartTotpSetup}>
+                    Enable authenticator (2FA)
+                  </button>
+                )}
                 {encryptionOn ? (
                   <button
                     type="button"
@@ -1536,6 +1642,150 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             anyone who has it can read every message in this room.
           </p>
         </ConfirmDialog>
+      ) : null}
+
+      {/* TOTP (authenticator app) setup dialog */}
+      {totpSetup ? (
+        <div className="win-overlay" role="dialog" aria-label="Enable authenticator">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Set Up Authenticator</div>
+              <div className="title-bar-controls">
+                <button
+                  aria-label="Close"
+                  type="button"
+                  onClick={() => {
+                    setTotpSetup(null);
+                    setTotpCode("");
+                  }}
+                />
+              </div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0 }}>
+                Scan this QR code with your authenticator app (Google Authenticator, Authy,
+                1Password, etc.).
+              </p>
+              {totpSetup.qrDataUrl ? (
+                <div style={{ textAlign: "center", margin: "8px 0" }}>
+                  <img
+                    src={totpSetup.qrDataUrl}
+                    alt="QR code for authenticator app"
+                    width={200}
+                    height={200}
+                  />
+                </div>
+              ) : null}
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                Or enter this secret manually:
+              </p>
+              <div
+                className="sunken-panel"
+                style={{ padding: 8, wordBreak: "break-all", textAlign: "center" }}
+              >
+                <code style={{ fontSize: 14, letterSpacing: 1 }}>
+                  {formatSecretForDisplay(totpSetup.secretBase32)}
+                </code>
+              </div>
+              <div className="field-row-stacked" style={{ width: "100%", marginTop: 8 }}>
+                <label htmlFor="totp-confirm">Enter the 6-digit code from your app:</label>
+                <input
+                  id="totp-confirm"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={totpCode}
+                  onChange={(event) =>
+                    setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                  }
+                />
+              </div>
+              <p className="win-hint" style={{ marginTop: 0 }}>
+                2FA gates who can join the room. The encryption key is not affected — it stays
+                exactly as it is.
+              </p>
+              <div className="win-dialog-actions">
+                <button
+                  type="button"
+                  onClick={handleConfirmTotp}
+                  disabled={totpBusy || totpCode.length !== 6}
+                >
+                  {totpBusy ? "Enabling…" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTotpSetup(null);
+                    setTotpCode("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* TOTP disable dialog */}
+      {totpDisabling ? (
+        <div className="win-overlay" role="dialog" aria-label="Disable authenticator">
+          <div className="window win-dialog">
+            <div className="title-bar">
+              <div className="title-bar-text">Disable Authenticator</div>
+              <div className="title-bar-controls">
+                <button
+                  aria-label="Close"
+                  type="button"
+                  onClick={() => {
+                    setTotpDisabling(false);
+                    setTotpCode("");
+                  }}
+                />
+              </div>
+            </div>
+            <div className="window-body">
+              <p style={{ marginTop: 0 }}>
+                Enter a current 6-digit code from your authenticator app to confirm.
+              </p>
+              <div className="field-row-stacked" style={{ width: "100%" }}>
+                <label htmlFor="totp-disable">Authenticator code:</label>
+                <input
+                  id="totp-disable"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={totpCode}
+                  onChange={(event) =>
+                    setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                  }
+                />
+              </div>
+              <div className="win-dialog-actions">
+                <button
+                  type="button"
+                  onClick={handleDisableTotp}
+                  disabled={totpBusy || totpCode.length !== 6}
+                >
+                  {totpBusy ? "Disabling…" : "Disable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTotpDisabling(false);
+                    setTotpCode("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

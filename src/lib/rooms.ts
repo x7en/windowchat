@@ -40,19 +40,63 @@ export async function createRoom(
   return data as string;
 }
 
-export async function joinRoom(roomId: string, password: string): Promise<boolean> {
+export async function joinRoom(
+  roomId: string,
+  password: string,
+  totpCode?: string,
+): Promise<boolean> {
   const { data, error } = await supabase.rpc("join_room", {
     p_room_id: roomId,
     p_password: password,
+    p_totp_code: totpCode ?? null,
   });
   if (error) throw new Error(error.message);
   return data === true;
 }
 
-export async function reclaimAdmin(roomId: string, recoveryPhrase: string): Promise<boolean> {
+export async function reclaimAdmin(
+  roomId: string,
+  recoveryPhrase: string,
+  totpCode?: string,
+): Promise<boolean> {
   const { data, error } = await supabase.rpc("reclaim_admin", {
     p_room_id: roomId,
     p_recovery_phrase: recoveryPhrase,
+    p_totp_code: totpCode ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+/** Check whether a room has TOTP (authenticator app) enabled. */
+export async function roomHasTotp(roomId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("room_has_totp", {
+    p_room_id: roomId,
+  });
+  if (error) return false;
+  return Boolean(data);
+}
+
+/** Enable TOTP on a room (admin only). The code must verify before storing. */
+export async function enableRoomTotp(
+  roomId: string,
+  secretHex: string,
+  code: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("enable_room_totp", {
+    p_room_id: roomId,
+    p_secret_hex: secretHex,
+    p_code: code,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+/** Disable TOTP on a room (admin only). Requires a current TOTP code. */
+export async function disableRoomTotp(roomId: string, code: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("disable_room_totp", {
+    p_room_id: roomId,
+    p_code: code,
   });
   if (error) throw new Error(error.message);
   return data === true;
