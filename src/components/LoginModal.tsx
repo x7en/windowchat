@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   createRoom,
   getRoomEncryption,
-  isSiteAdminRoom,
   joinRoom,
   listMyRooms,
   reclaimAdmin,
@@ -60,7 +59,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
   async function openRoom(id: string) {
     const state = await getRoomEncryption(id);
-    if (state?.enabled && !readRoomKey(id) && !(await isSiteAdminRoom(id))) {
+    if (state?.enabled && !readRoomKey(id)) {
       setMode("join");
       setRoomId(id);
       setError("This device doesn't have the encryption key for that room. Paste it below.");
@@ -134,12 +133,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
           .replace(/^-+|-+$/g, "");
         // The site-admin dashboard room holds no encrypted content.
         const state = await getRoomEncryption(normalized);
-        if (
-          state?.enabled &&
-          !key &&
-          !readRoomKey(normalized) &&
-          !(await isSiteAdminRoom(normalized))
-        ) {
+        if (state?.enabled && !key && !readRoomKey(normalized)) {
           setError("This room needs an encryption key. Ask the room admin for it.");
           return;
         }

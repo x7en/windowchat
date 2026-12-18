@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
-import { SiteAdminDashboard } from "@/components/SiteAdminDashboard";
-import { ensureAnonSession, isRoomMember, isSiteAdminRoom } from "@/lib/rooms";
+import { ensureAnonSession, isRoomMember } from "@/lib/rooms";
 
 const ROOM_KEY = "retro-chat-room";
 const NAME_KEY = "retro-chat-name";
@@ -37,7 +36,6 @@ function Index() {
   const [userId, setUserId] = useState<string | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [screenName, setScreenName] = useState<string | null>(null);
-  const [siteAdmin, setSiteAdmin] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
 
   // Start a session, then trust a remembered room only if this session is
@@ -81,26 +79,9 @@ function Index() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    if (!roomId) {
-      setSiteAdmin(false);
-      return;
-    }
-    isSiteAdminRoom(roomId)
-      .then((value) => {
-        if (active) setSiteAdmin(value);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [roomId]);
-
   function signOut() {
     localStorage.removeItem(ROOM_KEY);
     setRoomId(null);
-    setSiteAdmin(false);
   }
 
   if (!ready) {
@@ -146,15 +127,6 @@ function Index() {
             }}
           />
         )}
-      </main>
-    );
-  }
-
-  if (siteAdmin) {
-    return (
-      <main className="desktop-main">
-        <h1 className="sr-only">Site administration</h1>
-        <SiteAdminDashboard roomName={roomId} onSignOut={signOut} />
       </main>
     );
   }

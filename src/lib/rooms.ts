@@ -221,15 +221,6 @@ export async function fetchOtherMembersLastRead(roomId: string): Promise<string 
 // src/lib/roomAdmin.functions.ts) so storage is always emptied before the
 // database rows, regardless of the caller's storage policies.
 
-export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
-  const { data } = await supabase
-    .from("rooms_public")
-    .select("is_site_admin")
-    .eq("id", roomId)
-    .maybeSingle();
-  return data?.is_site_admin === true;
-}
-
 export async function setRoomEncryption(roomId: string, enabled: boolean): Promise<boolean> {
   const { data, error } = await supabase.rpc("set_room_encryption", {
     p_room_id: roomId,
