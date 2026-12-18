@@ -1226,6 +1226,36 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </div>
             </div>
             <div className="window-body">
+              {/* Room ID — always visible at the top of settings */}
+              <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
+                <strong>Room ID</strong>
+                <p className="win-hint" style={{ margin: "2px 0 4px" }}>
+                  Use this code to identify your room (e.g. for admin dashboard setup).
+                </p>
+                <div className="field-row" style={{ alignItems: "center", gap: 8 }}>
+                  <code style={{ fontSize: 15, fontWeight: "bold", letterSpacing: 1 }}>
+                    {room?.room_code ?? "—"}
+                  </code>
+                  {room?.room_code ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(room.room_code!).catch(() => undefined);
+                      }}
+                    >
+                      Copy
+                    </button>
+                  ) : null}
+                </div>
+                {!room?.room_code ? (
+                  <p className="win-hint" style={{ margin: "4px 0 0", fontStyle: "italic" }}>
+                    Room code not available. If you created this room before the latest
+                    update, run the room_code migration in your Supabase SQL editor to
+                    backfill it.
+                  </p>
+                ) : null}
+              </div>
+
               <p className="win-hint" style={{ marginTop: 0 }}>
                 Encryption: {encryptionOn ? "On (locked at creation)" : "Off (locked at creation)"}
               </p>
@@ -1267,13 +1297,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </div>
               <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
                 v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
-                {room?.room_code ? (
-                  <>
-                    {" · "}
-                    <strong>Room ID:</strong>{" "}
-                    <code>{room.room_code}</code>
-                  </>
-                ) : null}
               </p>
               <p className="win-hint" style={{ fontSize: 11, opacity: 0.7 }}>
                 Toolbar icons by The Noun Project (thenounproject.com)
