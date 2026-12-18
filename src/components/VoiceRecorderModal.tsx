@@ -259,6 +259,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
               active={state === "recording"}
               paused={paused}
               resetKey={recordId}
+              blob={state === "preview" ? blobRef.current : null}
               height={72}
             />
           ) : null}
