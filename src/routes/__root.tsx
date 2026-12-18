@@ -80,9 +80,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
  * inject inline styles. This is the one remaining relaxation.
  */
 function buildCsp(nonce: string | undefined): string {
+  // No 'unsafe-inline' fallback — if there's no nonce, scripts are blocked.
+  // The nonce is always generated server-side per request, so this is the
+  // normal path. The undefined case only happens in edge cases where it's
+  // better to block all scripts than to allow arbitrary inline execution.
   const scriptSrc = nonce
     ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-    : "script-src 'self' 'unsafe-inline'";
+    : "script-src 'self'";
 
   return [
     "default-src 'self'",
