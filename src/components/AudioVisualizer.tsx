@@ -16,13 +16,14 @@
  *
  * PER COLUMN
  *  - Computes true max and min of the time-domain window.
- *  - Shapes each: (min(1, dev*2.2))^0.7; blends 15% with previous column;
- *    floor 0.008.
+ *  - Shapes each: (min(1, dev*1.5))^0.75; blends 15% with previous column;
+ *    no floor — true silence = zero-height bar (straight center line).
  *
  * RENDERING (single-tone navy)
  *  - Asymmetric peak envelope filled navy #000080 from -min to +max.
  *  - Panel white #fbfbfe; horizontal guides at ±0.5 (#dcdcec) and ±0.25
- *    (#ececf6); center line #a9a9c9; no vertical grid.
+ *    (#ececf6); center line navy #000080 (straight line when silent);
+ *    no vertical grid.
  *  - 1px #1084d0 playhead at the write position.
  *
  * BEHAVIOR
@@ -46,7 +47,7 @@ interface AudioVisualizerProps {
 const PANEL_BG = "#fbfbfe";
 const GUIDE_HALF = "#dcdcec"; // ±0.5
 const GUIDE_QUARTER = "#ececf6"; // ±0.25
-const CENTER_LINE = "#a9a9c9";
+const CENTER_LINE = "#000080"; // navy — straight line when silent
 const PEAK_FILL = "#000080"; // navy waveform
 const PLAYHEAD = "#1084d0";
 
@@ -181,11 +182,11 @@ export function AudioVisualizer({
   }, [height]);
 
   // ── Shape helper ──────────────────────────────────────────────────
-  // (min(1, dev*2.2))^0.7; blend 15% with previous; floor 0.008.
+  // (min(1, dev*1.5))^0.75; blend 15% with previous; no floor.
   function shape(dev: number, prev: number): number {
-    const shaped = Math.pow(Math.min(1, dev * 2.2), 0.7);
+    const shaped = Math.pow(Math.min(1, dev * 1.5), 0.75);
     const blended = shaped * 0.85 + prev * 0.15;
-    return Math.max(blended, 0.008);
+    return blended;
   }
 
   // ── Draw loop — mounts once, reads everything from refs ───────────
