@@ -3,6 +3,19 @@ import QRCode from "qrcode";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
+  AlertIcon,
+  CheckIcon,
+  DatabaseIcon,
+  FingerprintIcon,
+  HardDriveIcon,
+  KeyIcon,
+  LogoutIcon,
+  RefreshIcon,
+  ShieldIcon,
+  TimesIcon,
+  TrashIcon,
+} from "@/components/PolarisIcons";
+import {
   siteAdminMetrics,
   siteAdminRemoveRoom,
   siteAdminRooms,
@@ -43,14 +56,24 @@ function formatMeasured(m: Measured, formatter?: (n: number) => string): string 
 }
 
 function formatWhen(iso: string | null): string {
-  if (!iso) return "never";
+  if (!iso) return "Never";
   const d = new Date(iso);
   const now = new Date();
   const diff = now.getTime() - d.getTime();
-  if (diff < 60_000) return "just now";
+  if (diff < 60_000) return "Just now";
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
   return d.toLocaleDateString();
+}
+
+/** A compact enabled/disabled status badge with icon. */
+function StatusBadge({ enabled, label }: { enabled: boolean; label: string }) {
+  return (
+    <span className={`polaris-status-badge ${enabled ? "polaris-badge-on" : "polaris-badge-off"}`}>
+      {enabled ? <CheckIcon size={10} /> : <TimesIcon size={10} />}
+      {label}
+    </span>
+  );
 }
 
 export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboardProps) {
@@ -193,166 +216,198 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   }
 
   return (
-    <div style={{ marginTop: 12 }}>
+    <div className="polaris-window">
       <div className="window">
         <div className="title-bar">
           <div className="title-bar-text">POLARIS — Site Administration — {roomName}</div>
         </div>
         <div className="window-body">
           {/* ── Refresh / Log Off ─────────────────────────────────── */}
-          <div className="field-row" style={{ justifyContent: "space-between" }}>
-            <p style={{ margin: 0 }}>
-              {busy ? "Loading…" : `${rows.length} room(s) — stalest first`}
+          <div className="field-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+            <p style={{ margin: 0, fontSize: 12 }}>
+              {busy ? "Loading…" : `${rows.length} room${rows.length === 1 ? "" : "s"}`}
             </p>
-            <div>
-              <button type="button" onClick={() => void load()} disabled={busy}>
-                Refresh
-              </button>{" "}
-              <button type="button" onClick={onSignOut}>
-                Log Off
+            <div className="field-row" style={{ gap: 4 }}>
+              <button type="button" className="polaris-btn" onClick={() => void load()} disabled={busy}>
+                <RefreshIcon size={13} /> Refresh
+              </button>
+              <button type="button" className="polaris-btn" onClick={onSignOut}>
+                <LogoutIcon size={13} /> Log Off
               </button>
             </div>
           </div>
 
           {/* ════════════════════════════════════════════════════════════
               POLARIS SECURITY SETTINGS
-              At the very top, before any scrollable content, so the setup
-              buttons are always visible without scrolling. This fixes the
-              original issue where the authenticator button was hidden below
-              the rooms table.
               ════════════════════════════════════════════════════════════ */}
-          <div className="sunken-panel" style={{ padding: 12, marginTop: 8, marginBottom: 8 }}>
-            <strong style={{ fontSize: 14 }}>🔒 POLARIS SECURITY SETTINGS</strong>
-            <p className="win-hint" style={{ margin: "4px 0 8px" }}>
+          <div className="sunken-panel polaris-security-panel">
+            <div className="polaris-heading">
+              <ShieldIcon size={15} />
+              POLARIS SECURITY SETTINGS
+            </div>
+            <p className="win-hint">
               Two independently configurable dynamic authentication mechanisms.
               Each has its own secret and enrollment. Enroll both for maximum
               security, or either one independently.
             </p>
 
             {/* ① Dynamic Room Identity (5-digit TOTP) */}
-            <div style={{ marginBottom: 8, paddingBottom: 8, borderBottom: "1px solid #dfdfdf" }}>
-              <strong>① Dynamic Room Identity</strong>
-              <p className="win-hint" style={{ margin: "2px 0" }}>
-                {identityTotpEnabled
-                  ? "✓ Enabled — The room ID includes a rotating 5-digit suffix. Enter it from your authenticator at login (e.g. polaris-72943)."
-                  : "Not enabled — When enabled, the room ID includes a rotating 5-digit code from a separate authenticator entry. The room can't even be named without the authenticator."}
+            <div className="polaris-mechanism">
+              <div className="polaris-mechanism-header">
+                <FingerprintIcon size={14} />
+                <strong>Dynamic Room Identity</strong>
+                {!totpLoading ? <StatusBadge enabled={identityTotpEnabled} label={identityTotpEnabled ? "ON" : "OFF"} /> : null}
+              </div>
+              <p className={`win-hint polaris-mechanism-status ${identityTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}>
+                {identityTotpEnabled ? (
+                  <>
+                    <CheckIcon size={12} /> The room ID includes a rotating 5-digit suffix. Enter it from your authenticator at login (e.g. {roomName}-72943).
+                  </>
+                ) : (
+                  <>
+                    <TimesIcon size={12} /> When enabled, the room ID includes a rotating 5-digit code from a separate authenticator entry. The room can't even be named without the authenticator.
+                  </>
+                )}
               </p>
               {!totpLoading ? (
-                <div className="field-row" style={{ gap: 4 }}>
-                  {identityTotpEnabled ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetKind("identity");
-                        setResetCode("");
-                        setResetError(null);
-                      }}
-                    >
-                      Reset Identity Authenticator
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="default"
-                      onClick={() => void handleStartTotpSetup("identity")}
-                    >
-                      Set up Identity Authenticator
-                    </button>
-                  )}
-                </div>
+                identityTotpEnabled ? (
+                  <button
+                    type="button"
+                    className="polaris-btn"
+                    onClick={() => {
+                      setResetKind("identity");
+                      setResetCode("");
+                      setResetError(null);
+                    }}
+                  >
+                    <RefreshIcon size={12} /> Reset Identity Authenticator
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="default polaris-btn"
+                    onClick={() => void handleStartTotpSetup("identity")}
+                  >
+                    <FingerprintIcon size={12} /> Set up Identity Authenticator
+                  </button>
+                )
               ) : null}
             </div>
 
             {/* ② Dynamic Password (8-digit TOTP) */}
-            <div style={{ marginBottom: 8, paddingBottom: 8, borderBottom: "1px solid #dfdfdf" }}>
-              <strong>② Dynamic Password</strong>
-              <p className="win-hint" style={{ margin: "2px 0" }}>
-                {passwordTotpEnabled
-                  ? "✓ Enabled — An 8-digit code from your authenticator is required alongside the static password at every login."
-                  : "Not enabled — When enabled, an 8-digit TOTP code is required in addition to the static password."}
+            <div className="polaris-mechanism">
+              <div className="polaris-mechanism-header">
+                <KeyIcon size={14} />
+                <strong>Dynamic Password</strong>
+                {!totpLoading ? <StatusBadge enabled={passwordTotpEnabled} label={passwordTotpEnabled ? "ON" : "OFF"} /> : null}
+              </div>
+              <p className={`win-hint polaris-mechanism-status ${passwordTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}>
+                {passwordTotpEnabled ? (
+                  <>
+                    <CheckIcon size={12} /> An 8-digit code from your authenticator is required alongside the static password at every login.
+                  </>
+                ) : (
+                  <>
+                    <TimesIcon size={12} /> When enabled, an 8-digit TOTP code is required in addition to the static password.
+                  </>
+                )}
               </p>
               {!totpLoading ? (
-                <div className="field-row" style={{ gap: 4 }}>
-                  {passwordTotpEnabled ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetKind("password");
-                        setResetCode("");
-                        setResetError(null);
-                      }}
-                    >
-                      Reset Password Authenticator
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="default"
-                      onClick={() => void handleStartTotpSetup("password")}
-                    >
-                      Set up Password Authenticator
-                    </button>
-                  )}
-                </div>
+                passwordTotpEnabled ? (
+                  <button
+                    type="button"
+                    className="polaris-btn"
+                    onClick={() => {
+                      setResetKind("password");
+                      setResetCode("");
+                      setResetError(null);
+                    }}
+                  >
+                    <RefreshIcon size={12} /> Reset Password Authenticator
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="default polaris-btn"
+                    onClick={() => void handleStartTotpSetup("password")}
+                  >
+                    <KeyIcon size={12} /> Set up Password Authenticator
+                  </button>
+                )
               ) : null}
             </div>
 
             {/* Enrollment status */}
-            <div>
-              <strong>Enrollment Status</strong>
-              <div style={{ marginTop: 4, display: "flex", gap: 24 }}>
-                <span>
+            <div style={{ marginTop: 10 }}>
+              <div className="polaris-subheading">Enrollment Status</div>
+              <div className="polaris-enrollment">
+                <span className="polaris-enrollment-item">
                   Identity (5-digit):{" "}
-                  {totpLoading
-                    ? "…"
-                    : identityTotpEnabled
-                      ? "✓ Enabled"
-                      : "✗ Not enrolled"}
+                  {totpLoading ? (
+                    "Loading…"
+                  ) : identityTotpEnabled ? (
+                    <span className="polaris-status-on" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                      <CheckIcon size={11} /> Enabled
+                    </span>
+                  ) : (
+                    <span className="polaris-status-off" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                      <TimesIcon size={11} /> Not enrolled
+                    </span>
+                  )}
                 </span>
-                <span>
+                <span className="polaris-enrollment-item">
                   Password (8-digit):{" "}
-                  {totpLoading
-                    ? "…"
-                    : passwordTotpEnabled
-                      ? "✓ Enabled"
-                      : "✗ Not enrolled"}
+                  {totpLoading ? (
+                    "Loading…"
+                  ) : passwordTotpEnabled ? (
+                    <span className="polaris-status-on" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                      <CheckIcon size={11} /> Enabled
+                    </span>
+                  ) : (
+                    <span className="polaris-status-off" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                      <TimesIcon size={11} /> Not enrolled
+                    </span>
+                  )}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* ── Rooms table (scrollable) ──────────────────────────── */}
-          <div className="sunken-panel" style={{ maxHeight: 300, overflow: "auto" }}>
-            <table className="interactive" style={{ width: "100%" }}>
+          {/* ── Rooms table ────────────────────────────────────────── */}
+          <div className="polaris-subheading" style={{ marginBottom: 4 }}>Room Management</div>
+          <div className="sunken-panel polaris-rooms-panel">
+            <table>
               <thead>
                 <tr>
                   <th>Room</th>
                   <th>Room ID</th>
                   <th>Members</th>
                   <th>Messages</th>
-                  <th>Last activity</th>
-                  <th />
+                  <th>Last Activity</th>
+                  <th style={{ width: 1 }} />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.roomId}>
                     <td>{row.roomName}</td>
-                    <td>
-                      <code style={{ fontSize: 12 }}>{row.roomCode}</code>
-                    </td>
-                    <td>{row.members}</td>
-                    <td>{row.messages}</td>
-                    <td>{formatWhen(row.lastActivity)}</td>
-                    <td>
-                      <button type="button" onClick={() => setPending(row)}>
-                        Delete
+                    <td><span className="polaris-room-code">{row.roomCode}</span></td>
+                    <td style={{ textAlign: "center" }}>{row.members}</td>
+                    <td style={{ textAlign: "center" }}>{row.messages}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{formatWhen(row.lastActivity)}</td>
+                    <td className="polaris-delete-btn">
+                      <button
+                        type="button"
+                        className="polaris-btn polaris-delete-action"
+                        onClick={() => setPending(row)}
+                      >
+                        <TrashIcon size={12} /> Delete
                       </button>
                     </td>
                   </tr>
                 ))}
                 {!busy && rows.length === 0 ? (
-                  <tr>
+                  <tr className="polaris-empty-row">
                     <td colSpan={6}>No rooms yet.</td>
                   </tr>
                 ) : null}
@@ -362,38 +417,64 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
 
           {/* ── Metrics ────────────────────────────────────────────── */}
           {metricsError ? (
-            <p role="alert" className="win-error" style={{ marginTop: 8 }}>
-              {metricsError}
+            <p role="alert" className="win-error" style={{ marginTop: 8, fontSize: 12 }}>
+              <AlertIcon size={12} /> {metricsError}
             </p>
           ) : metrics ? (
-            <div style={{ marginTop: 8 }}>
-              <strong>Infrastructure Metrics</strong>
-              <div className="sunken-panel" style={{ padding: 8, marginTop: 4 }}>
-                <p style={{ margin: 0 }}>
-                  Database: {formatMeasured(metrics.database.bytes, formatBytes)} ·{" "}
-                  {formatMeasured(metrics.database.connections)} /{" "}
-                  {formatMeasured(metrics.database.maxConnections)} connections ·{" "}
-                  Cache: {formatMeasured(metrics.database.cacheHitPercent, (n) => `${n}%`)}
-                </p>
-                <p style={{ margin: "4px 0 0" }}>
-                  Storage: {formatMeasured(metrics.storage.totalBytes, formatBytes)} ·{" "}
-                  {formatMeasured(metrics.storage.fileCount)} files ·{" "}
-                  {formatMeasured(metrics.storage.objectCount)} objects
-                </p>
+            <div style={{ marginTop: 12 }}>
+              <div className="polaris-heading" style={{ marginBottom: 4 }}>
+                <DatabaseIcon size={14} /> Infrastructure Metrics
+              </div>
+              <div className="sunken-panel" style={{ padding: 0 }}>
+                <div className="polaris-metrics-grid">
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">Database Size</p>
+                    <p className="polaris-metric-value">{formatMeasured(metrics.database.bytes, formatBytes)}</p>
+                  </div>
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">Connections</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.database.connections)} / {formatMeasured(metrics.database.maxConnections)}
+                    </p>
+                  </div>
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">Cache Hit</p>
+                    <p className="polaris-metric-value">{formatMeasured(metrics.database.cacheHitPercent, (n) => `${n}%`)}</p>
+                  </div>
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">
+                      <HardDriveIcon size={11} /> Storage
+                    </p>
+                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.totalBytes, formatBytes)}</p>
+                  </div>
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">Files</p>
+                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.fileCount)}</p>
+                  </div>
+                  <div className="polaris-metric">
+                    <p className="polaris-metric-label">Objects</p>
+                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.objectCount)}</p>
+                  </div>
+                </div>
               </div>
             </div>
           ) : null}
 
-          {/* Version */}
-          <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`} style={{ marginTop: 8 }}>
-            v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
-          </p>
+          {/* ── Footer ─────────────────────────────────────────────── */}
+          <div className="polaris-footer" title={`Built ${__BUILD_TIME__} UTC`}>
+            <span className="polaris-footer-item">v{__APP_VERSION__}</span>
+            <span className="polaris-footer-item">Build {__BUILD_LABEL__}</span>
+            <span className="polaris-footer-item">Room: {roomId}</span>
+          </div>
         </div>
-        <div className="status-bar">
-          <p className="status-bar-field">POLARIS</p>
+        <div className="status-bar polaris-status-bar">
           <p className="status-bar-field">
-            Identity: {identityTotpEnabled ? "on" : "off"} · Password TOTP:{" "}
-            {passwordTotpEnabled ? "on" : "off"}
+            <ShieldIcon size={11} /> POLARIS
+          </p>
+          <p className="status-bar-field">
+            Identity: <StatusBadge enabled={identityTotpEnabled} label={identityTotpEnabled ? "ON" : "OFF"} />
+            {"  "}
+            Password: <StatusBadge enabled={passwordTotpEnabled} label={passwordTotpEnabled ? "ON" : "OFF"} />
           </p>
         </div>
       </div>
@@ -405,7 +486,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
           role="dialog"
           aria-label={`Set up ${totpSetup.kind} authenticator`}
         >
-          <div className="window win-dialog">
+          <div className="window win-dialog" style={{ width: "min(440px, 100%)" }}>
             <div className="title-bar">
               <div className="title-bar-text">
                 {totpSetup.kind === "identity"
@@ -417,20 +498,19 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               </div>
             </div>
             <div className="window-body">
-              <p style={{ marginTop: 0 }}>
+              <p style={{ marginTop: 0, fontSize: 12 }}>
                 {totpSetup.kind === "identity"
-                  ? "Scan this QR code with your authenticator app. It creates a 5-digit code that you append to the room name at login (e.g. polaris-72943)."
+                  ? "Scan this QR code with your authenticator app. It creates a 5-digit code that you append to the room name at login."
                   : "Scan this QR code with your authenticator app. It creates an 8-digit code that you enter alongside your password at login."}
               </p>
-              <p className="win-hint" style={{ marginTop: 0 }}>
+              <p className="win-hint">
                 Both entries appear separately in your app — look for{" "}
                 <strong>WindowChat: {roomName} (identity)</strong> and{" "}
                 <strong>WindowChat: {roomName} (password)</strong>. Most authenticator apps
-                (Google Authenticator, Microsoft Authenticator, Authy, 1Password, Bitwarden)
                 support multiple entries with different digit counts.
               </p>
               {totpSetup.qrDataUrl ? (
-                <div style={{ textAlign: "center", margin: "8px 0" }}>
+                <div className="polaris-qr-wrap">
                   <img
                     src={totpSetup.qrDataUrl}
                     alt="QR code for authenticator enrollment"
@@ -440,13 +520,14 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 </div>
               ) : null}
               <div className="sunken-panel" style={{ padding: 8 }}>
-                <p style={{ margin: 0 }}>
-                  <strong>Manual entry (if you can't scan):</strong>
+                <p style={{ margin: 0, fontSize: 11, fontWeight: 700 }}>
+                  Manual entry (if you can't scan):
                 </p>
                 <p
                   style={{
                     margin: "4px 0 0",
                     fontFamily: "monospace",
+                    fontSize: 12,
                     wordBreak: "break-all",
                   }}
                 >
@@ -459,7 +540,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               </div>
               <form onSubmit={handleConfirmTotp}>
                 <div className="field-row-stacked" style={{ width: "100%", marginTop: 8 }}>
-                  <label htmlFor="totp-verify">
+                  <label htmlFor="totp-verify" style={{ fontSize: 12 }}>
                     Enter the {totpSetup.kind === "identity" ? 5 : 8}-digit code from your
                     authenticator to verify and enable:
                   </label>
@@ -478,8 +559,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   />
                 </div>
                 {totpSetup.error ? (
-                  <p className="win-error" style={{ marginTop: 4 }}>
-                    {totpSetup.error}
+                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                    <AlertIcon size={12} /> {totpSetup.error}
                   </p>
                 ) : null}
                 <div className="win-dialog-actions">
@@ -488,15 +569,15 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   </button>
                   <button
                     type="submit"
-                    className="default"
+                    className="default polaris-btn"
                     disabled={totpSetup.busy || totpSetup.code.trim().length === 0}
                   >
-                    {totpSetup.busy ? "Verifying…" : "Verify & Enable"}
+                    <CheckIcon size={12} /> {totpSetup.busy ? "Verifying…" : "Verify & Enable"}
                   </button>
                 </div>
               </form>
-              <p className="win-hint" style={{ marginTop: 8 }}>
-                ⚠ The secret is shown only during setup. After you click Verify &amp; Enable,
+              <p className="win-hint" style={{ marginTop: 8, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                <AlertIcon size={12} /> The secret is shown only during setup. After you click Verify &amp; Enable,
                 it can never be viewed again. If you lose access to your authenticator, use the
                 recovery phrase to reclaim admin access.
               </p>
@@ -523,14 +604,14 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               </div>
             </div>
             <div className="window-body">
-              <p style={{ marginTop: 0 }}>
+              <p style={{ marginTop: 0, fontSize: 12 }}>
                 Enter the current {resetKind === "identity" ? "5-digit" : "8-digit"} code from
                 your authenticator to reset this mechanism. After resetting, you can set it up
                 again with a new secret.
               </p>
               <form onSubmit={handleResetTotp}>
                 <div className="field-row-stacked" style={{ width: "100%" }}>
-                  <label htmlFor="reset-code">Current code:</label>
+                  <label htmlFor="reset-code" style={{ fontSize: 12 }}>Current code:</label>
                   <input
                     id="reset-code"
                     type="text"
@@ -543,8 +624,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   />
                 </div>
                 {resetError ? (
-                  <p className="win-error" style={{ marginTop: 4 }}>
-                    {resetError}
+                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                    <AlertIcon size={12} /> {resetError}
                   </p>
                 ) : null}
                 <div className="win-dialog-actions">
@@ -553,9 +634,10 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   </button>
                   <button
                     type="submit"
+                    className="polaris-btn"
                     disabled={resetBusy || resetCode.trim().length === 0}
                   >
-                    {resetBusy ? "Verifying…" : "Reset"}
+                    <RefreshIcon size={12} /> {resetBusy ? "Verifying…" : "Reset"}
                   </button>
                 </div>
               </form>
