@@ -232,6 +232,7 @@ export type Database = {
           is_site_admin: boolean
           name: string | null
           password_hash: string | null
+          totp_secret: string | null
           was_ever_encrypted: boolean
         }
         Insert: {
@@ -244,6 +245,7 @@ export type Database = {
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          totp_secret?: string | null
           was_ever_encrypted?: boolean
         }
         Update: {
@@ -256,6 +258,7 @@ export type Database = {
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
+          totp_secret?: string | null
           was_ever_encrypted?: boolean
         }
         Relationships: []
@@ -319,6 +322,22 @@ export type Database = {
         Args: { p_new_password: string; p_room_id: string }
         Returns: boolean
       }
+      verify_totp_code: {
+        Args: { p_secret_hex: string; p_code: string }
+        Returns: boolean
+      }
+      room_has_totp: {
+        Args: { p_room_id: string }
+        Returns: boolean
+      }
+      enable_room_totp: {
+        Args: { p_room_id: string; p_secret_hex: string; p_code: string }
+        Returns: boolean
+      }
+      disable_room_totp: {
+        Args: { p_room_id: string; p_code: string }
+        Returns: boolean
+      }
       create_room: {
         Args: {
           p_encryption_enabled?: boolean
@@ -350,7 +369,7 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
       join_room: {
-        Args: { p_password: string; p_room_id: string }
+        Args: { p_password: string; p_room_id: string; p_totp_code?: string | null }
         Returns: boolean
       }
       kick_room_member: {
@@ -362,7 +381,7 @@ export type Database = {
         Returns: boolean
       }
       reclaim_admin: {
-        Args: { p_recovery_phrase: string; p_room_id: string }
+        Args: { p_recovery_phrase: string; p_room_id: string; p_totp_code?: string | null }
         Returns: boolean
       }
       rotate_message_content: {
