@@ -674,13 +674,20 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     await uploadAndSend(blob, `snapshot-${Date.now()}.jpg`, "image");
   }
 
-  async function handleVoice(blob: Blob, durationSeconds: number) {
-    setVoiceOpen(false);
+  async function handleVoice(blob: Blob, durationSeconds: number): Promise<boolean> {
     if (blob.size > MAX_FILE_BYTES) {
       setWarning("That recording is larger than 10 MB. Please record a shorter message.");
-      return;
+      setVoiceOpen(false);
+      return false;
     }
-    await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio", durationSeconds);
+    try {
+      await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio", durationSeconds);
+      setVoiceOpen(false);
+      return true;
+    } catch {
+      // Keep the modal open so the user sees the error and can retry.
+      return false;
+    }
   }
 
   async function handleChangePassword() {
