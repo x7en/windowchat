@@ -1,5 +1,19 @@
-# Historical migrations only
+# Legacy Migrations — DO NOT USE
 
-These are the original 13 migrations, unchanged and outside the active CLI migration directory. They correspond to the previous deployment, not the fresh installation. Do not replay them on a new server: they include example data and replace unrelated Storage policies.
+These migrations are from an earlier, insecure version of the app. They are
+kept only for historical reference and are **not** run by the Supabase CLI.
 
-The new baseline is in [../migrations/](../migrations/). It is not an upgrade for an existing deployment. Do not point it at the previous project or repair migration history to force it through.
+## Security issues in these files
+
+- `20260728...sql` stores a **plaintext password** (`secret123`) directly
+  in the `password_hash` column without hashing.
+- Messages had **no RLS** — "Anyone can read messages" / "Anyone can post
+  messages" policies granted access to the `anon` role.
+- Storage had **public read/upload** policies with no membership check.
+
+## Current secure migrations
+
+The active migrations in `supabase/migrations/` use bcrypt hashing
+(`extensions.crypt` + `gen_salt('bf')`), per-user rate limiting, RLS on
+every table, and membership-checked storage policies. Only those migrations
+are applied to new deployments.
