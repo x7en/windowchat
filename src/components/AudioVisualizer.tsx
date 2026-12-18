@@ -1,59 +1,47 @@
 /**
- * Retro audio visualizer for the voice recorder.
+ * Pixel-art audio visualizer for the voice recorder.
  *
- * Uses the Web Audio API AnalyserNode to read real-time frequency data
- * from the microphone stream and renders it as a horizontal row of
- * animated vertical bars — a classic equalizer display.
+ * Renders a retro CRT-style waveform on a low-resolution internal canvas
+ * that is scaled up with image-rendering: pixelated — producing authentic
+ * chunky pixels with no anti-aliasing.
  *
- * Design goals:
- *  - Each bar represents a frequency band; bars rise and fall with the
- *    actual audio content (low frequencies on the left, highs on right).
- *  - Speaking loudly produces taller, more energetic bars.
- *  - Speaking softly produces smaller movements.
- *  - Silence produces a subtle idle shimmer — never completely frozen.
- *  - No random/fake data: every bar height comes from getByteFrequencyData.
+ * Two layers:
+ *  1. Frequency bars (background) — a row of vertical bars driven by
+ *     getByteFrequencyData, drawn as discrete pixel blocks.
+ *  2. Waveform line (foreground) — the actual audio waveform from
+ *     getByteTimeDomainData, drawn as connected pixel dots.
  *
- * Visual style: retro green-on-black CRT aesthetic with a pixel glow,
- * complementing the Windows 98 / MSN Messenger interface.
+ * Both are driven entirely by real microphone input — no fake data.
  */
 
 import { useEffect, useRef } from "react";
 
 interface AudioVisualizerProps {
-  /** The MediaStream from getUserMedia — must be the recording stream. */
   stream: MediaStream | null;
-  /** Whether recording is active (drives the animation loop). */
   active: boolean;
-  /** Whether the visualizer is paused (recording paused). */
   paused?: boolean;
-  /** Height of the visualizer canvas in CSS pixels. */
   height?: number;
 }
 
-/** Number of bars — chosen to look good across desktop/tablet/mobile. */
-const NUM_BARS = 40;
-/** Vertical resolution of each bar in canvas pixels. */
-const BAR_STEPS = 24;
+// Internal pixel grid resolution. The canvas is drawn at this size and
+// scaled up via CSS — this is what gives the chunky pixel look.
+const GRID_W = 96;
+const GRID_H = 24;
 
-/** Retro green palette — each "step" up the bar gets a slightly brighter green. */
-const STEP_COLORS: string[] = (() => {
-  const colors: string[] = [];
-  for (let i = 0; i < BAR_STEPS; i++) {
-    const t = i / (BAR_STEPS - 1);
-    // Interpolate from dark green (#003300) to bright green (#00FF44)
-    const r = Math.round(0 + t * 0);
-    const g = Math.round(51 + t * 204);
-    const b = Math.round(0 + t * 68);
-    colors.push(`rgb(${r},${g},${b})`);
-  }
-  return colors;
-})();
+// Retro green phosphor palette.
+const COLOR_BG = "#000000";
+const COLOR_BAR_LOW = "#003300";
+const COLOR_BAR_MID = "#008800";
+const COLOR_BAR_HIGH = "#00CC00";
+const COLOR_WAVE = "#00FF44";
+const COLOR_WAVE_DIM = "#00AA33";
+const COLOR_PEAK = "#88FF88";
 
 export function AudioVisualizer({
   stream,
   active,
   paused = false,
-  height = 64,
+  height = 72,
 }: AudioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -61,13 +49,6 @@ export function AudioVisualizer({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const rafRef = useRef<number | null>(null);
-
-  // Per-bar smoothed levels (for natural rise/fall).
-  const levelsRef = useRef<Float32Array>(new Float32Array(NUM_BARS));
-  // Peak-hold values for the little caps above each bar.
-  const peaksRef = useRef<Float32Array>(new Float32Array(NUM_BARS));
-  const peakDecayRef = useRef<Float32Array>(new Float32Array(NUM_BARS));
-  // Phase for the idle shimmer animation.
   const phaseRef = useRef(0);
 
   // ── AnalyserNode setup ────────────────────────────────────────────
@@ -81,9 +62,8 @@ export function AudioVisualizer({
     const ctx = new AudioCtx();
     const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
-    // fftSize=128 → 64 frequency bins. We map these onto NUM_BARS bars.
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.75;
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.7;
     source.connect(analyser);
 
     audioCtxRef.current = ctx;
@@ -100,167 +80,137 @@ export function AudioVisualizer({
     };
   }, [stream]);
 
-  // ── Canvas resize (responsive) ────────────────────────────────────
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-
-    function resize() {
-      if (!canvas || !container) return;
-      const dpr = window.devicePixelRatio || 1;
-      const w = container.clientWidth;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${height}px`;
-      const ctx = canvas.getContext("2d");
-      if (ctx) ctx.scale(dpr, dpr);
-    }
-
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(container);
-    return () => ro.disconnect();
-  }, [height]);
-
   // ── Animation loop ────────────────────────────────────────────────
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    const levels = levelsRef.current;
-    const peaks = peaksRef.current;
-    const peakDecay = peakDecayRef.current;
+    // The internal canvas is always GRID_W × GRID_H pixels.
+    // CSS scales it up to fill the container width.
+    canvas.width = GRID_W;
+    canvas.height = GRID_H;
+
+    const analyser = analyserRef.current;
+    const freqBins = analyser ? analyser.frequencyBinCount : 128;
+    const freqData = new Uint8Array(new ArrayBuffer(freqBins));
+    const waveData = new Uint8Array(new ArrayBuffer(analyser?.fftSize ?? 256));
 
     function loop() {
-      const ctx = canvas?.getContext("2d");
-      if (!ctx || !canvas) {
-        rafRef.current = requestAnimationFrame(loop);
-        return;
-      }
+      phaseRef.current += 0.05;
 
-      const cssW = canvas.clientWidth;
-      const cssH = canvas.clientHeight;
-      phaseRef.current += 0.04;
-
-      // Get frequency data from the analyser.
-      const analyser = analyserRef.current;
-      const numBins = analyser ? analyser.frequencyBinCount : 32;
-      const freqData = new Uint8Array(new ArrayBuffer(numBins));
+      // ── Clear background ──────────────────────────────────────────
+      ctx!.fillStyle = COLOR_BG;
+      ctx!.fillRect(0, 0, GRID_W, GRID_H);
 
       const isActive = active && !paused && analyser;
 
       if (isActive && analyser) {
         analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(waveData);
       }
 
-      // Map frequency bins onto bars. We use a logarithmic-ish mapping
-      // so the lower frequencies (where voice energy is concentrated)
-      // get more bars, and the high frequencies get fewer.
-      const binCount = freqData.length || 32;
+      const midY = GRID_H / 2;
 
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      // Background — subtle dark gradient.
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, cssH);
-      bgGrad.addColorStop(0, "#0a0f0a");
-      bgGrad.addColorStop(1, "#000500");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, cssW, cssH);
-
-      // Center reference line (faint).
-      ctx.fillStyle = "rgba(0,255,68,0.05)";
-      ctx.fillRect(0, cssH / 2 - 1, cssW, 1);
-
-      const gap = 2;
-      const barW = (cssW - gap * (NUM_BARS - 1)) / NUM_BARS;
-      const usableH = cssH - 4; // leave 2px padding top and bottom
-      const midY = cssH / 2;
-
-      for (let i = 0; i < NUM_BARS; i++) {
-        // Logarithmic frequency mapping.
-        const ratio = i / NUM_BARS;
+      // ── Layer 1: Frequency bars (background, dimmer) ─────────────
+      // Map frequency bins onto the grid columns.
+      const numBarCols = Math.floor(GRID_W / 2); // every 2px = one bar
+      for (let col = 0; col < numBarCols; col++) {
+        const ratio = col / numBarCols;
+        // Logarithmic mapping — more resolution for low frequencies.
         const binIdx = Math.min(
-          binCount - 1,
-          Math.floor(Math.pow(ratio, 1.5) * binCount),
+          freqBins - 1,
+          Math.floor(Math.pow(ratio, 1.4) * (freqBins * 0.7)),
         );
-        const nextBinIdx = Math.min(
-          binCount - 1,
-          Math.floor(Math.pow((i + 1) / NUM_BARS, 1.5) * binCount),
+        const nextIdx = Math.min(
+          freqBins - 1,
+          Math.floor(Math.pow((col + 1) / numBarCols, 1.4) * (freqBins * 0.7)),
         );
 
-        // Average the bins covered by this bar.
         let raw = 0;
         let count = 0;
-        for (let b = binIdx; b <= nextBinIdx; b++) {
-          raw += freqData[b] || 0;
+        for (let b = binIdx; b <= nextIdx; b++) {
+          raw += isActive ? freqData[b] : 0;
           count++;
         }
-        raw = count > 0 ? raw / count / 255 : 0; // 0..1
+        raw = count > 0 ? raw / count / 255 : 0;
 
-        let target: number;
-
+        let level: number;
         if (isActive) {
-          // Boost the signal slightly so soft speech is visible.
-          target = Math.min(1, raw * 1.6);
+          level = Math.min(1, raw * 1.8);
         } else {
-          // Idle shimmer — subtle sine wave movement, never frozen.
+          // Idle shimmer — subtle, never frozen.
           const shimmer =
-            Math.sin(phaseRef.current + i * 0.35) * 0.5 +
-            Math.sin(phaseRef.current * 0.7 + i * 0.15) * 0.5;
-          target = 0.04 + Math.abs(shimmer) * 0.03;
+            Math.sin(phaseRef.current + col * 0.3) * 0.5 +
+            Math.sin(phaseRef.current * 0.6 + col * 0.12) * 0.5;
+          level = 0.03 + Math.abs(shimmer) * 0.04;
         }
 
-        // Smooth the bar: fast attack, slow decay.
-        const prev = levels[i];
-        if (target > prev) {
-          // Attack — rise quickly.
-          levels[i] = prev + (target - prev) * 0.45;
-        } else {
-          // Decay — fall gradually.
-          levels[i] = prev + (target - prev) * 0.15;
-        }
+        const barH = Math.round(level * (GRID_H / 2 - 1));
+        if (barH < 1) continue;
 
-        const level = levels[i];
-        const barH = level * usableH;
+        const x = col * 2;
 
-        // Peak-hold cap.
-        if (level > peaks[i]) {
-          peaks[i] = level;
-          peakDecay[i] = 0;
-        } else {
-          peakDecay[i] += 0.012;
-          peaks[i] = Math.max(level, peaks[i] - peakDecay[i]);
-        }
-
-        const x = i * (barW + gap);
-
-        // Draw mirrored bars (up and down from center) for a waveform look.
-        const topHalf = barH / 2;
-        const stepsLit = Math.ceil(level * BAR_STEPS);
-
-        for (let s = 0; s < stepsLit; s++) {
-          const stepH = (usableH / 2) / BAR_STEPS;
-          const yUp = midY - (s + 1) * stepH;
-          const yDown = midY + s * stepH;
-          const colorIdx = Math.min(s, STEP_COLORS.length - 1);
-          ctx.fillStyle = STEP_COLORS[colorIdx];
+        // Draw the bar as pixel blocks (up and down from center).
+        for (let py = 0; py < barH; py++) {
+          const intensity = py / Math.max(1, barH - 1);
+          let color: string;
+          if (intensity < 0.4) {
+            color = COLOR_BAR_LOW;
+          } else if (intensity < 0.75) {
+            color = COLOR_BAR_MID;
+          } else {
+            color = COLOR_BAR_HIGH;
+          }
           // Upper half
-          ctx.fillRect(x, yUp, barW, stepH + 0.5);
+          ctx!.fillStyle = color;
+          ctx!.fillRect(x, midY - 1 - py, 2, 1);
           // Lower half (mirrored)
-          ctx.fillRect(x, yDown, barW, stepH + 0.5);
-        }
-
-        // Peak cap — bright pixel line.
-        const peakY = midY - peaks[i] * (usableH / 2);
-        const peakYBottom = midY + peaks[i] * (usableH / 2);
-        ctx.fillStyle = "rgba(180,255,180,0.7)";
-        if (peaks[i] > 0.02) {
-          ctx.fillRect(x, peakY - 1, barW, 2);
-          ctx.fillRect(x, peakYBottom - 1, barW, 2);
+          ctx!.fillRect(x, midY + py, 2, 1);
         }
       }
+
+      // ── Layer 2: Waveform line (foreground, bright) ──────────────
+      // Draw the actual audio waveform as connected pixels across the grid.
+      if (isActive && analyser) {
+        const waveLen = waveData.length;
+        for (let col = 0; col < GRID_W; col++) {
+          const sampleIdx = Math.floor((col / GRID_W) * waveLen);
+          const sample = waveData[sampleIdx] ?? 128;
+          // Convert 0-255 byte data to -1..1 amplitude.
+          const amplitude = (sample - 128) / 128;
+          const y = Math.round(midY + amplitude * (GRID_H / 2 - 1));
+
+          // Bright waveform pixel
+          ctx!.fillStyle = COLOR_WAVE;
+          ctx!.fillRect(col, y, 1, 1);
+
+          // Glow — dimmer pixels above and below
+          if (y > 0) {
+            ctx!.fillStyle = COLOR_WAVE_DIM;
+            ctx!.fillRect(col, y - 1, 1, 1);
+          }
+          if (y < GRID_H - 1) {
+            ctx!.fillStyle = COLOR_WAVE_DIM;
+            ctx!.fillRect(col, y + 1, 1, 1);
+          }
+        }
+      } else {
+        // Idle waveform — gentle sine wave
+        for (let col = 0; col < GRID_W; col++) {
+          const wave =
+            Math.sin(phaseRef.current + col * 0.2) * 0.3 +
+            Math.sin(phaseRef.current * 0.5 + col * 0.08) * 0.15;
+          const y = Math.round(midY + wave * (GRID_H / 2 - 2));
+          ctx!.fillStyle = COLOR_WAVE_DIM;
+          ctx!.fillRect(col, y, 1, 1);
+        }
+      }
+
+      // ── Center line (faint) ──────────────────────────────────────
+      ctx!.fillStyle = "rgba(0,255,68,0.08)";
+      ctx!.fillRect(0, midY, GRID_W, 1);
 
       rafRef.current = requestAnimationFrame(loop);
     }
@@ -276,7 +226,16 @@ export function AudioVisualizer({
 
   return (
     <div ref={containerRef} className="win-viz-container">
-      <canvas ref={canvasRef} className="win-viz-canvas" aria-label="Audio level" />
+      <canvas
+        ref={canvasRef}
+        className="win-viz-canvas"
+        aria-label="Audio level"
+        style={{
+          width: "100%",
+          height: `${height}px`,
+          imageRendering: "pixelated",
+        }}
+      />
     </div>
   );
 }
