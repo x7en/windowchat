@@ -229,6 +229,7 @@ export type Database = {
           created_by: string | null
           encryption_enabled: boolean
           id: string
+          identity_totp_secret: string | null
           is_site_admin: boolean
           name: string | null
           password_hash: string | null
@@ -242,6 +243,7 @@ export type Database = {
           created_by?: string | null
           encryption_enabled?: boolean
           id: string
+          identity_totp_secret?: string | null
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
@@ -255,6 +257,7 @@ export type Database = {
           created_by?: string | null
           encryption_enabled?: boolean
           id?: string
+          identity_totp_secret?: string | null
           is_site_admin?: boolean
           name?: string | null
           password_hash?: string | null
@@ -370,7 +373,7 @@ export type Database = {
       is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string; p_totp_code?: string | null }
-        Returns: boolean
+        Returns: string
       }
       kick_room_member: {
         Args: { p_room_id: string; p_user_id: string }
@@ -382,8 +385,15 @@ export type Database = {
       }
       reclaim_admin: {
         Args: { p_recovery_phrase: string; p_room_id: string; p_totp_code?: string | null }
+        Returns: string
+      }
+      verify_identity_totp: { Args: { p_secret_hex: string; p_code: string }; Returns: boolean }
+      room_has_identity_totp: { Args: { p_room_id: string }; Returns: boolean }
+      enable_identity_totp: {
+        Args: { p_room_id: string; p_secret_hex: string; p_code: string }
         Returns: boolean
       }
+      disable_identity_totp: { Args: { p_room_id: string; p_code: string }; Returns: boolean }
       rotate_message_content: {
         Args: { p_room_id: string; p_updates: unknown }
         Returns: number

@@ -95,6 +95,13 @@ async function createTotpDb() {
   );
   await db.exec(totpSql);
 
+  // Run the POLARIS dual TOTP migration (changes join_room return type to text)
+  const polarisSql = await readFile(
+    new URL("../supabase/migrations/20261220000000_polaris_dual_totp.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(polarisSql);
+
   return db;
 }
 
@@ -261,21 +268,21 @@ test("join_room with TOTP enabled requires a valid code", async () => {
   );
   await db.query("RESET ROLE");
 
-  // Another user tries to join without TOTP code — should fail
+  // Another user tries to join without TOTP code — should fail (returns null)
   await setCurrentUser(db, userId);
   await db.query("SET ROLE authenticated");
   const { rows: noCode } = await db.query(
     "SELECT public.join_room('secure-room', 'pass123', NULL) as ok",
   );
-  assert.ok(!noCode[0].ok, "join_room without TOTP code should fail");
+  assert.equal(noCode[0].ok, null, "join_room without TOTP code should return null");
 
-  // Join with valid TOTP code — should succeed
+  // Join with valid TOTP code — should succeed (returns the room ID)
   const code2 = computeTotp(secretHex);
   const { rows: withCode } = await db.query(
     "SELECT public.join_room('secure-room', 'pass123', $1) as ok",
     [code2],
   );
-  assert.ok(withCode[0].ok, "join_room with valid TOTP code should succeed");
+  assert.equal(withCode[0].ok, "secure-room", "join_room with valid TOTP code should return the room ID");
 
   await db.query("RESET ROLE");
 });
