@@ -1,29 +1,33 @@
 /**
- * Sound-Recorder-style pixel waveform visualizer.
+ * Audacity-grade pixel waveform visualizer.
  *
- * Renders a scrolling column-based waveform on a low-resolution canvas
- * (backing store = cssSize/3) upscaled with image-rendering: pixelated.
+ * Renders an asymmetric two-tone scrolling waveform on a 1px-per-column
+ * canvas, upscaled with image-rendering: pixelated.
  *
  * AUDIO
  *  - Creates its own AudioContext + AnalyserNode from the recording stream.
  *  - Calls ctx.resume() — mobile Chrome starts suspended.
- *  - fftSize=2048, smoothingTimeConstant=0.55.
- *  - Reads getByteTimeDomainData every frame.
+ *  - fftSize=1024, smoothingTimeConstant=0 (raw, spiky).
+ *  - Reads getByteTimeDomainData every animation frame (~16ms).
+ *  - One column per frame.
  *  - NEVER connects the mic to ctx.destination.
  *  - On cleanup: disconnects nodes + closes ctx + cancels rAF.
  *    Does NOT stop stream tracks — MediaRecorder owns the stream.
  *
- * RENDERING
- *  - Panel background #9a9a9a with grid lines and center line.
- *  - White (#f4f4f4) vertical bars mirrored around center, 1 low-res px wide.
- *  - Every ~45ms pushes one column with mandatory boost + floor so quiet
- *    speech fills >=25% of panel height — never a flat line.
- *  - Fills left-to-right, scrolls left when full.
- *  - Blue (#1084d0) 1px playhead at the write position.
+ * PER COLUMN
+ *  - Computes true max, min, and RMS of the time-domain window.
+ *  - Shapes each: (min(1, dev*2.2))^0.7; blends 15% with previous column;
+ *    floor 0.008.
+ *
+ * RENDERING (Audacity two-tone look)
+ *  - Peak envelope filled navy #000080 from -min to +max.
+ *  - Lighter periwinkle #8a8ae0 RMS body inside the envelope.
+ *  - Panel white #fbfbfe; horizontal guides at ±0.5 (#dcdcec) and ±0.25
+ *    (#ececf6); center line #a9a9c9; no vertical grid.
+ *  - 1px #1084d0 playhead at the write position.
  *
  * BEHAVIOR
- *  - Pause freezes columns; Resume continues; Stop keeps the waveform;
- *    Cancel / new recording clears it (via resetKey prop).
+ *  - Pause freezes; Stop keeps the waveform; Cancel / new clears.
  *  - ResizeObserver keeps the canvas sized.
  *  - Single rAF loop — no stacking on reopen.
  */
@@ -34,23 +38,30 @@ interface AudioVisualizerProps {
   stream: MediaStream | null;
   active: boolean;
   paused?: boolean;
-  /** Increments on each new recording -> clears columns. */
+  /** Increments on each new recording → clears columns. */
   resetKey?: number;
   height?: number;
 }
 
 // ── Colors (per spec) ──────────────────────────────────────────────
-const PANEL_BG = "#9a9a9a";
-const GRID_MINOR = "#909090"; // every 4 low-res px
-const GRID_MAJOR = "#7a7a7a"; // every 20 low-res px
-const CENTER_LINE = "#707070";
-const WAVE_COLOR = "#f4f4f4";
+const PANEL_BG = "#fbfbfe";
+const GUIDE_HALF = "#dcdcec"; // ±0.5
+const GUIDE_QUARTER = "#ececf6"; // ±0.25
+const CENTER_LINE = "#a9a9c9";
+const PEAK_FILL = "#000080"; // navy peak envelope
+const RMS_FILL = "#8a8ae0"; // periwinkle RMS body
 const PLAYHEAD = "#1084d0";
 
-// Backing store = cssSize / PIXEL_SCALE.  3 -> each pixel is 3x3 screen px.
-const PIXEL_SCALE = 3;
-// Column push interval (ms).
-const PUSH_INTERVAL = 45;
+// pixel:1 — backing store = cssWidth × cssHeight (1px columns).
+// Upscaled visually is not needed at pixel:1, but we keep pixelated
+// rendering so integer coordinates stay crisp.
+const PUSH_INTERVAL = 0; // one column per animation frame (~16ms)
+
+interface Column {
+  max: number; // shaped max amplitude (0..1)
+  min: number; // shaped min amplitude (0..1)
+  rms: number; // shaped rms amplitude (0..1)
+}
 
 export function AudioVisualizer({
   stream,
@@ -70,22 +81,23 @@ export function AudioVisualizer({
   // rAF handle
   const rafRef = useRef<number | null>(null);
 
-  // Scrolling waveform columns (0..1 amplitude each)
-  const columnsRef = useRef<number[]>([]);
-  const prevColumnRef = useRef(0);
+  // Scrolling waveform columns
+  const columnsRef = useRef<Column[]>([]);
+  const prevMaxRef = useRef(0);
+  const prevMinRef = useRef(0);
+  const prevRmsRef = useRef(0);
   const lastPushRef = useRef(0);
 
-  // Low-res canvas dimensions
+  // Canvas dimensions
   const gridWRef = useRef(0);
   const gridHRef = useRef(0);
 
-  // Pre-allocated time-domain buffer (sized to fftSize = 2048).
-  // Backed by a real ArrayBuffer so getByteTimeDomainData accepts it.
+  // Pre-allocated time-domain buffer (sized to fftSize = 1024).
   const waveDataRef = useRef<Uint8Array<ArrayBuffer>>(
-    new Uint8Array(new ArrayBuffer(2048)),
+    new Uint8Array(new ArrayBuffer(1024)),
   );
 
-  // Prop refs so the draw-loop effect (deps: []) always reads fresh values
+  // Prop refs so the draw-loop effect (deps: []) always reads fresh values.
   const activeRef = useRef(active);
   activeRef.current = active;
   const pausedRef = useRef(paused);
@@ -102,15 +114,15 @@ export function AudioVisualizer({
     const ctx = new AudioCtx();
 
     // Mobile Chrome starts the context suspended.  Resume it — this runs
-    // in the user-gesture chain (Record click -> getUserMedia -> stream).
+    // in the user-gesture chain (Record click → getUserMedia → stream).
     if (ctx.state === "suspended") {
       void ctx.resume();
     }
 
     const src = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    analyser.smoothingTimeConstant = 0.55;
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0; // raw, spiky
     src.connect(analyser);
     // NEVER connect to ctx.destination — prevents mic feedback.
 
@@ -140,7 +152,9 @@ export function AudioVisualizer({
   // ── Clear columns on new recording ────────────────────────────────
   useEffect(() => {
     columnsRef.current = [];
-    prevColumnRef.current = 0;
+    prevMaxRef.current = 0;
+    prevMinRef.current = 0;
+    prevRmsRef.current = 0;
     lastPushRef.current = 0;
   }, [resetKey]);
 
@@ -153,8 +167,8 @@ export function AudioVisualizer({
     function resize() {
       if (!canvas || !container) return;
       const cssW = container.clientWidth;
-      const w = Math.max(1, Math.floor(cssW / PIXEL_SCALE));
-      const h = Math.max(1, Math.floor(height / PIXEL_SCALE));
+      const w = Math.max(1, Math.floor(cssW));
+      const h = Math.max(1, Math.floor(height));
       canvas.width = w;
       canvas.height = h;
       canvas.style.width = `${cssW}px`;
@@ -173,6 +187,14 @@ export function AudioVisualizer({
     return () => ro.disconnect();
   }, [height]);
 
+  // ── Shape helper ──────────────────────────────────────────────────
+  // (min(1, dev*2.2))^0.7; blend 15% with previous; floor 0.008.
+  function shape(dev: number, prev: number): number {
+    const shaped = Math.pow(Math.min(1, dev * 2.2), 0.7);
+    const blended = shaped * 0.85 + prev * 0.15;
+    return Math.max(blended, 0.008);
+  }
+
   // ── Draw loop — mounts once, reads everything from refs ───────────
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -188,43 +210,42 @@ export function AudioVisualizer({
       const isActive = activeRef.current && !pausedRef.current;
       const analyser = analyserRef.current;
 
-      // Read time-domain data every frame (per spec).
-      if (isActive && analyser) {
+      // Read time-domain data and push one column per animation frame.
+      if (isActive && analyser && now - lastPushRef.current >= PUSH_INTERVAL) {
+        lastPushRef.current = now;
         analyser.getByteTimeDomainData(waveDataRef.current);
+        const data = waveDataRef.current;
+        const len = data.length;
 
-        // Push one column every ~45ms.
-        if (now - lastPushRef.current >= PUSH_INTERVAL) {
-          lastPushRef.current = now;
-          const data = waveDataRef.current;
-
-          // peak = max(abs(sample - 128)) / 128
-          let peak = 0;
-          for (let i = 0; i < data.length; i++) {
-            const v = data[i] - 128;
-            if (v < 0) {
-              if (-v > peak) peak = -v;
-            } else {
-              if (v > peak) peak = v;
-            }
-          }
-          peak /= 128;
-
-          // amp = min(1, peak * 2.4)
-          const amp = Math.min(1, peak * 2.4);
-          // shaped = amp^0.65
-          const shaped = Math.pow(amp, 0.65);
-          // column = max(shaped, previousColumn * 0.5, 0.045)
-          const column = Math.max(shaped, prevColumnRef.current * 0.5, 0.045);
-          prevColumnRef.current = column;
-
-          // Fill left-to-right; scroll left when full.
-          const gridW = gridWRef.current;
-          const cols = columnsRef.current;
-          if (cols.length >= gridW) {
-            cols.shift();
-          }
-          cols.push(column);
+        // True max, min, and RMS of the time-domain window.
+        // Byte data is 0-255 centered at 128.  Convert to -1..1.
+        let maxVal = 0; // most positive
+        let minVal = 0; // most negative
+        let sumSq = 0;
+        for (let i = 0; i < len; i++) {
+          const v = (data[i] - 128) / 128; // -1..1
+          if (v > maxVal) maxVal = v;
+          if (v < minVal) minVal = v;
+          sumSq += v * v;
         }
+        const rms = Math.sqrt(sumSq / len);
+
+        // Shape each independently.
+        const sMax = shape(maxVal, prevMaxRef.current);
+        const sMin = shape(-minVal, prevMinRef.current); // minVal is negative
+        const sRms = shape(rms, prevRmsRef.current);
+
+        prevMaxRef.current = sMax;
+        prevMinRef.current = sMin;
+        prevRmsRef.current = sRms;
+
+        // Fill left→right; scroll left when full.
+        const gridW = gridWRef.current;
+        const cols = columnsRef.current;
+        if (cols.length >= gridW) {
+          cols.shift();
+        }
+        cols.push({ max: sMax, min: sMin, rms: sRms });
       }
 
       // ── Render ──────────────────────────────────────────────────
@@ -235,31 +256,53 @@ export function AudioVisualizer({
         return;
       }
 
-      const midY = Math.floor(h / 2);
+      const midY = h / 2;
+      const halfH = h / 2;
 
-      // Panel background
+      // Panel background — white
       ctx.fillStyle = PANEL_BG;
       ctx.fillRect(0, 0, w, h);
 
-      // Vertical grid lines: minor every 4px, major every 20px
-      for (let x = 0; x < w; x += 4) {
-        ctx.fillStyle = x % 20 === 0 ? GRID_MAJOR : GRID_MINOR;
-        ctx.fillRect(x, 0, 1, h);
-      }
+      // Horizontal guides at ±0.5
+      ctx.fillStyle = GUIDE_HALF;
+      const y50 = Math.round(midY - halfH * 0.5);
+      const y_50 = Math.round(midY + halfH * 0.5);
+      ctx.fillRect(0, y50, w, 1);
+      ctx.fillRect(0, y_50, w, 1);
+
+      // Horizontal guides at ±0.25
+      ctx.fillStyle = GUIDE_QUARTER;
+      const y25 = Math.round(midY - halfH * 0.25);
+      const y_25 = Math.round(midY + halfH * 0.25);
+      ctx.fillRect(0, y25, w, 1);
+      ctx.fillRect(0, y_25, w, 1);
 
       // Center line
       ctx.fillStyle = CENTER_LINE;
-      ctx.fillRect(0, midY, w, 1);
+      ctx.fillRect(0, Math.floor(midY), w, 1);
 
-      // Waveform: white vertical bars mirrored around center, 1 low-res px wide
+      // Waveform columns — two-tone Audacity look.
       const cols = columnsRef.current;
-      ctx.fillStyle = WAVE_COLOR;
       for (let i = 0; i < cols.length; i++) {
-        const barH = Math.max(1, Math.round(cols[i] * (midY - 1)));
-        // Upper half
-        ctx.fillRect(i, midY - barH, 1, barH);
-        // Lower half (mirrored)
-        ctx.fillRect(i, midY + 1, 1, barH);
+        const col = cols[i];
+
+        // Peak envelope: navy from -min to +max (asymmetric).
+        const peakTop = Math.round(midY - col.max * halfH);
+        const peakBottom = Math.round(midY + col.min * halfH);
+        const peakH = peakBottom - peakTop;
+        if (peakH >= 1) {
+          ctx.fillStyle = PEAK_FILL;
+          ctx.fillRect(i, peakTop, 1, peakH);
+        }
+
+        // RMS body: lighter periwinkle inside the envelope.
+        const rmsTop = Math.round(midY - col.rms * halfH);
+        const rmsBottom = Math.round(midY + col.rms * halfH);
+        const rmsH = rmsBottom - rmsTop;
+        if (rmsH >= 1) {
+          ctx.fillStyle = RMS_FILL;
+          ctx.fillRect(i, rmsTop, 1, rmsH);
+        }
       }
 
       // Playhead: 1px blue at the write position
