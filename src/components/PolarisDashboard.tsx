@@ -115,7 +115,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   // ── TOTP setup: generate secret, build QR, open dialog ───────────
   async function handleStartTotpSetup(kind: TotpKind) {
     const { hex, base32 } = generateTotpSecret();
-    const digits = kind === "identity" ? 8 : 6;
+    const digits = kind === "identity" ? 5 : 8;
     const label = `${roomName} (${kind})`;
     const uri = totpUri(label, base32, digits);
     try {
@@ -229,13 +229,13 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               security, or either one independently.
             </p>
 
-            {/* ① Dynamic Room Identity (8-digit TOTP) */}
+            {/* ① Dynamic Room Identity (5-digit TOTP) */}
             <div style={{ marginBottom: 8, paddingBottom: 8, borderBottom: "1px solid #dfdfdf" }}>
               <strong>① Dynamic Room Identity</strong>
               <p className="win-hint" style={{ margin: "2px 0" }}>
                 {identityTotpEnabled
-                  ? "✓ Enabled — The room ID includes a rotating 8-digit suffix. Enter it from your authenticator at login (e.g. polaris-72943618)."
-                  : "Not enabled — When enabled, the room ID includes a rotating 8-digit code from a separate authenticator entry. The room can't even be named without the authenticator."}
+                  ? "✓ Enabled — The room ID includes a rotating 5-digit suffix. Enter it from your authenticator at login (e.g. polaris-72943)."
+                  : "Not enabled — When enabled, the room ID includes a rotating 5-digit code from a separate authenticator entry. The room can't even be named without the authenticator."}
               </p>
               {!totpLoading ? (
                 <div className="field-row" style={{ gap: 4 }}>
@@ -263,13 +263,13 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               ) : null}
             </div>
 
-            {/* ② Dynamic Password (6-digit TOTP) */}
+            {/* ② Dynamic Password (8-digit TOTP) */}
             <div style={{ marginBottom: 8, paddingBottom: 8, borderBottom: "1px solid #dfdfdf" }}>
               <strong>② Dynamic Password</strong>
               <p className="win-hint" style={{ margin: "2px 0" }}>
                 {passwordTotpEnabled
-                  ? "✓ Enabled — A 6-digit code from your authenticator is required alongside the static password at every login."
-                  : "Not enabled — When enabled, a 6-digit TOTP code is required in addition to the static password."}
+                  ? "✓ Enabled — An 8-digit code from your authenticator is required alongside the static password at every login."
+                  : "Not enabled — When enabled, an 8-digit TOTP code is required in addition to the static password."}
               </p>
               {!totpLoading ? (
                 <div className="field-row" style={{ gap: 4 }}>
@@ -302,7 +302,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               <strong>Enrollment Status</strong>
               <div style={{ marginTop: 4, display: "flex", gap: 24 }}>
                 <span>
-                  Identity (8-digit):{" "}
+                  Identity (5-digit):{" "}
                   {totpLoading
                     ? "…"
                     : identityTotpEnabled
@@ -310,7 +310,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                       : "✗ Not enrolled"}
                 </span>
                 <span>
-                  Password (6-digit):{" "}
+                  Password (8-digit):{" "}
                   {totpLoading
                     ? "…"
                     : passwordTotpEnabled
@@ -405,8 +405,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             <div className="title-bar">
               <div className="title-bar-text">
                 {totpSetup.kind === "identity"
-                  ? "Set up Dynamic Room Identity (8-digit TOTP)"
-                  : "Set up Dynamic Password (6-digit TOTP)"}
+                  ? "Set up Dynamic Room Identity (5-digit TOTP)"
+                  : "Set up Dynamic Password (8-digit TOTP)"}
               </div>
               <div className="title-bar-controls">
                 <button aria-label="Close" type="button" onClick={() => setTotpSetup(null)} />
@@ -415,8 +415,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             <div className="window-body">
               <p style={{ marginTop: 0 }}>
                 {totpSetup.kind === "identity"
-                  ? "Scan this QR code with your authenticator app. It creates an 8-digit code that you append to the room name at login (e.g. polaris-72943618)."
-                  : "Scan this QR code with your authenticator app. It creates a 6-digit code that you enter alongside your password at login."}
+                  ? "Scan this QR code with your authenticator app. It creates a 5-digit code that you append to the room name at login (e.g. polaris-72943)."
+                  : "Scan this QR code with your authenticator app. It creates an 8-digit code that you enter alongside your password at login."}
               </p>
               <p className="win-hint" style={{ marginTop: 0 }}>
                 Both entries appear separately in your app — look for{" "}
@@ -450,13 +450,13 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 </p>
                 <p className="win-hint" style={{ margin: "4px 0 0" }}>
                   Issuer: WindowChat · Account: {roomName} ({totpSetup.kind}) · Digits:{" "}
-                  {totpSetup.kind === "identity" ? 8 : 6} · Period: 30s · Algorithm: SHA-1
+                  {totpSetup.kind === "identity" ? 5 : 8} · Period: 30s · Algorithm: SHA-1
                 </p>
               </div>
               <form onSubmit={handleConfirmTotp}>
                 <div className="field-row-stacked" style={{ width: "100%", marginTop: 8 }}>
                   <label htmlFor="totp-verify">
-                    Enter the {totpSetup.kind === "identity" ? 8 : 6}-digit code from your
+                    Enter the {totpSetup.kind === "identity" ? 5 : 8}-digit code from your
                     authenticator to verify and enable:
                   </label>
                   <input
@@ -464,7 +464,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    placeholder={totpSetup.kind === "identity" ? "00000000" : "000000"}
+                    placeholder={totpSetup.kind === "identity" ? "00000" : "00000000"}
                     value={totpSetup.code}
                     onChange={(e) =>
                       setTotpSetup({ ...totpSetup, code: e.target.value })
@@ -520,7 +520,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             </div>
             <div className="window-body">
               <p style={{ marginTop: 0 }}>
-                Enter the current {resetKind === "identity" ? "8-digit" : "6-digit"} code from
+                Enter the current {resetKind === "identity" ? "5-digit" : "8-digit"} code from
                 your authenticator to reset this mechanism. After resetting, you can set it up
                 again with a new secret.
               </p>

@@ -149,8 +149,8 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         onSuccess(result);
       } else {
         setError(
-          hasIdentityTotp && !id.match(/-\d{8}$/)
-            ? "This room uses a dynamic identity. Enter the room name with its current 8-digit suffix (e.g. polaris-12345678)."
+          hasIdentityTotp && !id.match(/-\d{5}$/)
+            ? "This room uses a dynamic identity. Enter the room name with its current 5-digit suffix (e.g. polaris-12345)."
             : hasTotp && !code
               ? "This room requires an authenticator code."
               : recovering
@@ -345,7 +345,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       style={{ margin: "4px 0", fontStyle: "italic" }}
                     >
                       🔒 This room uses a dynamic identity. Enter the room name
-                      with its current 8-digit suffix from your authenticator
+                      with its current 5-digit suffix from your authenticator
                       (e.g. polaris-12345678).
                     </p>
                   ) : null}
@@ -373,17 +373,17 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                   )}
                   {hasTotp ? (
                     <div className="field-row-stacked" style={{ width: "100%" }}>
-                      <label htmlFor="totp-code">Authenticator Code (6 digits):</label>
+                      <label htmlFor="totp-code">Authenticator Code (8 digits):</label>
                       <input
                         id="totp-code"
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        maxLength={6}
-                        placeholder="000000"
+                        maxLength={8}
+                        placeholder="00000000"
                         value={totpCode}
                         onChange={(event) =>
-                          setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                          setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))
                         }
                       />
                     </div>
@@ -422,7 +422,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 6)}>
+                    <button type="submit" disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 8)}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button

@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { hexToBase32 } from "../src/lib/totp.ts";
 
 // ── TOTP computation in Node.js (reference implementation) ──────────
+// Password TOTP (Key B) — 8 digits after the digit swap migration.
 function computeTotp(secretHex, stepOffset = 0) {
   const key = Buffer.from(secretHex, "hex");
   const counter = Math.floor(Date.now() / 1000 / 30) + stepOffset;
@@ -23,7 +24,7 @@ function computeTotp(secretHex, stepOffset = 0) {
     ((hash[offset + 1] & 0xff) << 16) |
     ((hash[offset + 2] & 0xff) << 8) |
     (hash[offset + 3] & 0xff);
-  return String(binary % 1000000).padStart(6, "0");
+  return String(binary % 100000000).padStart(8, "0");
 }
 
 async function createTotpDb() {
@@ -102,6 +103,13 @@ async function createTotpDb() {
   );
   await db.exec(polarisSql);
 
+  // Run the digit swap migration (password TOTP → 8 digits, identity TOTP → 5 digits)
+  const digitSwapSql = await readFile(
+    new URL("../supabase/migrations/20261221000000_polaris_digit_swap.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(digitSwapSql);
+
   return db;
 }
 
@@ -141,10 +149,9 @@ test("verify_totp_code rejects a wrong code", async () => {
   const secretHex = crypto.randomBytes(20).toString("hex");
   const { rows } = await db.query(
     "SELECT public.verify_totp_code($1, $2) as ok",
-    [secretHex, "000000"],
+    [secretHex, "00000000"],
   );
-  // 000000 is extremely unlikely to match a random secret
-  // (1 in 1,000,000 chance, but with ±1 window it's 3 in 1,000,000)
+  // 00000000 is extremely unlikely to match a random secret
   assert.ok(!rows[0].ok || rows[0].ok === false || rows[0].ok === null,
     "Random code should not match (with overwhelming probability)");
 });
@@ -152,7 +159,7 @@ test("verify_totp_code rejects a wrong code", async () => {
 test("verify_totp_code rejects null secret", async () => {
   const db = await createTotpDb();
   const { rows } = await db.query(
-    "SELECT public.verify_totp_code(NULL, '123456') as ok",
+    "SELECT public.verify_totp_code(NULL, '12345678') as ok",
   );
   assert.equal(rows[0].ok, false);
 });
