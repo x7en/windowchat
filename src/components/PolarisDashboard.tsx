@@ -783,7 +783,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                     This is the AES-256 encryption key for this room, stored locally on this device:
                   </p>
                   <div className="sunken-panel" style={{ padding: 8 }}>
-                    <p style={{ margin: 0, fontFamily: "monospace", fontSize: 11, wordBreak: "break-all" }}>
+                    <p style={{ margin: 0, fontFamily: '"MS Sans Serif", "Pixelated MS Sans Serif", Tahoma, sans-serif', fontSize: 12, wordBreak: "break-all" }}>
                       {encryptionKey}
                     </p>
                   </div>
