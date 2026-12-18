@@ -1,29 +1,31 @@
 /**
- * Audacity-grade pixel waveform visualizer.
+ * Modern pixel waveform visualizer.
  *
- * Renders an asymmetric two-tone scrolling waveform on a 1px-per-column
- * canvas, upscaled with image-rendering: pixelated.
+ * Recalibrated to match modern voice-messaging apps (Discord, Telegram,
+ * WhatsApp): smooth flowing motion, gradient-filled bars, clean panel,
+ * natural attack/decay, responsive to quiet sounds without clipping.
  *
  * AUDIO
  *  - Creates its own AudioContext + AnalyserNode from the recording stream.
  *  - Calls ctx.resume() — mobile Chrome starts suspended.
- *  - fftSize=1024, smoothingTimeConstant=0.3 (slightly smoothed, not spiky).
+ *  - fftSize=1024, smoothingTimeConstant=0.55 (smooth, flowing — modern feel).
  *  - Reads getByteTimeDomainData every animation frame.
- *  - One column every ~33ms (every other frame) — less dense, sweet spot.
+ *  - One column every ~16ms (every frame) — smooth scrolling.
  *  - NEVER connects the mic to ctx.destination.
  *  - On cleanup: disconnects nodes + closes ctx + cancels rAF.
  *    Does NOT stop stream tracks — MediaRecorder owns the stream.
  *
  * PER COLUMN
  *  - Computes true max and min of the time-domain window.
- *  - Shapes each: (min(1, dev*1.5))^0.75; blends 15% with previous column;
- *    no floor — true silence = zero-height bar (straight center line).
+ *  - Shapes each: (min(1, dev*1.35))^0.8; blends 30% with previous column
+ *    (smooth, flowing transitions like modern apps); no floor.
+ *  - Natural decay: bars fall gradually rather than snapping to zero.
  *
- * RENDERING (single-tone navy)
- *  - Asymmetric peak envelope filled navy #000080 from -min to +max.
- *  - Panel white #fbfbfe; horizontal guides at ±0.5 (#dcdcec) and ±0.25
- *    (#ececf6); center line navy #000080 (straight line when silent);
- *    no vertical grid.
+ * RENDERING (modern gradient look)
+ *  - Asymmetric peak envelope with per-pixel gradient: darker navy at the
+ *    center, brighter blue at the peaks (like Discord/Telegram gradient bars).
+ *  - Panel white #fbfbfe; subtle center line navy #4040b0; no grid lines
+ *    (modern apps use clean backgrounds).
  *  - 1px #1084d0 playhead at the write position.
  *
  * BEHAVIOR
@@ -43,16 +45,18 @@ interface AudioVisualizerProps {
   height?: number;
 }
 
-// ── Colors (per spec) ──────────────────────────────────────────────
+// ── Modern gradient palette (navy → bright blue) ───────────────────
 const PANEL_BG = "#fbfbfe";
-const GUIDE_HALF = "#dcdcec"; // ±0.5
-const GUIDE_QUARTER = "#ececf6"; // ±0.25
-const CENTER_LINE = "#000080"; // navy — straight line when silent
-const PEAK_FILL = "#000080"; // navy waveform
+const CENTER_LINE = "#4040b0"; // subtle navy center
 const PLAYHEAD = "#1084d0";
 
-// Push one column every ~33ms — less dense than every frame, sweet spot.
-const PUSH_INTERVAL = 33;
+// Per-pixel gradient: interpolated at draw time from base to peak.
+// Base (near center): dark navy.  Peak (far from center): bright blue.
+const GRAD_BASE = { r: 0x00, g: 0x10, b: 0x60 }; // #001060
+const GRAD_PEAK = { r: 0x2a, g: 0x7a, b: 0xff }; // #2a7aff
+
+// Push one column every ~16ms — smooth scrolling (every animation frame).
+const PUSH_INTERVAL = 16;
 
 interface Column {
   max: number; // shaped max amplitude (0..1)
@@ -117,7 +121,7 @@ export function AudioVisualizer({
     const src = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0.3; // slightly smoothed
+    analyser.smoothingTimeConstant = 0.55; // smooth, flowing — modern feel
     src.connect(analyser);
     // NEVER connect to ctx.destination — prevents mic feedback.
 
@@ -182,11 +186,21 @@ export function AudioVisualizer({
   }, [height]);
 
   // ── Shape helper ──────────────────────────────────────────────────
-  // (min(1, dev*1.65))^0.75; blend 15% with previous; no floor.
+  // (min(1, dev*1.35))^0.8; blend 30% with previous; no floor.
+  // Moderate gain + higher blend = smooth flowing motion (modern apps).
   function shape(dev: number, prev: number): number {
-    const shaped = Math.pow(Math.min(1, dev * 1.65), 0.75);
-    const blended = shaped * 0.85 + prev * 0.15;
+    const shaped = Math.pow(Math.min(1, dev * 1.35), 0.8);
+    const blended = shaped * 0.7 + prev * 0.3;
     return blended;
+  }
+
+  // ── Gradient color helper ─────────────────────────────────────────
+  // Returns an rgb() string for a given intensity (0=base, 1=peak).
+  function gradColor(t: number): string {
+    const r = Math.round(GRAD_BASE.r + (GRAD_PEAK.r - GRAD_BASE.r) * t);
+    const g = Math.round(GRAD_BASE.g + (GRAD_PEAK.g - GRAD_BASE.g) * t);
+    const b = Math.round(GRAD_BASE.b + (GRAD_PEAK.b - GRAD_BASE.b) * t);
+    return `rgb(${r},${g},${b})`;
   }
 
   // ── Draw loop — mounts once, reads everything from refs ───────────
@@ -248,40 +262,33 @@ export function AudioVisualizer({
       const midY = h / 2;
       const halfH = h / 2;
 
-      // Panel background — white
+      // Panel background — clean white (no grid lines, modern look)
       ctx.fillStyle = PANEL_BG;
       ctx.fillRect(0, 0, w, h);
 
-      // Horizontal guides at ±0.5
-      ctx.fillStyle = GUIDE_HALF;
-      const y50 = Math.round(midY - halfH * 0.5);
-      const y_50 = Math.round(midY + halfH * 0.5);
-      ctx.fillRect(0, y50, w, 1);
-      ctx.fillRect(0, y_50, w, 1);
-
-      // Horizontal guides at ±0.25
-      ctx.fillStyle = GUIDE_QUARTER;
-      const y25 = Math.round(midY - halfH * 0.25);
-      const y_25 = Math.round(midY + halfH * 0.25);
-      ctx.fillRect(0, y25, w, 1);
-      ctx.fillRect(0, y_25, w, 1);
-
-      // Center line
+      // Subtle center line
       ctx.fillStyle = CENTER_LINE;
       ctx.fillRect(0, Math.floor(midY), w, 1);
 
-      // Waveform columns — single-tone navy.
+      // Waveform columns — gradient-filled (modern two-tone gradient).
+      // Each pixel row in the column gets a color interpolated from
+      // dark navy (near center) to bright blue (at peaks).
       const cols = columnsRef.current;
-      ctx.fillStyle = PEAK_FILL;
       for (let i = 0; i < cols.length; i++) {
         const col = cols[i];
 
-        // Asymmetric envelope: navy from -min to +max.
         const peakTop = Math.round(midY - col.max * halfH);
         const peakBottom = Math.round(midY + col.min * halfH);
         const peakH = peakBottom - peakTop;
-        if (peakH >= 1) {
-          ctx.fillRect(i, peakTop, 1, peakH);
+        if (peakH < 1) continue;
+
+        // Draw each pixel row with gradient color.
+        // t = 0 at center (darkest), t = 1 at peak (brightest).
+        for (let py = 0; py < peakH; py++) {
+          const distFromCenter = Math.abs(peakTop + py - midY);
+          const t = Math.min(1, distFromCenter / halfH);
+          ctx.fillStyle = gradColor(t);
+          ctx.fillRect(i, peakTop + py, 1, 1);
         }
       }
 
