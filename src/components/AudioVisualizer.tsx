@@ -40,7 +40,7 @@
  *  - Fill navy #000080 from -min to +max (asymmetric, organic).
  *  - Panel graphite #909090; vertical grid minor every 10px #878787 / major
  *    every 50px #787878; faint horizontal minor grid; center hairline #6e6e6e.
- *  - Played region #808080.  Scroll left when full.
+ *  - Played region same navy #000080.  Scroll left when full.
  *  - 1px #1084d0 playhead at write position.
  *  - After Stop: render whole decoded buffer per-pixel min/max (overview).
  *
@@ -68,7 +68,7 @@ const GRID_MINOR = "#878787"; // vertical every 10px
 const GRID_MAJOR = "#787878"; // vertical every 50px
 const GRID_HORIZ = "#888888"; // faint horizontal minor
 const CENTER_LINE = "#6e6e6e";
-const PLAYED = "#808080"; // played region
+const PLAYED = "#000080"; // played region — same navy as live waveform
 const WAVE = "#000080"; // navy single tone
 const PLAYHEAD = "#1084d0";
 
