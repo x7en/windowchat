@@ -18,13 +18,13 @@ import {
   fetchMessages,
   formatFileSize,
   formatTimestamp,
-  mediaTypeForFile,
   resolveMediaUrl,
   sendMessage,
   splitLinks,
   splitEmoticons,
   uploadChatMedia,
 } from "@/lib/chat";
+import { sanitizeAttachment, AttachmentError } from "@/lib/exifStrip";
 import { msnImageUrl } from "@/lib/msnEmoticons";
 import { InlineEmoticon } from "@/components/EmoticonImg";
 import {
@@ -666,12 +666,33 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       return;
     }
 
-    await uploadAndSend(file, file.name, mediaTypeForFile(file));
+    // Sanitize: strip EXIF/metadata from images & video, validate magic bytes.
+    try {
+      const sanitized = await sanitizeAttachment(file, file.name, file.type);
+      await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType);
+    } catch (error) {
+      setWarning(
+        error instanceof AttachmentError
+          ? error.message
+          : "The file could not be processed. Please try a different file.",
+      );
+    }
   }
 
   async function handleCapture(blob: Blob) {
     setCameraOpen(false);
-    await uploadAndSend(blob, `snapshot-${Date.now()}.jpg`, "image");
+    // Camera snapshots are already clean (drawn from a canvas), but run
+    // through the sanitizer for consistency and to validate the output.
+    try {
+      const sanitized = await sanitizeAttachment(blob, `snapshot-${Date.now()}.jpg`, "image/jpeg");
+      await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType);
+    } catch (error) {
+      setWarning(
+        error instanceof AttachmentError
+          ? error.message
+          : "The snapshot could not be processed.",
+      );
+    }
   }
 
   async function handleVoice(blob: Blob, durationSeconds: number): Promise<boolean> {
@@ -681,10 +702,17 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       return false;
     }
     try {
-      await uploadAndSend(blob, `voice-${Date.now()}.webm`, "audio", durationSeconds);
+      // Voice recordings from MediaRecorder have no EXIF, but validate them.
+      const sanitized = await sanitizeAttachment(blob, `voice-${Date.now()}.webm`, blob.type || "audio/webm");
+      await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType, durationSeconds);
       setVoiceOpen(false);
       return true;
-    } catch {
+    } catch (error) {
+      setWarning(
+        error instanceof AttachmentError
+          ? error.message
+          : "The recording could not be processed.",
+      );
       // Keep the modal open so the user sees the error and can retry.
       return false;
     }
@@ -1110,7 +1138,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 ref={fileInputRef}
                 type="file"
                 hidden
-                accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.xls,.xlsx,.ppt,.pptx"
+                accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,audio/webm,audio/ogg,audio/mpeg,audio/wav,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                 onChange={handleFile}
               />
             </form>

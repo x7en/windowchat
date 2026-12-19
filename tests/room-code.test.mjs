@@ -60,6 +60,7 @@ async function createRoomCodeDb() {
     "20261221000000_polaris_digit_swap.sql",
     "20261222000000_room_code.sql",
     "20261223000000_set_recovery_phrase.sql",
+    "20261224000000_strict_attachment_policies.sql",
   ];
 
   for (const file of migrations) {

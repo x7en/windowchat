@@ -125,6 +125,13 @@ async function createTotpDb() {
   );
   await db.exec(recoverySql);
 
+  // Run the strict attachment policies migration
+  const strictSql = await readFile(
+    new URL("../supabase/migrations/20261224000000_strict_attachment_policies.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(strictSql);
+
   return db;
 }
 
