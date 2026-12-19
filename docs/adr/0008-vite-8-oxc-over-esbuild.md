@@ -1,6 +1,7 @@
 # ADR 0008: Use oxc minifier in Vite 8 instead of esbuild drop
 
 ## Status
+
 Accepted
 
 ## Context

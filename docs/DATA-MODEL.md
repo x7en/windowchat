@@ -60,10 +60,12 @@ This document describes the database schema and entity relationships.
 ## Tables
 
 ### `auth.users` (Supabase managed)
+
 - `id` (UUID, PK) — anonymous user identity
 - `created_at` (timestamptz) — account creation time
 
 ### `profiles`
+
 - `user_id` (UUID, PK) — references `auth.users.id` (no FK enforced)
 - `display_name` (text) — user's display name
 - `bio` (text, max 300) — user's bio
@@ -76,6 +78,7 @@ This document describes the database schema and entity relationships.
 - `updated_at` (timestamptz) — auto-updated by trigger
 
 ### `rooms`
+
 - `id` (text, PK) — slugified room name
 - `name` (text) — full room name
 - `admin_user_id` (UUID) — references `auth.users.id`
@@ -89,12 +92,14 @@ This document describes the database schema and entity relationships.
 - `password_totp_secret` (text, nullable) — POLARIS Key B
 
 ### `room_members`
+
 - `room_id` (text, FK → rooms) — composite PK with user_id
 - `user_id` (UUID) — references `auth.users.id`
 - `last_read_at` (timestamptz) — for unread tracking
 - `joined_at` (timestamptz)
 
 ### `messages`
+
 - `id` (UUID, PK)
 - `room_id` (text, FK → rooms)
 - `sender_user_id` (UUID) — references `auth.users.id`
@@ -104,16 +109,19 @@ This document describes the database schema and entity relationships.
 - `created_at` (timestamptz)
 
 ### `room_bans`
+
 - `room_id` (text, FK → rooms) — composite PK with user_id
 - `user_id` (UUID)
 - `banned_at` (timestamptz)
 
 ### `user_public_keys`
+
 - `user_id` (UUID) — references `auth.users.id`
 - `public_key` (text) — ECDH P-256 public key, base64
 - `created_at` (timestamptz)
 
 ### `key_packages`
+
 - `id` (UUID, PK)
 - `room_id` (text, FK → rooms)
 - `sender_user_id` (UUID)
@@ -122,6 +130,7 @@ This document describes the database schema and entity relationships.
 - `created_at` (timestamptz)
 
 ### `auth_attempts`
+
 - `id` (UUID, PK)
 - `room_id` (text)
 - `user_id` (UUID, nullable)
@@ -130,12 +139,14 @@ This document describes the database schema and entity relationships.
 ## Views
 
 ### `rooms_public`
+
 - `id`, `name` — readable by authenticated users
 - **Does NOT include** `admin_user_id`, `room_code`, or secrets
 
 ## RLS Policies
 
 Every table has Row-Level Security enabled:
+
 - `profiles` — users can read their own + profiles of roommates
 - `rooms` — readable by members only (except via `rooms_public` view)
 - `messages` — readable/writable by room members only
@@ -148,6 +159,7 @@ Every table has Row-Level Security enabled:
 
 51 functions run with elevated privileges (`SECURITY DEFINER`,
 `search_path = ''`). These handle operations that RLS would block:
+
 - Room creation, joining, reclaiming
 - Password changes, TOTP enrollment
 - Member kicking/banning

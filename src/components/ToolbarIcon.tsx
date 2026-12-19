@@ -24,6 +24,7 @@ export function ToolbarIcon({ name, size = 18, alt = "", className = "" }: Toolb
       alt={alt}
       width={size}
       height={size}
+      decoding="async"
       className={`win-toolbar-icon ${className}`}
       style={{
         display: "block",

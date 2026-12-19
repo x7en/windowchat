@@ -32,17 +32,20 @@ A guide for end-users of WindowChat.
 ## Using the Chat
 
 ### Sending Messages
+
 - Type in the input bar at the bottom and press **Enter** to send.
 - Press **Shift+Enter** for a new line.
 - The send button (flying paper plane icon) sends your message.
 
 ### Sending Media
+
 - **Attachments**: Click the attachment icon to select a file.
 - **Camera**: Click the camera icon to take a snapshot.
 - **Voice message**: Click "Voice message" to record audio.
 - **Emoji**: Click the emoji icon (yummy face) to pick an emoticon.
 
 ### Message Types
+
 - **Text** — plain text messages
 - **Images** — JPEG, PNG, WebP, GIF (metadata stripped automatically)
 - **Video** — MP4, WebM
@@ -61,6 +64,7 @@ A guide for end-users of WindowChat.
 ## Room Settings (Admin Only)
 
 If you created the room, you can:
+
 - **Change the room password** — Settings → Password
 - **Change the recovery phrase** — Settings → Recovery
 - **Toggle encryption** — Settings → Encryption (note: once enabled,
@@ -85,6 +89,7 @@ message list.
 ## Encryption
 
 ### How it works
+
 - The room admin generates an encryption key when enabling encryption.
 - All messages and attachments are encrypted with AES-GCM 256 before
   sending to the server.
@@ -92,11 +97,13 @@ message list.
 - The encryption key is stored in your browser's localStorage.
 
 ### Sharing the key
+
 - New members need the encryption key to read the room's history.
 - Share the key through a secure channel (in person, separate messaging app).
 - The "Show encryption key" dialog displays the key for copying.
 
 ### Key rotation
+
 - The room admin can rotate the encryption key.
 - After rotation, all members need the new key.
 - Old messages remain encrypted with the old key.
@@ -104,6 +111,7 @@ message list.
 ## POLARIS (Dual TOTP)
 
 For high-security rooms, the admin can enable POLARIS:
+
 - **Key A (Identity)**: 5-digit TOTP code, verified on each access.
 - **Key B (Password)**: 8-digit TOTP code, acts as an additional password.
 - Both keys are enrolled separately using authenticator apps (Google

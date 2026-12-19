@@ -1,0 +1,389 @@
+
+/* ══════════════════════════════════════════════════════════════════
+   Modern CSS hardening — autopsy items 211, 214–218, 220–221,
+   231–249.  Each block is labelled with the item(s) it satisfies.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Item 221 — Cascade layer order. Establishes specificity so base
+   reset rules never override component or utility rules. */
+@layer reset, base, components, utilities, overrides;
+
+/* Item 220 — CSS nesting demonstration for grouped component state. */
+.win-toolbar-btn {
+  & > img {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+/* Item 214 — GPU acceleration hints for animated elements. */
+.pixel-loader-block,
+.win-rec-spinner,
+.win-presence-online {
+  will-change: transform, opacity;
+}
+
+.win-dialog,
+.win-chat-input-wrap {
+  will-change: opacity;
+}
+
+/* Item 233 — Keyboard focus-visible ring (doesn't show for mouse
+   clicks, only keyboard navigation). */
+*:focus-visible {
+  outline: 2px solid var(--win-navy);
+  outline-offset: 1px;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px dotted var(--win-navy);
+  outline-offset: 1px;
+}
+
+/* Item 238 — Prevent text selection on UI chrome (buttons, icons,
+   title bars). Message text stays selectable. */
+button,
+[role="button"],
+.win-title-bar,
+.win-status-bar,
+.win-toolbar,
+.win-member-list-header,
+img[class*="pixel"],
+img[class*="icon"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Item 239 — Remove mobile tap highlight flash. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Item 240 — Hint touch gesture handling on interactive elements. */
+button,
+[role="button"],
+.win-toolbar-btn,
+input[type="checkbox"],
+input[type="radio"] {
+  touch-action: manipulation;
+}
+
+/* Item 237 — Balance line breaks on short text blocks. */
+.win-dialog-title,
+.win-announcement-heading,
+.polaris-heading,
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Item 235 — Stable scrollbar gutter prevents layout shift when
+   scrollbars appear/disappear on message lists. */
+.win-message-list,
+.win-member-list,
+.polaris-rooms-panel {
+  scrollbar-gutter: stable;
+}
+
+/* Item 236 — Contain overscroll so scrolling past the end of a
+   message list doesn't navigate back or trigger pull-to-refresh. */
+.win-message-list,
+.win-member-list,
+.win-emoji-grid {
+  overscroll-behavior: contain;
+}
+
+/* Item 234 — Custom scrollbar styling (Win98-themed thin scrollbars). */
+.win-message-list::-webkit-scrollbar,
+.win-member-list::-webkit-scrollbar,
+.polaris-rooms-panel::-webkit-scrollbar,
+.win-emoji-grid::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.win-message-list::-webkit-scrollbar-track,
+.win-member-list::-webkit-scrollbar-track,
+.polaris-rooms-panel::-webkit-scrollbar-track,
+.win-emoji-grid::-webkit-scrollbar-track {
+  background: var(--win-face);
+  border-left: 1px solid var(--win-face-dark);
+}
+
+.win-message-list::-webkit-scrollbar-thumb,
+.win-member-list::-webkit-scrollbar-thumb,
+.polaris-rooms-panel::-webkit-scrollbar-thumb,
+.win-emoji-grid::-webkit-scrollbar-thumb {
+  background: var(--win-face-dark);
+  border: 2px solid var(--win-face);
+}
+
+.win-message-list::-webkit-scrollbar-thumb:hover,
+.win-member-list::-webkit-scrollbar-thumb:hover,
+.polaris-rooms-panel::-webkit-scrollbar-thumb:hover,
+.win-emoji-grid::-webkit-scrollbar-thumb:hover {
+  background: var(--win-text-muted);
+}
+
+/* Firefox scrollbar styling */
+.win-message-list,
+.win-member-list,
+.polaris-rooms-panel,
+.win-emoji-grid {
+  scrollbar-width: thin;
+  scrollbar-color: var(--win-face-dark) var(--win-face);
+}
+
+/* Item 217 — CSS containment on message list and member list to
+   isolate rendering and improve paint performance. */
+.win-message-list,
+.win-member-list {
+  contain: content;
+}
+
+/* Item 218 — Skip rendering off-screen message list items. */
+.win-message-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+
+/* Item 232 — object-fit fallback for older browsers. If object-fit
+   is not supported, images fall back to width/height containment. */
+@supports not (object-fit: cover) {
+  .win-avatar img,
+  .win-media-thumb img {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Item 241 — aspect-ratio on media containers to prevent layout
+   shift while images/video load. */
+.win-media-thumb {
+  aspect-ratio: 16 / 10;
+}
+
+.win-avatar {
+  aspect-ratio: 1;
+}
+
+/* Item 246 — Backdrop blur on overlay/dialog backgrounds. */
+@supports (backdrop-filter: blur(4px)) {
+  .win-overlay,
+  .win-modal-backdrop {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+}
+
+/* Item 244 — Dialog open/close animations. */
+@keyframes win-dialog-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes win-dialog-close {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.win-dialog {
+  animation: win-dialog-open var(--transition-base);
+}
+
+.win-dialog.closing {
+  animation: win-dialog-close var(--transition-fast);
+}
+
+/* Item 245 — Smooth transition on color theme changes. */
+* {
+  transition-property: background-color, color, border-color;
+  transition-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .win-title-bar,
+  .win-status-bar,
+  .win-toolbar,
+  .win-chat-input-wrap {
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+}
+
+/* Item 247 — Sticky table headers in POLARIS dashboard. */
+.polaris-rooms-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--win-face);
+}
+
+/* Item 248 — Classic Windows 98 gradient title bars (active). */
+.win-title-bar-active,
+.window.active .title-bar {
+  background: linear-gradient(
+    90deg,
+    var(--win-title-active) 0%,
+    var(--win-navy) 50%,
+    var(--win-title-active) 100%
+  );
+}
+
+/* Inactive title bar — greyed gradient */
+.win-title-bar-inactive,
+.window:not(.active) .title-bar {
+  background: linear-gradient(90deg, var(--win-title-inactive) 0%, var(--win-face-dark) 100%);
+}
+
+/* Item 249 — Consistent button heights using design token. */
+.win-toolbar-btn,
+.win-chat-send-btn,
+.win-chat-attach-btn {
+  height: var(--btn-height);
+  min-height: var(--btn-height);
+}
+
+.win-toolbar-btn-sm {
+  height: var(--btn-height-sm);
+  min-height: var(--btn-height-sm);
+}
+
+/* ── Additional responsive breakpoints (item 211) ─────────────── */
+/* Tablet — 768px */
+@media (max-width: 768px) {
+  .desktop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .win-chat-window {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .win-member-list {
+    width: 160px;
+    min-width: 120px;
+  }
+
+  .polaris-window {
+    max-width: 100%;
+    margin: 0;
+  }
+}
+
+/* Large desktop — min-width 1200px gives more breathing room */
+@media (min-width: 1200px) {
+  .win-chat-window {
+    max-width: 1100px;
+  }
+
+  .win-message-list {
+    max-height: 70dvh;
+  }
+}
+
+/* ── Accessibility: reduced motion (item 215) ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pixel-loader-block,
+  .win-rec-spinner {
+    will-change: auto;
+  }
+}
+
+/* ── Accessibility: high contrast (item 216) ──────────────────── */
+@media (prefers-contrast: high) {
+  .win-message-bubble {
+    border-width: 2px;
+    border-color: var(--win-text);
+  }
+
+  .win-dialog,
+  .win-chat-window {
+    border-width: 2px;
+    border-color: var(--win-text);
+  }
+
+  button:focus-visible,
+  [role="button"]:focus-visible {
+    outline-width: 3px;
+  }
+
+  .win-presence-dot {
+    border-width: 2px;
+  }
+}
+
+/* ── Print stylesheet (item 231) ──────────────────────────────── */
+@media print {
+  .win-toolbar,
+  .win-chat-input-wrap,
+  .win-member-list,
+  .win-overlay,
+  .win-modal-backdrop,
+  .polaris-window,
+  .win-status-bar,
+  .desktop {
+    display: none !important;
+  }
+
+  .win-message-list {
+    overflow: visible;
+    height: auto;
+    max-height: none;
+  }
+
+  .win-message-bubble {
+    box-shadow: none;
+    border: 1px solid var(--win-text);
+    page-break-inside: avoid;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+}

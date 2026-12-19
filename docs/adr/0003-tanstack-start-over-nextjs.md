@@ -1,6 +1,7 @@
 # ADR 0003: Use TanStack Start instead of Next.js
 
 ## Status
+
 Accepted
 
 ## Context

@@ -1,6 +1,7 @@
 # ADR 0005: Use npm instead of Bun
 
 ## Status
+
 Accepted
 
 ## Context

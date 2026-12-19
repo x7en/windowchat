@@ -155,6 +155,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "csp-nonce", content: ctx.ssr?.nonce ?? "" },
     ],
     links: [
+      // Item 222-224 — Preload critical fonts with font-display: swap to
+      // avoid FOIT (flash of invisible text). The woff2 format is served
+      // first; browsers that don't support woff2 fall back to woff via
+      // the @font-face src list in 98.css.
+      {
+        rel: "preload",
+        href: "/98/ms_sans_serif.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "",
+      },
+      {
+        rel: "preload",
+        href: "/98/ms_sans_serif_bold.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "",
+      },
       { rel: "stylesheet", href: "/98/98.css" },
       {
         rel: "stylesheet",

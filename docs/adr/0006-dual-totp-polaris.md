@@ -1,6 +1,7 @@
 # ADR 0006: POLARIS dual-TOTP with independent keys
 
 ## Status
+
 Accepted
 
 ## Context

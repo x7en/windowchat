@@ -6,6 +6,7 @@ error tracking, uptime checks, and alerting.
 ## Health Check Endpoint
 
 The server exposes `/healthz`:
+
 ```
 GET /healthz
 → 200 {"status":"ok","uptime_ms":12345,"entry_loaded":true,"timestamp":"..."}
@@ -17,6 +18,7 @@ GET /healthz
   fail during transient DB issues.
 
 Use this for:
+
 - Docker `HEALTHCHECK` (configured in Dockerfile)
 - Load balancer health probes
 - External uptime monitoring
@@ -53,15 +55,15 @@ Route logs to an aggregation service:
 
 ### Key Events to Monitor
 
-| Event | Level | Action |
-|-------|-------|--------|
-| `server_starting` | info | Normal startup |
-| `shutdown_started` | info | SIGTERM received |
-| `shutdown_complete` | info | Clean shutdown |
-| `shutdown_forced` | warn | Forced shutdown after 10s timeout |
-| `error_tracking_initialized` | info | Sentry connected |
-| `error_tracking_disabled` | warn | No SENTRY_DSN configured |
-| `unhandled_error` | error | Any uncaught error |
+| Event                        | Level | Action                            |
+| ---------------------------- | ----- | --------------------------------- |
+| `server_starting`            | info  | Normal startup                    |
+| `shutdown_started`           | info  | SIGTERM received                  |
+| `shutdown_complete`          | info  | Clean shutdown                    |
+| `shutdown_forced`            | warn  | Forced shutdown after 10s timeout |
+| `error_tracking_initialized` | info  | Sentry connected                  |
+| `error_tracking_disabled`    | warn  | No SENTRY_DSN configured          |
+| `unhandled_error`            | error | Any uncaught error                |
 
 ## Error Tracking
 
@@ -73,12 +75,14 @@ SENTRY_DSN=https://your-key@sentry.io/your-project
 ```
 
 When configured:
+
 - All unhandled errors are captured and sent to Sentry.
 - Errors are tagged with the app version (`__APP_VERSION__`).
 - PII is not sent (`sendDefaultPii: false`).
 - 10% of transactions are sampled in production, 100% in development.
 
 When NOT configured (no DSN):
+
 - Errors are still logged via the structured logger.
 - No external reporting — check logs manually.
 
@@ -87,6 +91,7 @@ When NOT configured (no DSN):
 Use an external uptime monitoring service to probe `/healthz`:
 
 ### Recommended Services
+
 - **UptimeRobot** (free) — checks every 5 minutes
 - **Pingdom** — enterprise-grade with SMS alerts
 - **Vercel monitoring** — automatic for Vercel deployments
@@ -103,6 +108,7 @@ Use an external uptime monitoring service to probe `/healthz`:
   ```
 
 ### What to Check
+
 - **`/healthz`** returns 200
 - **Homepage** (`/`) returns 200 (catches rendering errors that
   `/healthz` wouldn't)
@@ -111,12 +117,14 @@ Use an external uptime monitoring service to probe `/healthz`:
 ## Alerting
 
 ### Alert Triggers
+
 - `/healthz` returns non-200 for 2+ consecutive checks
 - Error rate spike (more than 10 errors/minute)
 - `shutdown_forced` event (server couldn't drain in time)
 - Sentry: new error type (first occurrence)
 
 ### Alert Channels
+
 - **Sentry** — email, Slack, Discord webhooks (configure in Sentry project)
 - **UptimeRobot** — email, Slack, Discord, Telegram
 - **Vercel** — email notifications for deployment failures
@@ -126,6 +134,7 @@ Use an external uptime monitoring service to probe `/healthz`:
 ## Graceful Shutdown
 
 The server handles `SIGTERM` and `SIGINT`:
+
 1. New requests are rejected with **503** + `Retry-After: 5`.
 2. In-flight requests are tracked and allowed to finish.
 3. After all in-flight requests complete (or 10s timeout), the process exits.
@@ -137,6 +146,7 @@ balancer that drains traffic before sending SIGTERM.
 ## Database Monitoring
 
 Monitor these Supabase metrics:
+
 - **Connection pool usage** — if near the limit, consider pgBouncer.
 - **Query performance** — slow queries on `messages` table indicate a
   need for indexes (see autopsy items #56–63).

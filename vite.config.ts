@@ -30,9 +30,13 @@ export default defineConfig(({ command }) => ({
   // Target modern evergreen browsers. This lets the minifier downlevel syntax
   // (optional chaining, nullish coalescing) only where genuinely needed while
   // keeping native async/await, classes, and ES modules intact.
+  // Item 225-226 — CSS source maps in dev for easier debugging; disabled in
+  // production builds to keep the bundle lean.
   build: {
     target: "es2020",
     chunkSizeWarningLimit: 1500,
+    cssCodeSplit: true,
+    sourcemap: command === "build" ? false : true,
   },
   // In production, drop `console.*` and `debugger` statements from the bundle.
   // Vite 8 uses oxc (not esbuild) as its minifier, so we pass the compress

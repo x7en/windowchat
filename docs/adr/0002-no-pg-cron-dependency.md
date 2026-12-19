@@ -1,6 +1,7 @@
 # ADR 0002: Do not depend on pg_cron for scheduled cleanup
 
 ## Status
+
 Accepted
 
 ## Context
@@ -16,7 +17,7 @@ live Supabase instance.
 Implement the cleanup as a SECURITY DEFINER function
 (`cleanup_inactive_users()`) that can be called manually by a site admin
 through the POLARIS dashboard. The migration includes a `pg_cron` schedule
-in a `DO $$ ... IF EXISTS (SELECT ... pg_extension ... cron.schedule ...)` 
+in a `DO $$ ... IF EXISTS (SELECT ... pg_extension ... cron.schedule ...)`
 block that is a no-op when `pg_cron` is not installed.
 
 ## Consequences

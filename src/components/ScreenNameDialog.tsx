@@ -124,7 +124,12 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
                   <PixelLoader />
                 </div>
               ) : avatarPreview ? (
-                <img className="win-avatar win-avatar-lg" src={avatarPreview} alt="Your avatar" />
+                <img
+                  className="win-avatar win-avatar-lg"
+                  src={avatarPreview}
+                  alt="Your avatar"
+                  decoding="async"
+                />
               ) : (
                 <span className="win-avatar win-avatar-lg win-avatar-empty" aria-hidden="true" />
               )}

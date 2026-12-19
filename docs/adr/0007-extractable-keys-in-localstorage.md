@@ -1,6 +1,7 @@
 # ADR 0007: ECDH keys in localStorage as extractable base64
 
 ## Status
+
 Accepted (with known risk)
 
 ## Context

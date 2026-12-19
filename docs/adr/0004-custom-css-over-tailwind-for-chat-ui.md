@@ -1,6 +1,7 @@
 # ADR 0004: Custom CSS for chat UI, Tailwind only for error pages
 
 ## Status
+
 Accepted
 
 ## Context

@@ -24,7 +24,7 @@ Before adding a package, ask:
    - ISC
    - BSD-2-Clause / BSD-3-Clause
    - 0BSD
-   
+
    **Not allowed**: GPL, AGPL, LGPL, Unlicensed, CC-BY (for code), or any
    "source available" license with usage restrictions.
 
@@ -64,7 +64,9 @@ git add package.json package-lock.json
 ## Updating Dependencies
 
 ### Automated (Dependabot)
+
 Dependabot opens PRs weekly for:
+
 - npm production dependencies (minor + patch grouped)
 - npm dev dependencies (monthly, all grouped)
 - GitHub Actions versions
@@ -72,6 +74,7 @@ Dependabot opens PRs weekly for:
 Major version updates get individual PRs for review.
 
 ### Manual
+
 ```bash
 # Check for outdated packages
 npm outdated
@@ -87,6 +90,7 @@ npm install <package>@latest
 ```
 
 After any update:
+
 1. Run `npm run lint && npm run typecheck && npm run build && npm test`
 2. Run `npm audit`
 3. Test the specific feature that uses the updated package
@@ -96,17 +100,20 @@ After any update:
 Before removing a package:
 
 1. **Verify it's truly unused:**
+
    ```bash
    grep -rn "from ['\"]<package>" src/ --include="*.ts" --include="*.tsx"
    grep -rn "require(['\"]<package>" src/ --include="*.ts" --include="*.tsx"
    ```
 
 2. **Check if it's a transitive dependency** that another package needs:
+
    ```bash
    npm ls <package>
    ```
 
 3. **Remove it:**
+
    ```bash
    npm uninstall <package>
    ```
@@ -135,6 +142,7 @@ Before removing a package:
 ## License Compliance
 
 Run this periodically to verify all licenses:
+
 ```bash
 npx license-checker --summary
 ```

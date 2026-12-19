@@ -58,6 +58,7 @@ format.
 ### CI Pipeline
 
 GitHub Actions runs on every PR:
+
 - **Lint** — ESLint + Prettier
 - **Typecheck** — `tsc --noEmit`
 - **Build** — `vite build`
@@ -92,6 +93,7 @@ GitHub Actions runs on every PR:
 ## Adding Dependencies
 
 Before adding a new dependency:
+
 1. Check if the functionality can be achieved with the existing dependencies
    or a small utility function.
 2. Verify the package has a permissive license (MIT, Apache-2.0, ISC, BSD).

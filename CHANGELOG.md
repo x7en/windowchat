@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.1.0] — 2026-12-19
 
 ### Added
+
 - Auto-delete inactive users with tag recycling (PR #59)
   - Users inactive for 90+ days are automatically cleaned up
   - Room admin tags are recycled for reuse
@@ -32,6 +33,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - Added missing emoticons
 
 ### Security
+
 - Content Security Policy with per-request nonces and `strict-dynamic`
 - HSTS, X-Frame-Options: DENY, X-Content-Type-Options: nosniff
 - Permissions-Policy restricting camera/mic/geolocation
@@ -41,11 +43,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ECDH P-256 key exchange for multi-device key distribution
 
 ### Changed
+
 - Migrated from Lovable to TanStack Start + Vite + Nitro
 - Database restructured with 16 migrations
 - Build system standardized on npm (removed bun.lock)
 
 ### Infrastructure
+
 - CI/CD pipeline with GitHub Actions (lint, typecheck, build, test, audit)
 - CodeQL static analysis
 - Dependabot for dependency updates
@@ -60,6 +64,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `.nvmrc` for Node version pinning
 
 ### Removed
+
 - 46 unused shadcn/ui components (~5,500 lines of dead code)
 - 36 unused npm dependencies (71 → 29 declared deps)
 - 20 unused @radix-ui packages
@@ -69,6 +74,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [1.0.0] — 2026-12-12
 
 ### Added
+
 - Initial release of WindowChat
 - Anonymous chat rooms with optional end-to-end encryption
 - Real-time messaging via Supabase Realtime
