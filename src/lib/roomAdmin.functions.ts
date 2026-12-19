@@ -62,6 +62,49 @@ export const siteAdminMetrics = createServerFn({ method: "POST" })
     return collectMetrics(context.supabase);
   });
 
+// Preview how many users would be cleaned up by the auto-deletion.
+export const siteAdminInactiveCount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { days?: number }) =>
+    z.object({ days: z.number().int().min(1).max(3650).default(90) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: result, error } = await context.supabase.rpc(
+      "get_inactive_user_count",
+      { p_days: data.days },
+    );
+    if (error) throw new Error(error.message);
+    const row = (result ?? [])[0] ?? {};
+    return {
+      inactiveProfiles: Number(row.inactive_profiles ?? 0),
+      orphanedUsers: Number(row.orphaned_users ?? 0),
+      recycledTagsAvailable: Number(row.recycled_tags_available ?? 0),
+    };
+  });
+
+// Manually trigger the auto-deletion cleanup.
+export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { days?: number }) =>
+    z.object({ days: z.number().int().min(1).max(3650).default(90) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: result, error } = await context.supabase.rpc(
+      "cleanup_inactive_users",
+      { p_days: data.days },
+    );
+    if (error) throw new Error(error.message);
+    const row = (result ?? [])[0] ?? {};
+    return {
+      deletedCount: Number(row.deleted_count ?? 0),
+      recycledTags: Number(row.recycled_tags ?? 0),
+    };
+  });
+
 // ── Room admins ───────────────────────────────────────────────────
 // Storage is always emptied before the database rows are removed,
 // so no media file is ever orphaned against the storage quota.

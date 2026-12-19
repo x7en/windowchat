@@ -139,6 +139,13 @@ async function createTotpDb() {
   );
   await db.exec(profileSql);
 
+  // Run the auto-delete inactive users migration
+  const autoDeleteSql = await readFile(
+    new URL("../supabase/migrations/20261226000000_auto_delete_inactive.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(autoDeleteSql);
+
   return db;
 }
 

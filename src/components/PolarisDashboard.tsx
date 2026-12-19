@@ -19,6 +19,8 @@ import {
   siteAdminMetrics,
   siteAdminRemoveRoom,
   siteAdminRooms,
+  siteAdminInactiveCount,
+  siteAdminCleanupInactive,
   type SiteAdminRoomRow,
 } from "@/lib/roomAdmin.functions";
 import {
@@ -114,9 +116,19 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [recoverySuccess, setRecoverySuccess] = useState(false);
 
+  // Inactive user cleanup
+  const [inactiveCount, setInactiveCount] = useState<{
+    inactiveProfiles: number;
+    orphanedUsers: number;
+    recycledTagsAvailable: number;
+  } | null>(null);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [cleanupResult, setCleanupResult] = useState<string | null>(null);
+
   useEffect(() => {
     void load();
     void loadTotpStatus();
+    void loadInactiveCount();
   }, []);
 
   async function load() {
@@ -133,6 +145,30 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
       setMetricsError(null);
     } catch (e) {
       setMetricsError(e instanceof Error ? e.message : "Metrics unavailable");
+    }
+  }
+
+  async function loadInactiveCount() {
+    try {
+      setInactiveCount(await siteAdminInactiveCount({ data: { days: 90 } }));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleCleanup() {
+    setCleanupBusy(true);
+    setCleanupResult(null);
+    try {
+      const result = await siteAdminCleanupInactive({ data: { days: 90 } });
+      setCleanupResult(
+        `Deleted ${result.deletedCount} user${result.deletedCount === 1 ? "" : "s"}, recycled ${result.recycledTags} tag${result.recycledTags === 1 ? "" : "s"}.`,
+      );
+      void loadInactiveCount();
+    } catch (e) {
+      setCleanupResult(e instanceof Error ? e.message : "Cleanup failed.");
+    } finally {
+      setCleanupBusy(false);
     }
   }
 
@@ -579,6 +615,62 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               </div>
             </div>
           ) : null}
+
+          {/* ── Inactive user cleanup ──────────────────────────────── */}
+          <div className="sunken-panel polaris-security-panel" style={{ marginTop: 12 }}>
+            <div className="polaris-heading">
+              <TrashIcon size={15} />
+              Auto-Delete Inactive Users
+            </div>
+            <p className="win-hint">
+              Users inactive for 90+ days are automatically deleted and their #tags
+              recycled — unless they checked &ldquo;Keep my account&rdquo; in their profile.
+              Room admins and site admins are never auto-deleted.
+            </p>
+            {inactiveCount ? (
+              <div className="polaris-metrics-grid" style={{ marginTop: 6 }}>
+                <div className="polaris-metric">
+                  <p className="polaris-metric-label">Inactive Profiles</p>
+                  <p className="polaris-metric-value">{inactiveCount.inactiveProfiles}</p>
+                </div>
+                <div className="polaris-metric">
+                  <p className="polaris-metric-label">Orphaned Users</p>
+                  <p className="polaris-metric-value">{inactiveCount.orphanedUsers}</p>
+                </div>
+                <div className="polaris-metric">
+                  <p className="polaris-metric-label">Tags to Recycle</p>
+                  <p className="polaris-metric-value">{inactiveCount.recycledTagsAvailable}</p>
+                </div>
+              </div>
+            ) : null}
+            {cleanupResult ? (
+              <p className="win-hint" style={{ marginTop: 6 }}>
+                <CheckIcon size={12} /> {cleanupResult}
+              </p>
+            ) : null}
+            <div className="field-row" style={{ marginTop: 8, gap: 6 }}>
+              <button
+                type="button"
+                className="polaris-btn polaris-delete-action"
+                onClick={() => void handleCleanup()}
+                disabled={cleanupBusy}
+              >
+                <TrashIcon size={12} /> {cleanupBusy ? "Cleaning up…" : "Run Cleanup Now"}
+              </button>
+              <button
+                type="button"
+                className="polaris-btn"
+                onClick={() => void loadInactiveCount()}
+                disabled={cleanupBusy}
+              >
+                <RefreshIcon size={12} /> Refresh Count
+              </button>
+            </div>
+            <p className="win-hint" style={{ marginTop: 4, display: "flex", alignItems: "flex-start", gap: 4 }}>
+              <AlertIcon size={12} /> Runs automatically daily at 3 AM UTC if pg_cron is installed.
+              On the Free tier, use this button or set up an external cron job.
+            </p>
+          </div>
 
           {/* ── Footer ─────────────────────────────────────────────── */}
           <div className="polaris-footer" title={`Built ${__BUILD_TIME__} UTC`}>

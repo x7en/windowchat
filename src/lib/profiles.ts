@@ -15,10 +15,11 @@ export interface Profile {
   last_seen_at: string | null;
   hide_presence: boolean | null;
   theme_color: string | null;
+  prevent_deletion: boolean | null;
 }
 
 const PROFILE_COLUMNS =
-  "user_id, display_name, bio, avatar_path, user_tag, status, status_set_at, last_seen_at, hide_presence, theme_color";
+  "user_id, display_name, bio, avatar_path, user_tag, status, status_set_at, last_seen_at, hide_presence, theme_color, prevent_deletion";
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
@@ -73,6 +74,7 @@ export async function saveProfile(input: {
   status?: string | null;
   hidePresence?: boolean;
   themeColor?: string | null;
+  preventDeletion?: boolean;
 }): Promise<Profile> {
   const existing = await getProfile(input.userId);
   const now = new Date().toISOString();
@@ -85,6 +87,7 @@ export async function saveProfile(input: {
     status_set_at?: string | null;
     hide_presence?: boolean | null;
     theme_color?: string | null;
+    prevent_deletion?: boolean;
   } = {
     display_name: input.displayName,
     bio: input.bio,
@@ -102,6 +105,9 @@ export async function saveProfile(input: {
   }
   if (input.themeColor !== undefined) {
     patch.theme_color = input.themeColor || null;
+  }
+  if (input.preventDeletion !== undefined) {
+    patch.prevent_deletion = input.preventDeletion;
   }
 
   if (existing) {
