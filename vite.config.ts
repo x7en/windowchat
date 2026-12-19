@@ -23,6 +23,31 @@ export default defineConfig(({ command }) => ({
     __BUILD_LABEL__: JSON.stringify(buildLabel),
     __BUILD_TIME__: JSON.stringify(buildTime),
     __APP_VERSION__: JSON.stringify(appVersion),
+    // Make Node's environment check a compile-time constant so that dead-code
+    // elimination can strip dev-only branches out of the production bundle.
+    "process.env.NODE_ENV": JSON.stringify(command === "build" ? "production" : "development"),
+  },
+  // Target modern evergreen browsers. This lets the minifier downlevel syntax
+  // (optional chaining, nullish coalescing) only where genuinely needed while
+  // keeping native async/await, classes, and ES modules intact.
+  build: {
+    target: "es2020",
+    chunkSizeWarningLimit: 1500,
+  },
+  // In production, drop `console.*` and `debugger` statements from the bundle.
+  // Vite 8 uses oxc (not esbuild) as its minifier, so we pass the compress
+  // options through rolldown's output.minify, which accepts a full
+  // MinifyOptions object. When this is an object Vite uses it directly instead
+  // of its default `true`, so we spell out mangle/codegen to keep full
+  // minification. The app's error-level logging routes through a dedicated
+  // capture module, so losing raw console calls in prod is desirable.
+  rollupOptions: {
+    output: {
+      minify: command === "build" ? {
+        compress: { dropConsole: true, dropDebugger: true },
+        mangle: true,
+      } : undefined,
+    },
   },
   server: {
     allowedHosts: [".e2b.app"],

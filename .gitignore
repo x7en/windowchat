@@ -40,4 +40,3 @@ supabase/.temp/
 
 # Build output (Vercel)
 .vercel
-package-lock.json

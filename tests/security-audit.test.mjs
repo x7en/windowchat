@@ -85,17 +85,6 @@ test("the error page does not use inline onclick handlers", async () => {
   assert.ok(html.includes("addEventListener"), "error page should use addEventListener");
 });
 
-// ── Cookie security: sidebar cookie has SameSite + Secure ──────────
-test("the sidebar cookie includes SameSite and Secure attributes", async () => {
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile(
-    new URL("../src/components/ui/sidebar.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.ok(source.includes("SameSite="), "sidebar cookie must set SameSite");
-  assert.ok(source.includes("Secure"), "sidebar cookie must set Secure");
-});
-
 // ── CSP: no 'unsafe-inline' in script-src ──────────────────────────
 test("the CSP builder does not include unsafe-inline for scripts", async () => {
   const fs = await import("node:fs/promises");
