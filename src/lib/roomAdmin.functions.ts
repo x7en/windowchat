@@ -71,10 +71,9 @@ export const siteAdminInactiveCount = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
     if (allowed !== true) throw new Error("Not authorized");
-    const { data: result, error } = await context.supabase.rpc(
-      "get_inactive_user_count",
-      { p_days: data.days },
-    );
+    const { data: result, error } = await context.supabase.rpc("get_inactive_user_count", {
+      p_days: data.days,
+    });
     if (error) throw new Error(error.message);
     const row = (result ?? [])[0] ?? {};
     return {
@@ -93,10 +92,9 @@ export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
     if (allowed !== true) throw new Error("Not authorized");
-    const { data: result, error } = await context.supabase.rpc(
-      "cleanup_inactive_users",
-      { p_days: data.days },
-    );
+    const { data: result, error } = await context.supabase.rpc("cleanup_inactive_users", {
+      p_days: data.days,
+    });
     if (error) throw new Error(error.message);
     const row = (result ?? [])[0] ?? {};
     return {
@@ -137,14 +135,13 @@ export const adminClearRoomMessages = createServerFn({ method: "POST" })
 // the service role because the client has no storage DELETE grant.
 export const adminPurgeMediaPaths = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(
-    (data: { roomId: string; paths: string[] }) =>
-      z
-        .object({
-          roomId: z.string().min(1).max(200),
-          paths: z.array(z.string().min(1).max(500)).min(0).max(1000),
-        })
-        .parse(data),
+  .validator((data: { roomId: string; paths: string[] }) =>
+    z
+      .object({
+        roomId: z.string().min(1).max(200),
+        paths: z.array(z.string().min(1).max(500)).min(0).max(1000),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_room_admin", {

@@ -209,9 +209,7 @@ export function splitLinks(text: string): Array<{ text: string; href?: string }>
 // swap in <img> tags. Call this on the non-link portions from splitLinks.
 const MSN_PATTERN = /:msn(\d+):/g;
 
-export function splitEmoticons(
-  text: string,
-): Array<{ text: string; msnId?: number }> {
+export function splitEmoticons(text: string): Array<{ text: string; msnId?: number }> {
   const parts: Array<{ text: string; msnId?: number }> = [];
   let lastIndex = 0;
 

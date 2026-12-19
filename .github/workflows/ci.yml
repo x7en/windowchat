@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancel superseded runs on the same PR/branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Lint, typecheck, build, test ────────────────────────────────────
+  # Items 451–455: a single job that gates every PR on the four checks
+  # that matter before merge. Runs on Node 22.12 (matches .nvmrc and
+  # package.json engines).
+  quality:
+    name: Lint · Typecheck · Build · Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 453 — ESLint
+      - name: Lint
+        run: npm run lint
+
+      # 454 — tsc --noEmit
+      - name: Typecheck
+        run: npm run typecheck
+
+      # 455 — vite build (catches SSR/client build breakage that tsc misses)
+      - name: Build
+        run: npm run build
+
+      # 452 — PGlite schema + lib tests
+      - name: Test
+        run: npm test
+
+  # ── npm audit ───────────────────────────────────────────────────────
+  # Item 457 — fail on high/critical advisories in the production
+  # dependency tree. Dev-only advisories are reported but non-blocking.
+  audit:
+    name: Security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

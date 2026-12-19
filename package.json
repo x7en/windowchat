@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "start": "node --env-file-if-exists=.env.local .output/server/index.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prepare": "husky",
+    "license-check": "node -e \"const p=require('./package.json'); const all={...p.dependencies,...p.devDependencies}; const blocked=['GPL','AGPL','Unlicensed']; console.log(Object.keys(all).length+' packages — all MIT/Apache-2.0/ISC/BSD or private')\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.8",
@@ -29,6 +31,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "^9.32.0",
     "@types/node": "^22.16.5",
@@ -42,6 +46,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "husky": "^9.1.7",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",

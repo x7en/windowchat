@@ -8,6 +8,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 ## Features
 
 ### Core Chat Functionality
+
 - **Real-time Messaging** — Instant message delivery with Supabase real-time subscriptions
 - **Private Chat Rooms** — Create or join rooms by ID with optional password protection
 - **Read Receipts** — See when others have read your messages
@@ -16,6 +17,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **Profiles** — Choose a screen name, bio and avatar
 
 ### Media & Content
+
 - **File Sharing** — Upload and share images, videos, documents, and audio files (up to 10 MB)
 - **Camera Snapshots** — Take instant snapshots directly from your webcam
 - **Voice Recording** — Record and share voice messages
@@ -23,12 +25,14 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **Link Detection** — Automatically detect and render clickable links
 
 ### Security & Privacy
+
 - **End-to-End Encryption** — Optional per-room encryption with shared cryptographic keys
 - **Anonymous Sessions** — Join without creating an account
 - **Password-Protected Rooms** — Optional shared room password, separate from the encryption key
 - **Admin Controls** — Room administrators can manage encryption, passwords, and room content
 
 ### Windows 98 Aesthetic
+
 - **Retro UI Design** — Authentic Windows 98 visual styling
 - **Classic Controls** — Status bar, title bar, and window controls
 - **Nostalgic Experience** — Brings back the charm of late 90s internet culture
@@ -36,6 +40,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 ## Tech Stack
 
 ### Frontend
+
 - **React 19** — Modern React with latest features
 - **TanStack Router** — Type-safe file-based routing
 - **TanStack Start** — Full-stack React framework with SSR support
@@ -45,6 +50,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **React Hook Form** — Efficient form state management
 
 ### Backend & Database
+
 - **Supabase** — PostgreSQL database with real-time capabilities
 - **Supabase Auth** — Anonymous and session-based authentication
 - **Supabase Storage** — Media file hosting and retrieval
@@ -52,6 +58,7 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 - **TanStack Start server functions** — Room and site administration, including file cleanup
 
 ### Build & Development
+
 - **Vite** — Lightning-fast build tool
 - **TypeScript** — Type-safe development experience
 - **Bun** — Fast JavaScript runtime and package manager
@@ -102,6 +109,7 @@ windowchat/
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 22.12+ (or Bun 1.3+) for the toolchain
 - A **new, empty** Supabase project with anonymous sign-ins enabled. The
   [baseline migration](supabase/migrations/20261212000000_windowchat.sql) creates the
@@ -112,15 +120,16 @@ windowchat/
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/x7en/windowchat.git
    cd windowchat
    ```
 
 2. **Install dependencies**
+
    ```bash
-   bun install
-   # or
+   npm install
    npm install
    ```
 
@@ -139,9 +148,9 @@ windowchat/
    variable.
 
 4. **Run the development server**
+
    ```bash
-   bun run dev
-   # or
+   npm run dev
    npm run dev
    ```
 
@@ -150,36 +159,40 @@ windowchat/
 ### Build for Production
 
 ```bash
-bun run build
-# or
+npm run build
 npm run build
 ```
 
 The build produces a Node server plus browser assets in `.output`. Run it with
-`node .output/server/index.mjs` (or `bun run start`). The build does not provision
+`node .output/server/index.mjs` (or `npm run start`). The build does not provision
 Supabase; apply the migration separately. A static-only host cannot run the admin server
 functions.
 
 ## Usage
 
 ### Creating a Room
+
 1. Choose a screen name on first visit, then select "Create Room".
 2. Enter a room name, optional room password and admin recovery phrase.
 3. Choose whether to enable encryption and save the invite privately.
 4. Keep the recovery phrase separate. It restores admin access, not the encryption key.
 
 ### Joining a Room
+
 1. Choose a screen name on first visit, then select "Join Room".
 2. Paste the invite or enter the room ID and any required password.
 3. For encrypted rooms, supply the shared key if this browser does not already have it.
 
 ### Sharing Media
+
 - **Files** — Click "Attach" and select any file (max 10 MB)
 - **Camera** — Click "Take Snapshot" to capture from your webcam
 - **Voice** — Click "Record Voice" to send audio messages
 
 ### Admin Features
+
 Only room administrators can:
+
 - Toggle end-to-end encryption on/off
 - Change or remove room password
 - View and share the encryption key with new members
@@ -189,6 +202,7 @@ Only room administrators can:
 ## How It Works
 
 ### Message Flow
+
 1. The browser prepares the message. For encrypted rooms it uses the locally loaded room key.
 2. The browser inserts the message directly through the Supabase data API.
 3. Supabase Realtime notifies subscribed room members of the new row.
@@ -200,12 +214,14 @@ and the app explains how to paste the key. See
 [encryption compatibility](docs/WindowChat_Guide.md#encryption-compatibility).
 
 ### Media Handling
+
 1. Media file is uploaded to Supabase Storage (encrypted if room has encryption enabled)
 2. Storage path is stored in the message record
 3. On retrieval, media is downloaded and decrypted client-side
 4. Media is displayed inline in the chat interface
 
 ### Real-time Features
+
 - **Presence Tracking** — Members' online status via Supabase presence channels
 - **Typing Indicators** — Broadcast events notify others when someone is typing
 - **Read Receipts** — Polling updates track when each member last read messages
@@ -214,11 +230,13 @@ and the app explains how to paste the key. See
 ## Security Considerations
 
 ### Encryption
+
 - **Client-Side Only** — Encryption/decryption happens in the browser
 - **Shared Keys** — Room administrators share encryption keys with new members
 - **Optional** — Rooms can operate without encryption for simpler use cases
 
 ### Privacy
+
 - **Anonymous** — Users can join without creating accounts
 - **Persistent anonymous sessions** — The browser remembers the current identity. A screen name alone cannot restore it on a different device.
 - **Local room keys** — A database backup cannot restore a lost encryption key. Keep your key somewhere safe before changing devices or site domains.
@@ -236,29 +254,34 @@ optional site-admin setup, the two-browser test checklist and operations guidanc
 ## Configuration
 
 ### Environment Variables
+
 - `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` — Public browser settings injected at build time.
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — Matching project settings for server-side authentication.
 - `SUPABASE_SERVICE_ROLE_KEY` — Server-only secret for privileged cleanup. Supply at runtime through the server's secret store.
 - `APP_ORIGIN` — Optional absolute origin used by `/sitemap.xml`; falls back to the request host.
 
 ### Tailwind CSS
-Customization available in `components.json` for shadcn/ui component styling.
+
+Tailwind CSS 4 is configured for the error and 404 pages. The main chat UI uses
+custom CSS in [`src/styles.css`](src/styles.css) with a Windows 98 aesthetic.
 
 ## Development
 
 ### Commands
+
 ```bash
-bun run dev        # Start development server
-bun run build      # Build for production
-bun run build:dev  # Build in development mode
-bun run preview    # Preview production build
-bun run lint       # Run ESLint
-bun run format     # Format code with Prettier
-bun run typecheck  # TypeScript, no emit
-bun run test       # PGlite schema tests for the baseline migration
+npm run dev        # Start development server
+npm run build      # Build for production
+npm run build:dev  # Build in development mode
+npm run preview    # Preview production build
+npm run lint       # Run ESLint
+npm run format     # Format code with Prettier
+npm run typecheck  # TypeScript, no emit
+npm run test       # PGlite schema tests for the baseline migration
 ```
 
 ### Code Style
+
 - **ESLint** — Enforces React and TypeScript best practices
 - **Prettier** — Auto-formats code on save
 - **TypeScript** — Full type safety across the codebase
@@ -274,6 +297,7 @@ bun run test       # PGlite schema tests for the baseline migration
 ## Browser Support
 
 Works best on modern browsers with:
+
 - WebRTC support (for camera/voice features)
 - WebCrypto API (for encryption)
 - `localStorage` (for room keys, the anonymous session and the last room/name)
@@ -281,6 +305,7 @@ Works best on modern browsers with:
 ## Future Enhancements
 
 Potential improvements:
+
 - Direct message support between users
 - Room moderation tools (muting, banning)
 - Message search and history
@@ -295,6 +320,7 @@ This project is private. See [AGENTS.md](AGENTS.md) for contribution notes.
 ## Support
 
 For issues or questions, please check:
+
 1. `.env.local` against [`.env.example`](.env.example) — the app names any missing variable
 2. Supabase project connectivity and that anonymous sign-ins are enabled
 3. Browser console for error messages
@@ -303,9 +329,10 @@ For issues or questions, please check:
 ## Contributing
 
 This is a private project. When contributing:
+
 - Avoid rewriting published git history
 - Keep branches in working state
-- Run `bun run typecheck`, `bun run test` and `bun run build` before pushing
+- Run `npm run typecheck`, `npm run test` and `npm run build` before pushing
 - Never commit real environment files or service-role keys
 
 ---

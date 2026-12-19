@@ -4,9 +4,7 @@ import type { RoomSummary } from "@/types";
 export async function ensureAnonSession(): Promise<string | null> {
   // Wrap in a timeout so a slow/unreachable Supabase doesn't hang the
   // app forever on the green loading screen.
-  const timeout = new Promise<null>((resolve) =>
-    setTimeout(() => resolve(null), 8000),
-  );
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000));
 
   const session = await Promise.race([
     (async () => {
@@ -149,7 +147,9 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
 
   const { data, error } = await supabase
     .from("room_members")
-    .select("room_id, joined_at, last_read_at, rooms(id, name, room_code, admin_user_id, is_site_admin)")
+    .select(
+      "room_id, joined_at, last_read_at, rooms(id, name, room_code, admin_user_id, is_site_admin)",
+    )
     .eq("user_id", myId)
     .order("joined_at", { ascending: true });
 

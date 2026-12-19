@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
@@ -58,7 +66,13 @@ import {
   type RoomMember,
 } from "@/lib/rooms";
 
-import { avatarUrl, formatPresence, getProfiles, updatePresence, type Profile } from "@/lib/profiles";
+import {
+  avatarUrl,
+  formatPresence,
+  getProfiles,
+  updatePresence,
+  type Profile,
+} from "@/lib/profiles";
 
 import type { ChatMessage, RoomSummary } from "@/types";
 
@@ -592,7 +606,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
     if (missingKey) {
       setWarning(
-        "This device is missing the room's encryption key. Tap \"Import key\" in the status bar to paste one.",
+        'This device is missing the room\'s encryption key. Tap "Import key" in the status bar to paste one.',
       );
       return;
     }
@@ -705,9 +719,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType);
     } catch (error) {
       setWarning(
-        error instanceof AttachmentError
-          ? error.message
-          : "The snapshot could not be processed.",
+        error instanceof AttachmentError ? error.message : "The snapshot could not be processed.",
       );
     }
   }
@@ -720,15 +732,17 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
     try {
       // Voice recordings from MediaRecorder have no EXIF, but validate them.
-      const sanitized = await sanitizeAttachment(blob, `voice-${Date.now()}.webm`, blob.type || "audio/webm");
+      const sanitized = await sanitizeAttachment(
+        blob,
+        `voice-${Date.now()}.webm`,
+        blob.type || "audio/webm",
+      );
       await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType, durationSeconds);
       setVoiceOpen(false);
       return true;
     } catch (error) {
       setWarning(
-        error instanceof AttachmentError
-          ? error.message
-          : "The recording could not be processed.",
+        error instanceof AttachmentError ? error.message : "The recording could not be processed.",
       );
       // Keep the modal open so the user sees the error and can retry.
       return false;
@@ -763,9 +777,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   }
 
   function handleImportKey() {
-    const pasted = window.prompt(
-      "Paste the encryption key for this room (base64):",
-    );
+    const pasted = window.prompt("Paste the encryption key for this room (base64):");
     if (!pasted || !pasted.trim()) return;
     importRoomKey(pasted)
       .then(() => {
@@ -781,7 +793,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         }
       })
       .catch(() => {
-        setWarning("That key was not valid. Make sure you copied the entire base64 string with no extra characters.");
+        setWarning(
+          "That key was not valid. Make sure you copied the entire base64 string with no extra characters.",
+        );
       });
   }
 
@@ -836,9 +850,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           .map(async (profile) => [profile.user_id, await avatarUrl(profile.avatar_path)] as const),
       );
       setMemberAvatars(
-        Object.fromEntries(
-          entries.filter((entry): entry is [string, string] => Boolean(entry[1])),
-        ),
+        Object.fromEntries(entries.filter((entry): entry is [string, string] => Boolean(entry[1]))),
       );
     } catch (error) {
       setWarning(error instanceof Error ? error.message : "Could not load members.");
@@ -968,7 +980,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       await distributeKey(roomId, userId, recipientIds, message);
       setDistributeOpen(false);
       setDistributeSelected(new Set());
-      setWarning("Encryption key distributed. Selected members will see an announcement with an Import button in the chat.");
+      setWarning(
+        "Encryption key distributed. Selected members will see an announcement with an Import button in the chat.",
+      );
     } catch (error) {
       setWarning(error instanceof Error ? error.message : "Distribution failed.");
     } finally {
@@ -1045,7 +1059,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                               : undefined
                           }
                         >
-                          <strong style={senderProfile?.theme_color ? { color: senderProfile.theme_color } : undefined}>
+                          <strong
+                            style={
+                              senderProfile?.theme_color
+                                ? { color: senderProfile.theme_color }
+                                : undefined
+                            }
+                          >
                             {displayName}
                           </strong>
                           {senderProfile?.user_tag ? (
@@ -1189,9 +1209,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         </div>
       </div>
 
-      {emojiOpen ? (
-        <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
-      ) : null}
+      {emojiOpen ? <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
 
       {cameraOpen ? (
         <CameraModal onCapture={handleCapture} onClose={() => setCameraOpen(false)} />
@@ -1296,9 +1314,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 </div>
                 {!room?.room_code ? (
                   <p className="win-hint" style={{ margin: "4px 0 0", fontStyle: "italic" }}>
-                    Room code not available. If you created this room before the latest
-                    update, run the room_code migration in your Supabase SQL editor to
-                    backfill it.
+                    Room code not available. If you created this room before the latest update, run
+                    the room_code migration in your Supabase SQL editor to backfill it.
                   </p>
                 ) : null}
               </div>
@@ -1308,13 +1325,22 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </p>
               <div className="field-row-stacked" style={{ gap: 6 }}>
                 {encryptionOn ? (
-                  <button type="button" onClick={() => { setSettingsOpen(false); handleShowKey(); }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      handleShowKey();
+                    }}
+                  >
                     Show encryption key
                   </button>
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => { setSettingsOpen(false); setConfirmAction("password"); }}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setConfirmAction("password");
+                  }}
                 >
                   Change room password
                 </button>
@@ -1324,20 +1350,29 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                 {encryptionOn ? (
                   <button
                     type="button"
-                    onClick={() => { setSettingsOpen(false); setRotateConfirm(true); }}
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setRotateConfirm(true);
+                    }}
                   >
                     Rotate encryption key
                   </button>
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => { setSettingsOpen(false); setConfirmAction("clear-messages"); }}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setConfirmAction("clear-messages");
+                  }}
                 >
                   Clear all messages
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setSettingsOpen(false); setConfirmAction("delete-room"); }}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setConfirmAction("delete-room");
+                  }}
                 >
                   Delete room
                 </button>
@@ -1409,15 +1444,17 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             setRotateCopied(false);
           }}
         >
-          <div className="sunken-panel" style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}>
+          <div
+            className="sunken-panel"
+            style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}
+          >
             <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13 }}>
               {rotateResult}
             </pre>
           </div>
           <p className="win-hint" style={{ marginTop: 8 }}>
-            Members who don&apos;t get the new key will see encrypted placeholders.
-            Messages they sent before importing it stay readable on your device
-            via the old-key fallback.
+            Members who don&apos;t get the new key will see encrypted placeholders. Messages they
+            sent before importing it stay readable on your device via the old-key fallback.
           </p>
         </ConfirmDialog>
       ) : null}
@@ -1433,15 +1470,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </div>
             <div className="window-body">
               <p className="win-hint" style={{ marginTop: 0 }}>
-                {members.length} member{members.length === 1 ? "" : "s"} in this room.
-                Tap a name to view their profile. Removing a member stops them
-                from reading new messages — change the room password too so they
-                can&apos;t rejoin.
+                {members.length} member{members.length === 1 ? "" : "s"} in this room. Tap a name to
+                view their profile. Removing a member stops them from reading new messages — change
+                the room password too so they can&apos;t rejoin.
               </p>
               <div className="sunken-panel win-member-list">
-                {members.length === 0 ? (
-                  <p className="win-hint">No members found.</p>
-                ) : null}
+                {members.length === 0 ? <p className="win-hint">No members found.</p> : null}
                 {members.map((member) => {
                   const profile = memberProfiles[member.user_id];
                   const avatar = memberAvatars[member.user_id];
@@ -1466,17 +1500,26 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                           <span className="win-avatar win-avatar-empty" aria-hidden="true" />
                         )}
                         <span className="win-member-text">
-                          <strong style={profile?.theme_color ? { color: profile.theme_color } : undefined}>
+                          <strong
+                            style={
+                              profile?.theme_color ? { color: profile.theme_color } : undefined
+                            }
+                          >
                             {displayName}
                           </strong>
                           {profile?.user_tag ? (
                             <span className="win-user-tag">{profile.user_tag}</span>
                           ) : null}
                           {(() => {
-                            const presence = formatPresence(profile?.last_seen_at ?? null, profile?.hide_presence ?? null);
+                            const presence = formatPresence(
+                              profile?.last_seen_at ?? null,
+                              profile?.hide_presence ?? null,
+                            );
                             return presence ? (
                               <span className="win-member-presence">
-                                <span className={`win-presence-dot ${presence === "Online now" ? "win-presence-online" : "win-presence-offline"}`} />
+                                <span
+                                  className={`win-presence-dot ${presence === "Online now" ? "win-presence-online" : "win-presence-offline"}`}
+                                />
                                 {presence}
                               </span>
                             ) : null;
@@ -1531,10 +1574,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
             </div>
             <div className="window-body">
               <p className="win-hint" style={{ marginTop: 0 }}>
-                Select members to receive the current room encryption key. Each
-                recipient gets a separately encrypted key package — the raw key
-                is never stored on the server. Removed members are automatically
-                excluded.
+                Select members to receive the current room encryption key. Each recipient gets a
+                separately encrypted key package — the raw key is never stored on the server.
+                Removed members are automatically excluded.
               </p>
               <div className="sunken-panel win-member-list">
                 {members
@@ -1617,7 +1659,10 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           onConfirm={copyInvite}
           onCancel={() => setInviteText(null)}
         >
-          <div className="sunken-panel" style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}>
+          <div
+            className="sunken-panel"
+            style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}
+          >
             <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}>
               {inviteText}
             </pre>

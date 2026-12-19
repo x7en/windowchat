@@ -175,10 +175,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   async function loadTotpStatus() {
     setTotpLoading(true);
     try {
-      const [hasPw, hasId] = await Promise.all([
-        roomHasTotp(roomId),
-        roomHasIdentityTotp(roomId),
-      ]);
+      const [hasPw, hasId] = await Promise.all([roomHasTotp(roomId), roomHasIdentityTotp(roomId)]);
       setPasswordTotpEnabled(hasPw);
       setIdentityTotpEnabled(hasId);
     } catch {
@@ -198,7 +195,15 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
       const qrDataUrl = await QRCode.toDataURL(uri, { width: 200, margin: 1 });
       setTotpSetup({ kind, secretHex: hex, base32, qrDataUrl, code: "", busy: false, error: null });
     } catch {
-      setTotpSetup({ kind, secretHex: hex, base32, qrDataUrl: "", code: "", busy: false, error: "QR code generation failed. Use the manual entry below." });
+      setTotpSetup({
+        kind,
+        secretHex: hex,
+        base32,
+        qrDataUrl: "",
+        code: "",
+        busy: false,
+        error: "QR code generation failed. Use the manual entry below.",
+      });
     }
   }
 
@@ -338,12 +343,20 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
         </div>
         <div className="window-body">
           {/* ── Refresh / Log Off ─────────────────────────────────── */}
-          <div className="field-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <div
+            className="field-row"
+            style={{ justifyContent: "space-between", alignItems: "center" }}
+          >
             <p style={{ margin: 0, fontSize: 12 }}>
               {busy ? "Loading…" : `${rows.length} room${rows.length === 1 ? "" : "s"}`}
             </p>
             <div className="field-row" style={{ gap: 4 }}>
-              <button type="button" className="polaris-btn" onClick={() => void load()} disabled={busy}>
+              <button
+                type="button"
+                className="polaris-btn"
+                onClick={() => void load()}
+                disabled={busy}
+              >
                 <RefreshIcon size={13} /> Refresh
               </button>
               <button type="button" className="polaris-btn" onClick={onSignOut}>
@@ -361,9 +374,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               POLARIS SECURITY SETTINGS
             </div>
             <p className="win-hint">
-              Two independently configurable dynamic authentication mechanisms.
-              Each has its own secret and enrollment. Enroll both for maximum
-              security, or either one independently.
+              Two independently configurable dynamic authentication mechanisms. Each has its own
+              secret and enrollment. Enroll both for maximum security, or either one independently.
             </p>
 
             {/* ① Dynamic Room Identity (5-digit TOTP) */}
@@ -371,16 +383,26 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               <div className="polaris-mechanism-header">
                 <FingerprintIcon size={14} />
                 <strong>Dynamic Room Identity</strong>
-                {!totpLoading ? <StatusBadge enabled={identityTotpEnabled} label={identityTotpEnabled ? "ON" : "OFF"} /> : null}
+                {!totpLoading ? (
+                  <StatusBadge
+                    enabled={identityTotpEnabled}
+                    label={identityTotpEnabled ? "ON" : "OFF"}
+                  />
+                ) : null}
               </div>
-              <p className={`win-hint polaris-mechanism-status ${identityTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}>
+              <p
+                className={`win-hint polaris-mechanism-status ${identityTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}
+              >
                 {identityTotpEnabled ? (
                   <>
-                    <CheckIcon size={12} /> The room ID includes a rotating 5-digit suffix. Enter it from your authenticator at login (e.g. {roomName}-72943).
+                    <CheckIcon size={12} /> The room ID includes a rotating 5-digit suffix. Enter it
+                    from your authenticator at login (e.g. {roomName}-72943).
                   </>
                 ) : (
                   <>
-                    <TimesIcon size={12} /> When enabled, the room ID includes a rotating 5-digit code from a separate authenticator entry. The room can't even be named without the authenticator.
+                    <TimesIcon size={12} /> When enabled, the room ID includes a rotating 5-digit
+                    code from a separate authenticator entry. The room can't even be named without
+                    the authenticator.
                   </>
                 )}
               </p>
@@ -414,16 +436,25 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               <div className="polaris-mechanism-header">
                 <KeyIcon size={14} />
                 <strong>Dynamic Password</strong>
-                {!totpLoading ? <StatusBadge enabled={passwordTotpEnabled} label={passwordTotpEnabled ? "ON" : "OFF"} /> : null}
+                {!totpLoading ? (
+                  <StatusBadge
+                    enabled={passwordTotpEnabled}
+                    label={passwordTotpEnabled ? "ON" : "OFF"}
+                  />
+                ) : null}
               </div>
-              <p className={`win-hint polaris-mechanism-status ${passwordTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}>
+              <p
+                className={`win-hint polaris-mechanism-status ${passwordTotpEnabled ? "polaris-status-on" : "polaris-status-off"}`}
+              >
                 {passwordTotpEnabled ? (
                   <>
-                    <CheckIcon size={12} /> An 8-digit code from your authenticator is required alongside the static password at every login.
+                    <CheckIcon size={12} /> An 8-digit code from your authenticator is required
+                    alongside the static password at every login.
                   </>
                 ) : (
                   <>
-                    <TimesIcon size={12} /> When enabled, an 8-digit TOTP code is required in addition to the static password.
+                    <TimesIcon size={12} /> When enabled, an 8-digit TOTP code is required in
+                    addition to the static password.
                   </>
                 )}
               </p>
@@ -461,11 +492,17 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   {totpLoading ? (
                     "Loading…"
                   ) : identityTotpEnabled ? (
-                    <span className="polaris-status-on" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    <span
+                      className="polaris-status-on"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+                    >
                       <CheckIcon size={11} /> Enabled
                     </span>
                   ) : (
-                    <span className="polaris-status-off" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    <span
+                      className="polaris-status-off"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+                    >
                       <TimesIcon size={11} /> Not enrolled
                     </span>
                   )}
@@ -475,11 +512,17 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   {totpLoading ? (
                     "Loading…"
                   ) : passwordTotpEnabled ? (
-                    <span className="polaris-status-on" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    <span
+                      className="polaris-status-on"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+                    >
                       <CheckIcon size={11} /> Enabled
                     </span>
                   ) : (
-                    <span className="polaris-status-off" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    <span
+                      className="polaris-status-off"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
+                    >
                       <TimesIcon size={11} /> Not enrolled
                     </span>
                   )}
@@ -495,8 +538,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               Room Credentials
             </div>
             <p className="win-hint">
-              Recover or update your room's encryption key, password, and recovery phrase.
-              Save these somewhere safe — the server only stores hashes and cannot recover them.
+              Recover or update your room's encryption key, password, and recovery phrase. Save
+              these somewhere safe — the server only stores hashes and cannot recover them.
             </p>
             <div className="field-row" style={{ gap: 6, flexWrap: "wrap" }}>
               <button type="button" className="polaris-btn" onClick={handleShowKey}>
@@ -530,7 +573,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
           </div>
 
           {/* ── Rooms table ────────────────────────────────────────── */}
-          <div className="polaris-subheading" style={{ marginBottom: 4 }}>Room Management</div>
+          <div className="polaris-subheading" style={{ marginBottom: 4 }}>
+            Room Management
+          </div>
           <div className="sunken-panel polaris-rooms-panel">
             <table>
               <thead>
@@ -547,7 +592,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 {rows.map((row) => (
                   <tr key={row.roomId}>
                     <td>{row.roomName}</td>
-                    <td><span className="polaris-room-code">{row.roomCode}</span></td>
+                    <td>
+                      <span className="polaris-room-code">{row.roomCode}</span>
+                    </td>
                     <td style={{ textAlign: "center" }}>{row.members}</td>
                     <td style={{ textAlign: "center" }}>{row.messages}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{formatWhen(row.lastActivity)}</td>
@@ -585,31 +632,42 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 <div className="polaris-metrics-grid">
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">Database Size</p>
-                    <p className="polaris-metric-value">{formatMeasured(metrics.database.bytes, formatBytes)}</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.database.bytes, formatBytes)}
+                    </p>
                   </div>
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">Connections</p>
                     <p className="polaris-metric-value">
-                      {formatMeasured(metrics.database.connections)} / {formatMeasured(metrics.database.maxConnections)}
+                      {formatMeasured(metrics.database.connections)} /{" "}
+                      {formatMeasured(metrics.database.maxConnections)}
                     </p>
                   </div>
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">Cache Hit</p>
-                    <p className="polaris-metric-value">{formatMeasured(metrics.database.cacheHitPercent, (n) => `${n}%`)}</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.database.cacheHitPercent, (n) => `${n}%`)}
+                    </p>
                   </div>
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">
                       <HardDriveIcon size={11} /> Storage
                     </p>
-                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.totalBytes, formatBytes)}</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.storage.totalBytes, formatBytes)}
+                    </p>
                   </div>
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">Files</p>
-                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.fileCount)}</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.storage.fileCount)}
+                    </p>
                   </div>
                   <div className="polaris-metric">
                     <p className="polaris-metric-label">Objects</p>
-                    <p className="polaris-metric-value">{formatMeasured(metrics.storage.objectCount)}</p>
+                    <p className="polaris-metric-value">
+                      {formatMeasured(metrics.storage.objectCount)}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -623,9 +681,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               Auto-Delete Inactive Users
             </div>
             <p className="win-hint">
-              Users inactive for 90+ days are automatically deleted and their #tags
-              recycled — unless they checked &ldquo;Keep my account&rdquo; in their profile.
-              Room admins and site admins are never auto-deleted.
+              Users inactive for 90+ days are automatically deleted and their #tags recycled —
+              unless they checked &ldquo;Keep my account&rdquo; in their profile. Room admins and
+              site admins are never auto-deleted.
             </p>
             {inactiveCount ? (
               <div className="polaris-metrics-grid" style={{ marginTop: 6 }}>
@@ -666,7 +724,10 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 <RefreshIcon size={12} /> Refresh Count
               </button>
             </div>
-            <p className="win-hint" style={{ marginTop: 4, display: "flex", alignItems: "flex-start", gap: 4 }}>
+            <p
+              className="win-hint"
+              style={{ marginTop: 4, display: "flex", alignItems: "flex-start", gap: 4 }}
+            >
               <AlertIcon size={12} /> Runs automatically daily at 3 AM UTC if pg_cron is installed.
               On the Free tier, use this button or set up an external cron job.
             </p>
@@ -684,9 +745,11 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             <ShieldIcon size={11} /> POLARIS
           </p>
           <p className="status-bar-field">
-            Identity: <StatusBadge enabled={identityTotpEnabled} label={identityTotpEnabled ? "ON" : "OFF"} />
+            Identity:{" "}
+            <StatusBadge enabled={identityTotpEnabled} label={identityTotpEnabled ? "ON" : "OFF"} />
             {"  "}
-            Password: <StatusBadge enabled={passwordTotpEnabled} label={passwordTotpEnabled ? "ON" : "OFF"} />
+            Password:{" "}
+            <StatusBadge enabled={passwordTotpEnabled} label={passwordTotpEnabled ? "ON" : "OFF"} />
           </p>
         </div>
       </div>
@@ -718,8 +781,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               <p className="win-hint">
                 Both entries appear separately in your app — look for{" "}
                 <strong>WindowChat: {roomName} (identity)</strong> and{" "}
-                <strong>WindowChat: {roomName} (password)</strong>. Most authenticator apps
-                support multiple entries with different digit counts.
+                <strong>WindowChat: {roomName} (password)</strong>. Most authenticator apps support
+                multiple entries with different digit counts.
               </p>
               {totpSetup.qrDataUrl ? (
                 <div className="polaris-qr-wrap">
@@ -763,15 +826,22 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                     autoComplete="one-time-code"
                     placeholder={totpSetup.kind === "identity" ? "00000" : "00000000"}
                     value={totpSetup.code}
-                    onChange={(e) =>
-                      setTotpSetup({ ...totpSetup, code: e.target.value })
-                    }
+                    onChange={(e) => setTotpSetup({ ...totpSetup, code: e.target.value })}
                     style={{ fontFamily: "monospace", fontSize: 16, letterSpacing: 2 }}
                     autoFocus
                   />
                 </div>
                 {totpSetup.error ? (
-                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                  <p
+                    className="win-error"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 4,
+                    }}
+                  >
                     <AlertIcon size={12} /> {totpSetup.error}
                   </p>
                 ) : null}
@@ -788,10 +858,13 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   </button>
                 </div>
               </form>
-              <p className="win-hint" style={{ marginTop: 8, display: "flex", alignItems: "flex-start", gap: 4 }}>
-                <AlertIcon size={12} /> The secret is shown only during setup. After you click Verify &amp; Enable,
-                it can never be viewed again. If you lose access to your authenticator, use the
-                recovery phrase to reclaim admin access.
+              <p
+                className="win-hint"
+                style={{ marginTop: 8, display: "flex", alignItems: "flex-start", gap: 4 }}
+              >
+                <AlertIcon size={12} /> The secret is shown only during setup. After you click
+                Verify &amp; Enable, it can never be viewed again. If you lose access to your
+                authenticator, use the recovery phrase to reclaim admin access.
               </p>
             </div>
           </div>
@@ -800,16 +873,11 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
 
       {/* ══ TOTP Reset Dialog ════════════════════════════════════════ */}
       {resetKind ? (
-        <div
-          className="win-overlay"
-          role="dialog"
-          aria-label={`Reset ${resetKind} authenticator`}
-        >
+        <div className="win-overlay" role="dialog" aria-label={`Reset ${resetKind} authenticator`}>
           <div className="window win-dialog">
             <div className="title-bar">
               <div className="title-bar-text">
-                Reset {resetKind === "identity" ? "Dynamic Room Identity" : "Dynamic Password"}{" "}
-                TOTP
+                Reset {resetKind === "identity" ? "Dynamic Room Identity" : "Dynamic Password"} TOTP
               </div>
               <div className="title-bar-controls">
                 <button aria-label="Close" type="button" onClick={() => setResetKind(null)} />
@@ -817,13 +885,15 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             </div>
             <div className="window-body">
               <p style={{ marginTop: 0, fontSize: 12 }}>
-                Enter the current {resetKind === "identity" ? "5-digit" : "8-digit"} code from
-                your authenticator to reset this mechanism. After resetting, you can set it up
-                again with a new secret.
+                Enter the current {resetKind === "identity" ? "5-digit" : "8-digit"} code from your
+                authenticator to reset this mechanism. After resetting, you can set it up again with
+                a new secret.
               </p>
               <form onSubmit={handleResetTotp}>
                 <div className="field-row-stacked" style={{ width: "100%" }}>
-                  <label htmlFor="reset-code" style={{ fontSize: 12 }}>Current code:</label>
+                  <label htmlFor="reset-code" style={{ fontSize: 12 }}>
+                    Current code:
+                  </label>
                   <input
                     id="reset-code"
                     type="text"
@@ -836,7 +906,16 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   />
                 </div>
                 {resetError ? (
-                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                  <p
+                    className="win-error"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 4,
+                    }}
+                  >
                     <AlertIcon size={12} /> {resetError}
                   </p>
                 ) : null}
@@ -875,7 +954,15 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                     This is the AES-256 encryption key for this room, stored locally on this device:
                   </p>
                   <div className="sunken-panel" style={{ padding: 8 }}>
-                    <p style={{ margin: 0, fontFamily: '"MS Sans Serif", "Pixelated MS Sans Serif", Tahoma, sans-serif', fontSize: 12, wordBreak: "break-all" }}>
+                    <p
+                      style={{
+                        margin: 0,
+                        fontFamily:
+                          '"MS Sans Serif", "Pixelated MS Sans Serif", Tahoma, sans-serif',
+                        fontSize: 12,
+                        wordBreak: "break-all",
+                      }}
+                    >
                       {encryptionKey}
                     </p>
                   </div>
@@ -889,11 +976,18 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                     >
                       <KeyIcon size={12} /> Copy Key
                     </button>
-                    <button type="button" className="default polaris-btn" onClick={() => setShowKeyDialog(false)}>
+                    <button
+                      type="button"
+                      className="default polaris-btn"
+                      onClick={() => setShowKeyDialog(false)}
+                    >
                       <CheckIcon size={12} /> Done
                     </button>
                   </div>
-                  <p className="win-hint" style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                  <p
+                    className="win-hint"
+                    style={{ display: "flex", alignItems: "flex-start", gap: 4 }}
+                  >
                     <AlertIcon size={12} /> Save this key somewhere safe. If every device loses it,
                     this room's message history is permanently unrecoverable.
                   </p>
@@ -901,19 +995,22 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               ) : (
                 <>
                   <p style={{ marginTop: 0, fontSize: 12 }}>
-                    <AlertIcon size={14} /> This device does not have the encryption key for this room.
+                    <AlertIcon size={14} /> This device does not have the encryption key for this
+                    room.
                   </p>
                   <p className="win-hint">
-                    The encryption key is generated in the browser and never sent to the server.
-                    If you didn't save it when you created the room, it exists only on the device
-                    where you created it. If this is that device, the key should be in local storage.
+                    The encryption key is generated in the browser and never sent to the server. If
+                    you didn't save it when you created the room, it exists only on the device where
+                    you created it. If this is that device, the key should be in local storage.
                   </p>
                   <p className="win-hint">
                     If the key is truly lost, you can still use the dashboard, but you won't be able
                     to read encrypted messages on new devices. You would need to create a new room.
                   </p>
                   <div className="win-dialog-actions">
-                    <button type="button" onClick={() => setShowKeyDialog(false)}>Close</button>
+                    <button type="button" onClick={() => setShowKeyDialog(false)}>
+                      Close
+                    </button>
                   </div>
                 </>
               )}
@@ -929,7 +1026,11 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             <div className="title-bar">
               <div className="title-bar-text">Change Room Password</div>
               <div className="title-bar-controls">
-                <button aria-label="Close" type="button" onClick={() => setShowChangePassword(false)} />
+                <button
+                  aria-label="Close"
+                  type="button"
+                  onClick={() => setShowChangePassword(false)}
+                />
               </div>
             </div>
             <div className="window-body">
@@ -939,7 +1040,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               </p>
               <form onSubmit={handleChangePassword}>
                 <div className="field-row-stacked" style={{ width: "100%" }}>
-                  <label htmlFor="new-password" style={{ fontSize: 12 }}>New password:</label>
+                  <label htmlFor="new-password" style={{ fontSize: 12 }}>
+                    New password:
+                  </label>
                   <input
                     id="new-password"
                     type="text"
@@ -950,18 +1053,42 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   />
                 </div>
                 {passwordError ? (
-                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                  <p
+                    className="win-error"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 4,
+                    }}
+                  >
                     <AlertIcon size={12} /> {passwordError}
                   </p>
                 ) : null}
                 {passwordSuccess ? (
-                  <p className="polaris-status-on" style={{ marginTop: 4, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                  <p
+                    className="polaris-status-on"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 12,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
                     <CheckIcon size={12} /> Password changed successfully.
                   </p>
                 ) : null}
                 <div className="win-dialog-actions">
-                  <button type="button" onClick={() => setShowChangePassword(false)}>Cancel</button>
-                  <button type="submit" className="default polaris-btn" disabled={passwordBusy || newPassword.length < 1}>
+                  <button type="button" onClick={() => setShowChangePassword(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="default polaris-btn"
+                    disabled={passwordBusy || newPassword.length < 1}
+                  >
                     {passwordBusy ? "Saving…" : "Change Password"}
                   </button>
                 </div>
@@ -982,13 +1109,17 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             <div className="title-bar">
               <div className="title-bar-text">Set Recovery Phrase</div>
               <div className="title-bar-controls">
-                <button aria-label="Close" type="button" onClick={() => setShowRecoverySetup(false)} />
+                <button
+                  aria-label="Close"
+                  type="button"
+                  onClick={() => setShowRecoverySetup(false)}
+                />
               </div>
             </div>
             <div className="window-body">
               <p style={{ marginTop: 0, fontSize: 12 }}>
-                Set a new recovery phrase for this room. The recovery phrase is the ultimate
-                safety valve — it bypasses both TOTP mechanisms if you lose your authenticator.
+                Set a new recovery phrase for this room. The recovery phrase is the ultimate safety
+                valve — it bypasses both TOTP mechanisms if you lose your authenticator.
               </p>
               <form onSubmit={handleSetRecovery}>
                 <div className="field-row-stacked" style={{ width: "100%" }}>
@@ -1005,18 +1136,42 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   />
                 </div>
                 {recoveryError ? (
-                  <p className="win-error" style={{ marginTop: 4, fontSize: 11, display: "flex", alignItems: "flex-start", gap: 4 }}>
+                  <p
+                    className="win-error"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 4,
+                    }}
+                  >
                     <AlertIcon size={12} /> {recoveryError}
                   </p>
                 ) : null}
                 {recoverySuccess ? (
-                  <p className="polaris-status-on" style={{ marginTop: 4, fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
+                  <p
+                    className="polaris-status-on"
+                    style={{
+                      marginTop: 4,
+                      fontSize: 12,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
                     <CheckIcon size={12} /> Recovery phrase set successfully.
                   </p>
                 ) : null}
                 <div className="win-dialog-actions">
-                  <button type="button" onClick={() => setShowRecoverySetup(false)}>Cancel</button>
-                  <button type="submit" className="default polaris-btn" disabled={recoveryBusy || newRecoveryPhrase.trim().length < 8}>
+                  <button type="button" onClick={() => setShowRecoverySetup(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="default polaris-btn"
+                    disabled={recoveryBusy || newRecoveryPhrase.trim().length < 8}
+                  >
                     {recoveryBusy ? "Saving…" : "Set Recovery Phrase"}
                   </button>
                 </div>

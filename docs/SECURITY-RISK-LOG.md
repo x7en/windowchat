@@ -1,6 +1,6 @@
 # Security Risk Log — WindowChat
 
-Last updated: 2026-12-16. Cross-references `docs/SECURITY-TODO.md` (the
+Last updated: 2026-12-19. Cross-references `docs/SECURITY-TODO.md` (the
 triage of the external audit) and `docs/BUG-LOG.md` (functional bugs with
 security impact).
 
@@ -10,10 +10,11 @@ Each risk has: **ID**, **severity**, **status** (open/mitigated/fixed),
 ---
 
 ## S1. Rate limiter is a room-wide denial of service
+
 **Severity:** HIGH · **Status:** OPEN · **Audit ref:** A1
 
 **What:** `join_room()` and `reclaim_admin()` count attempts per `room_id`,
-not per caller. The attempt row is inserted *before* password verification.
+not per caller. The attempt row is inserted _before_ password verification.
 
 **Exploit:** 10 requests (valid or invalid) lock the room for everyone for
 10 minutes. This also happens by accident — 10 legitimate joins in 10
@@ -28,6 +29,7 @@ index and cleanup on `auth_attempts`.
 ---
 
 ## S2. Room encryption can be toggled off after creation
+
 **Severity:** HIGH · **Status:** OPEN · **Audit ref:** A2
 
 **What:** `set_room_encryption()` lets an admin turn encryption off. Messages
@@ -45,6 +47,7 @@ it to enabling-only (never disabling).
 ---
 
 ## S3. Encryption key has no backup or import path
+
 **Severity:** HIGH · **Status:** OPEN · **Audit ref:** C4
 
 **What:** Keys are stored only in `localStorage` under `encKey:<roomId>`.
@@ -62,14 +65,14 @@ their key on first room creation.
 ---
 
 ## S4. Any signed-in user can enumerate room names
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A4
 
 **What:** `rooms_public` view is readable by `authenticated`. `getRoom()`
 queries it by id. Room contents are RLS-protected, but names and existence
 are not.
 
-**Exploit:** An attacker guesses or brute-forces room IDs to discover names
-like `admin-dashboard-9000` or `our-memories`.
+**Exploit:** An attacker guesses or brute-forces room IDs to discover room names.
 
 **What stops it today:** Room names are slugified and not sequential, so
 guessing is not trivial. But nothing enforces unguessability.
@@ -80,6 +83,7 @@ document it. Either is defensible; silence is not.
 ---
 
 ## S5. Keys stored in localStorage as raw base64 strings
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A8
 
 **What:** `storeRoomKey()` writes the raw key to `localStorage`. Any XSS on
@@ -96,6 +100,7 @@ prevents plaintext writes but doesn't protect stored keys.
 ---
 
 ## S6. No Content-Security-Policy or security headers
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A9
 
 **What:** No CSP, no `X-Content-Type-Options`, no `Referrer-Policy`.
@@ -112,6 +117,7 @@ connect-src 'self' *.supabase.co; img-src 'self' data: blob:; media-src 'self' b
 ---
 
 ## S7. Staff account enumeration via `is_site_admin_user`
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A3
 
 **What:** `is_site_admin_user(p_user_id uuid)` accepts an arbitrary user id
@@ -127,6 +133,7 @@ boolean. The information leak is who-is-admin, not what-admin-can-do.
 ---
 
 ## S8. Invite text bundles room ID, password, and encryption key
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A6
 
 **What:** `formatInvite()` in `LoginModal.tsx` puts everything in one string.
@@ -143,6 +150,7 @@ separate one with out-of-band transfer guidance.
 ---
 
 ## S9. Metadata is stored in cleartext
+
 **Severity:** MEDIUM · **Status:** OPEN · **Audit ref:** A7
 
 **What:** `sender_name`, `sender_user_id`, `created_at`, `file_size`,
@@ -160,6 +168,7 @@ migration for existing rows.
 ---
 
 ## S10. No sender signatures (impersonation within a room)
+
 **Severity:** LOW · **Status:** OPEN · **Audit ref:** A10
 
 **What:** AES-GCM is symmetric. Every member shares the same key.
@@ -169,7 +178,7 @@ migration for existing rows.
 member.
 
 **What stops it today:** `sender_user_id = auth.uid()` is enforced by RLS
-on insert, so the *user id* is honest. Only the *display name* is spoofable.
+on insert, so the _user id_ is honest. Only the _display name_ is spoofable.
 
 **Fix:** Ed25519 per-profile signing keys. Messages signed by the sender's
 private key, verified by the recipient. This is a feature, not a patch.
@@ -177,6 +186,7 @@ private key, verified by the recipient. This is a feature, not a patch.
 ---
 
 ## S11. Avatar signed URLs outlive membership (300s TTL)
+
 **Severity:** LOW · **Status:** OPEN · **Audit ref:** A11
 
 **What:** Avatar signed URLs have a 300-second TTL. A removed member keeps
@@ -188,6 +198,7 @@ calls.
 ---
 
 ## S12. Exposed encryption key `rYrTdFn8…`
+
 **Severity:** HIGH (for that room only) · **Status:** DEFERRED
 
 **What:** The user pasted a room encryption key into this chat. Anyone with
@@ -209,7 +220,7 @@ section B for the full verification.
 - **"NULL bypass in reclaim_admin"** — the code uses `IS DISTINCT FROM`,
   which is null-safe. A null recovery hash short-circuits first.
 - **"Passwordless site-admin room"** — `CHECK (NOT is_site_admin OR
-  password_hash IS NOT NULL)` prevents it.
+password_hash IS NOT NULL)` prevents it.
 - **"Fail-open text sending"** — `assertSendable()` already blocks this.
 - **"Critical CVE in seroval"** — we're on 1.9.1; the advisory covers
   `<= 1.5.2`.

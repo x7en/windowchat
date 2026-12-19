@@ -40,3 +40,6 @@ supabase/.temp/
 
 # Build output (Vercel)
 .vercel
+
+# Husky generated internals
+.husky/_

@@ -12,11 +12,11 @@ That is your chat app. Your own copy. Nobody else's.
 
 Think of WindowChat like a **restaurant**:
 
-| Piece | What it is | Who runs it |
-| --- | --- | --- |
-| 🍽️ The dining room | The website people see | **Vercel** |
+| Piece                  | What it is                 | Who runs it  |
+| ---------------------- | -------------------------- | ------------ |
+| 🍽️ The dining room     | The website people see     | **Vercel**   |
 | 🧊 The fridge + pantry | Messages, photos, accounts | **Supabase** |
-| 📖 The recipe book | The code | **GitHub** |
+| 📖 The recipe book     | The code                   | **GitHub**   |
 
 You need all three. You now have all three. Free.
 
@@ -35,7 +35,7 @@ Do this on your phone:
 
 ### Now test it like a real chat
 
-5. Open the **same link** on a *second* device (laptop, another phone, or a private/incognito tab).
+5. Open the **same link** on a _second_ device (laptop, another phone, or a private/incognito tab).
 6. Make a second name there.
 7. Copy the **room code** from device 1, join with it on device 2.
 8. Type from each side. Messages should appear on the other side **without refreshing**.
@@ -101,13 +101,13 @@ Works, but `main` stays empty and confusing. Don't choose this.
 
 ## The 5 things that will break it (and the fix)
 
-| 😱 Problem | Why | Fix |
-| --- | --- | --- |
-| Site loads but nobody can chat | Supabase paused itself | Go to Supabase dashboard → **Restore project**. Free projects sleep after ~7 days of no activity. Data is safe. |
-| "Cannot read message" but room exists | Your browser forgot its encryption key | Encryption keys live only in that browser. Clearing your browser data = losing access to old rooms. **This cannot be undone.** |
-| I change my Supabase project | The URL is baked in at build time | Change `VITE_SUPABASE_URL` in Vercel, then **Redeploy**. |
-| Someone shares a screenshot of your secret key | It's a master key | Supabase → API Keys → delete it. Tell me, I'll wire up a new one. |
-| Deployment says "Blocked" | Vercel won't build a commit it can't match to you | Ping me. It needs one empty commit from your account. |
+| 😱 Problem                                     | Why                                               | Fix                                                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Site loads but nobody can chat                 | Supabase paused itself                            | Go to Supabase dashboard → **Restore project**. Free projects sleep after ~7 days of no activity. Data is safe.                |
+| "Cannot read message" but room exists          | Your browser forgot its encryption key            | Encryption keys live only in that browser. Clearing your browser data = losing access to old rooms. **This cannot be undone.** |
+| I change my Supabase project                   | The URL is baked in at build time                 | Change `VITE_SUPABASE_URL` in Vercel, then **Redeploy**.                                                                       |
+| Someone shares a screenshot of your secret key | It's a master key                                 | Supabase → API Keys → delete it. Tell me, I'll wire up a new one.                                                              |
+| Deployment says "Blocked"                      | Vercel won't build a commit it can't match to you | Ping me. It needs one empty commit from your account.                                                                          |
 
 ---
 
@@ -134,7 +134,7 @@ You said you're not commercial and you'd accept donations. Two honest warnings:
    donation link is usually fine, but nobody guarantees it — and I found no
    written exception. Don't put ads or paid tiers there on the free plan.
 2. **Getting money out of Pakistan is the hard part.** Stripe and PayPal both
-   refuse Pakistan-based businesses. Ko-fi and Buy Me a Coffee pay out *through*
+   refuse Pakistan-based businesses. Ko-fi and Buy Me a Coffee pay out _through_
    Stripe or PayPal, so they don't help. Realistic options: **Payoneer**,
    local **Raast / JazzCash**, or a foreign account.
 

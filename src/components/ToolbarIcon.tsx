@@ -17,12 +17,7 @@ interface ToolbarIconProps {
   className?: string;
 }
 
-export function ToolbarIcon({
-  name,
-  size = 18,
-  alt = "",
-  className = "",
-}: ToolbarIconProps) {
+export function ToolbarIcon({ name, size = 18, alt = "", className = "" }: ToolbarIconProps) {
   return (
     <img
       src={`/icons/${name}`}

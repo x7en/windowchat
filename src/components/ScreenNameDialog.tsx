@@ -117,7 +117,10 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
           <form onSubmit={handleSubmit}>
             <div className="win-profile-head">
               {avatarUploading ? (
-                <div className="win-avatar win-avatar-lg win-avatar-uploading" aria-label="Uploading avatar">
+                <div
+                  className="win-avatar win-avatar-lg win-avatar-uploading"
+                  aria-label="Uploading avatar"
+                >
                   <PixelLoader />
                 </div>
               ) : avatarPreview ? (
@@ -126,13 +129,21 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
                 <span className="win-avatar win-avatar-lg win-avatar-empty" aria-hidden="true" />
               )}
               <div>
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarUploading}>
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={avatarUploading}
+                >
                   Choose picture
                 </button>
                 {avatarUploading ? (
-                  <p className="win-hint" style={{ margin: "4px 0 0" }}>Uploading…</p>
+                  <p className="win-hint" style={{ margin: "4px 0 0" }}>
+                    Uploading…
+                  </p>
                 ) : tag ? (
-                  <p className="win-user-tag" style={{ margin: "4px 0 0" }}>{tag}</p>
+                  <p className="win-user-tag" style={{ margin: "4px 0 0" }}>
+                    {tag}
+                  </p>
                 ) : null}
               </div>
               <input
@@ -176,7 +187,9 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
                 onChange={(event) => setStatus(event.target.value)}
               >
                 {STATUS_PRESETS.map((s) => (
-                  <option key={s} value={s}>{s || "— None —"}</option>
+                  <option key={s} value={s}>
+                    {s || "— None —"}
+                  </option>
                 ))}
                 <option value="__custom__">Custom…</option>
               </select>
@@ -252,12 +265,14 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
               </label>
             </div>
             <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
-              Accounts inactive for 90 days are automatically deleted and their
-              #tag recycled. Check this to keep yours.
+              Accounts inactive for 90 days are automatically deleted and their #tag recycled. Check
+              this to keep yours.
             </p>
 
             {error ? (
-              <p role="alert" className="win-error">{error}</p>
+              <p role="alert" className="win-error">
+                {error}
+              </p>
             ) : null}
             <div className="win-dialog-actions">
               {onCancel ? (

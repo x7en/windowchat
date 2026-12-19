@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  MSN_CATEGORIES,
-  MSN_EMOTICON_COUNT,
-  MSN_FLAT,
-  type FlatEmo,
-} from "@/lib/msnEmoticons";
+import { MSN_CATEGORIES, MSN_EMOTICON_COUNT, MSN_FLAT, type FlatEmo } from "@/lib/msnEmoticons";
 import { msnToken } from "@/lib/chat";
 import { EmoticonImg } from "@/components/EmoticonImg";
 
@@ -50,10 +45,7 @@ function EmoticonGrid({
   }, [scrollResetSignal]);
 
   return (
-    <div
-      ref={containerRef}
-      className="win-vgrid-scroll sunken-panel"
-    >
+    <div ref={containerRef} className="win-vgrid-scroll sunken-panel">
       {items.length === 0 ? (
         <p className="win-hint win-vgrid-empty">No emoticons found.</p>
       ) : (

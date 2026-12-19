@@ -15,15 +15,15 @@ here touches that site. The old Lovable project can stay exactly as it is.
 
 ## What you get
 
-| Area | Fresh installation |
-| --- | --- |
-| Web app | TanStack Start, built with plain Vite + Nitro to a Node server (`node .output/server/index.mjs`). No provider preset. |
-| Backend | An empty, dedicated Supabase project: PostgreSQL 15+, Auth, PostgREST, Realtime and Storage. |
-| Schema | One transactional migration creating five tables, one view, 12 functions, RLS, explicit grants, four Storage policies and a private `chat-media` bucket. |
-| Data | None. No demo room, no profiles, no memberships, no messages, no admin account and no objects. |
-| Identity | Anonymous Supabase sign-in. A browser session is created on first visit; there is no seeded user or password. |
-| Site admin | Optional, provisioned deliberately by the database owner. Never seeded. |
-| Secrets | `.env` is no longer tracked. Copy `.env.example` to `.env.local`; only the service-role key is secret. |
+| Area       | Fresh installation                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app    | TanStack Start, built with plain Vite + Nitro to a Node server (`node .output/server/index.mjs`). No provider preset.                                    |
+| Backend    | An empty, dedicated Supabase project: PostgreSQL 15+, Auth, PostgREST, Realtime and Storage.                                                             |
+| Schema     | One transactional migration creating five tables, one view, 12 functions, RLS, explicit grants, four Storage policies and a private `chat-media` bucket. |
+| Data       | None. No demo room, no profiles, no memberships, no messages, no admin account and no objects.                                                           |
+| Identity   | Anonymous Supabase sign-in. A browser session is created on first visit; there is no seeded user or password.                                            |
+| Site admin | Optional, provisioned deliberately by the database owner. Never seeded.                                                                                  |
+| Secrets    | `.env` is no longer tracked. Copy `.env.example` to `.env.local`; only the service-role key is secret.                                                   |
 
 ## 1. Prepare the target project
 
@@ -127,22 +127,22 @@ DELETE FROM public.room_members WHERE room_id = 'your-private-room' AND user_id 
 ## 3. Configure and build the app
 
 ```bash
-bun install          # or npm install
+npm install
 cp .env.example .env.local
 ```
 
-| Scope | Variables | Notes |
-| --- | --- | --- |
-| Browser, baked into the build | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Must be the browser-reachable HTTPS API URL. Rebuild after changing them. |
-| Server runtime | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Same project. Required by the auth middleware. |
-| Server secret only | `SUPABASE_SERVICE_ROLE_KEY` | Privileged cleanup. Runtime secret store only — never `VITE_*`, Git or an image layer. |
-| Optional | `APP_ORIGIN` | Absolute origin for `/sitemap.xml`, e.g. `https://chat.example.com`. Falls back to the request `Host`. |
+| Scope                         | Variables                                            | Notes                                                                                                  |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Browser, baked into the build | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Must be the browser-reachable HTTPS API URL. Rebuild after changing them.                              |
+| Server runtime                | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`           | Same project. Required by the auth middleware.                                                         |
+| Server secret only            | `SUPABASE_SERVICE_ROLE_KEY`                          | Privileged cleanup. Runtime secret store only — never `VITE_*`, Git or an image layer.                 |
+| Optional                      | `APP_ORIGIN`                                         | Absolute origin for `/sitemap.xml`, e.g. `https://chat.example.com`. Falls back to the request `Host`. |
 
 Then:
 
 ```bash
-bun run typecheck
-bun run build            # writes .output/ (Node server + assets)
+npm run typecheck
+npm run build            # writes .output/ (Node server + assets)
 node .output/server/index.mjs
 ```
 
@@ -204,13 +204,13 @@ prove a live stack. Before inviting anyone:
 
 Verified in this repository on Node 22.22.3, offline, with no live Supabase project:
 
-| Check | Result |
-| --- | --- |
+| Check                                            | Result                                                                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `node --test tests/windowchat-baseline.test.mjs` | 3/3 pass: empty install, guard on a non-empty target, and room/profile/message/media/admin flows under simulated roles. |
-| `bun run typecheck` | Passes. |
-| `bun run build` | Produces `.output` with the Nitro `node-server` entry. |
-| Server-rendering smoke test | Built handler returns HTTP 200 for `/` with placeholder settings and makes no external fetches. |
-| Clean install | Lockfile regenerated from the public npm registry; no provider package-cache URLs. |
+| `npm run typecheck`                              | Passes.                                                                                                                 |
+| `npm run build`                                  | Produces `.output` with the Nitro `node-server` entry.                                                                  |
+| Server-rendering smoke test                      | Built handler returns HTTP 200 for `/` with placeholder settings and makes no external fetches.                         |
+| Clean install                                    | Lockfile regenerated from the public npm registry; no provider package-cache URLs.                                      |
 
 **Not verified:** an actual Supabase project (hosted or self-hosted), anonymous sign-in,
 Realtime delivery, Storage uploads, transactional e-mail, browser rendering, or any

@@ -117,9 +117,7 @@ export function AudioVisualizer({
   const lastConsumeRef = useRef(0);
 
   // Analyser fallback buffer
-  const waveDataRef = useRef<Uint8Array<ArrayBuffer>>(
-    new Uint8Array(new ArrayBuffer(2048)),
-  );
+  const waveDataRef = useRef<Uint8Array<ArrayBuffer>>(new Uint8Array(new ArrayBuffer(2048)));
 
   // Overview data (decoded after stop)
   const overviewRef = useRef<Column[] | null>(null);
@@ -143,8 +141,7 @@ export function AudioVisualizer({
 
     const AudioCtx =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
 
     if (ctx.state === "suspended") {
@@ -157,10 +154,7 @@ export function AudioVisualizer({
     ringRef.current = new Float32Array(ringLen);
     ringWriteRef.current = 0;
     ringReadRef.current = 0;
-    samplesPerColRef.current = Math.max(
-      1,
-      Math.round((sampleRateRef.current * MS_PER_COL) / 1000),
-    );
+    samplesPerColRef.current = Math.max(1, Math.round((sampleRateRef.current * MS_PER_COL) / 1000));
 
     // Primary tap: ScriptProcessorNode(1024, 1, 1) → gain(0) → destination.
     // gain(0) = silent.  Connecting to destination keeps the node alive
@@ -246,8 +240,7 @@ export function AudioVisualizer({
 
     const AudioCtx =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
 
     (async () => {
       try {
@@ -392,11 +385,8 @@ export function AudioVisualizer({
             const colPeak = Math.max(max, -min);
 
             // Auto-normalize: decaying peak with instant attack.
-            normRef.current = Math.max(
-              normRef.current * decayFactor,
-              colPeak,
-            );
-            const scale = 0.8 / Math.max(0.0001, normRef.current) * GAIN;
+            normRef.current = Math.max(normRef.current * decayFactor, colPeak);
+            const scale = (0.8 / Math.max(0.0001, normRef.current)) * GAIN;
 
             const sMax = Math.min(1, max * scale);
             const sMin = Math.min(1, -min * scale);
@@ -425,11 +415,8 @@ export function AudioVisualizer({
             const rms = Math.sqrt(sumSq / len);
             const colPeak = Math.max(max, -min);
             const decayFactor = Math.pow(0.5, MS_PER_COL / 3000);
-            normRef.current = Math.max(
-              normRef.current * decayFactor,
-              colPeak,
-            );
-            const scale = 0.8 / Math.max(0.0001, normRef.current) * GAIN;
+            normRef.current = Math.max(normRef.current * decayFactor, colPeak);
+            const scale = (0.8 / Math.max(0.0001, normRef.current)) * GAIN;
             const sMax = Math.min(1, max * scale);
             const sMin = Math.min(1, -min * scale);
             const sRms = Math.min(1, rms * scale);

@@ -513,8 +513,13 @@
 }
 
 @keyframes win-rec-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .win-rec-status-text {
@@ -537,7 +542,6 @@
   image-rendering: pixelated;
 }
 
-
 /* Sending state */
 .win-rec-sending {
   display: flex;
@@ -558,7 +562,9 @@
 }
 
 @keyframes win-rec-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .win-preview-body {
@@ -612,8 +618,7 @@
 }
 
 .win-avatar-empty {
-  background:
-    linear-gradient(135deg, #dfdfdf 0%, #a9a9a9 100%);
+  background: linear-gradient(135deg, #dfdfdf 0%, #a9a9a9 100%);
 }
 
 .win-user-tag {
@@ -725,8 +730,11 @@
   align-self: stretch;
   /* Exact .window chrome from 98.css */
   background: silver;
-  box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf,
-    inset -2px -2px grey, inset 2px 2px #fff;
+  box-shadow:
+    inset -1px -1px #0a0a0a,
+    inset 1px 1px #dfdfdf,
+    inset -2px -2px grey,
+    inset 2px 2px #fff;
   padding: 2px;
   -webkit-font-smoothing: none;
   font-family: "Pixelated MS Sans Serif", Arial;
@@ -778,8 +786,11 @@
 /* Body — sunken white panel (98.css .sunken-panel style) */
 .win-announcement-body {
   background: #fff;
-  box-shadow: inset -1px -1px #fff, inset 1px 1px grey,
-    inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px grey,
+    inset -2px -2px #dfdfdf,
+    inset 2px 2px #0a0a0a;
   padding: 8px 10px 10px;
   margin: 2px;
 }
@@ -832,7 +843,9 @@
   display: inline-block;
   padding: 2px 8px;
   background: silver;
-  box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px grey;
+  box-shadow:
+    inset -1px -1px #dfdfdf,
+    inset 1px 1px grey;
   font-weight: 700;
   font-size: 11px;
   color: #222;
@@ -1593,19 +1606,41 @@
   animation: pixel-load 0.8s steps(1) infinite;
 }
 
-.pixel-loader-block:nth-child(1) { animation-delay: 0s; }
-.pixel-loader-block:nth-child(2) { animation-delay: 0.1s; }
-.pixel-loader-block:nth-child(3) { animation-delay: 0.2s; }
-.pixel-loader-block:nth-child(4) { animation-delay: 0.3s; }
-.pixel-loader-block:nth-child(5) { animation-delay: 0.4s; }
-.pixel-loader-block:nth-child(6) { animation-delay: 0.5s; }
-.pixel-loader-block:nth-child(7) { animation-delay: 0.6s; }
-.pixel-loader-block:nth-child(8) { animation-delay: 0.7s; }
+.pixel-loader-block:nth-child(1) {
+  animation-delay: 0s;
+}
+.pixel-loader-block:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.pixel-loader-block:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.pixel-loader-block:nth-child(4) {
+  animation-delay: 0.3s;
+}
+.pixel-loader-block:nth-child(5) {
+  animation-delay: 0.4s;
+}
+.pixel-loader-block:nth-child(6) {
+  animation-delay: 0.5s;
+}
+.pixel-loader-block:nth-child(7) {
+  animation-delay: 0.6s;
+}
+.pixel-loader-block:nth-child(8) {
+  animation-delay: 0.7s;
+}
 
 @keyframes pixel-load {
-  0%   { opacity: 0; }
-  50%  { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 /* Avatar uploading state — keep the same size as the avatar */
@@ -1704,12 +1739,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(
-    45deg,
-    transparent 45%,
-    #c0c0c0 45%, #c0c0c0 55%,
-    transparent 55%
-  );
+  background: linear-gradient(45deg, transparent 45%, #c0c0c0 45%, #c0c0c0 55%, transparent 55%);
 }
 
 /* Custom status input */

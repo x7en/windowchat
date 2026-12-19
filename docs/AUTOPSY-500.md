@@ -110,12 +110,12 @@ A systematic audit of the entire codebase. Each item is specific, actionable, an
 97. **No `EXCLUSION` constraint on overlapping room memberships** — not currently needed but could prevent future bugs.
 98. **No `GENERATED` columns** — `room_code` could be generated from `id` + a salt rather than stored separately.
 99. **No `ENUM` type for `media_type`** — using `text CHECK` instead of a proper `ENUM` prevents index optimization.
-100. **No `ENUM` type for `status` presets** — status is free text with no DB-level validation.
-101. **No trigger to update `rooms.updated_at`** — room modifications don't track when they happened.
-102. **No trigger to update `room_members.last_read_at` on new message** — relies entirely on client-side pings.
-103. **No trigger to prevent self-banning** — a user can ban themselves from a room.
-104. **No trigger to prevent admin self-kick** — `kick_room_member` doesn't check if the target is the room admin.
-105. **No database-level enforcement of `prevent_deletion`** — the flag is checked in the cleanup function but not via a trigger or rule.
+100.  **No `ENUM` type for `status` presets** — status is free text with no DB-level validation.
+101.  **No trigger to update `rooms.updated_at`** — room modifications don't track when they happened.
+102.  **No trigger to update `room_members.last_read_at` on new message** — relies entirely on client-side pings.
+103.  **No trigger to prevent self-banning** — a user can ban themselves from a room.
+104.  **No trigger to prevent admin self-kick** — `kick_room_member` doesn't check if the target is the room admin.
+105.  **No database-level enforcement of `prevent_deletion`** — the flag is checked in the cleanup function but not via a trigger or rule.
 
 ---
 
@@ -513,7 +513,7 @@ A systematic audit of the entire codebase. Each item is specific, actionable, an
 455. **No build verification on PR** — `vite build` isn't run in CI.
 456. **No Dependabot/Renovate** — dependencies aren't automatically updated.
 457. **No security scanning** — no `npm audit` or Snyk in CI.
-468. **No SAST (static analysis)** — no CodeQL or Semgrep.
+458. **No SAST (static analysis)** — no CodeQL or Semgrep.
 459. **No dependency license checking** — no license compliance scanning.
 460. **No Dockerfile** — no containerization.
 461. **No docker-compose** — no local development environment.
@@ -566,22 +566,23 @@ A systematic audit of the entire codebase. Each item is specific, actionable, an
 
 ## Summary by Category
 
-| Category | Items | Severity Range |
-|---|---|---|
-| Security | 1–55 | HIGH–LOW |
-| Database / SQL | 56–105 | HIGH–LOW |
-| Architecture / Code Structure | 106–155 | MEDIUM |
-| Frontend / React | 156–205 | MEDIUM |
-| CSS / Styling | 206–250 | LOW |
-| Testing | 251–295 | HIGH–MEDIUM |
-| Performance | 296–340 | MEDIUM |
-| Accessibility | 341–375 | MEDIUM |
-| UX / UI | 376–420 | LOW |
-| Documentation | 421–450 | LOW |
-| CI/CD / DevOps | 451–475 | HIGH–MEDIUM |
-| Dependencies & Build | 476–500 | MEDIUM |
+| Category                      | Items   | Severity Range |
+| ----------------------------- | ------- | -------------- |
+| Security                      | 1–55    | HIGH–LOW       |
+| Database / SQL                | 56–105  | HIGH–LOW       |
+| Architecture / Code Structure | 106–155 | MEDIUM         |
+| Frontend / React              | 156–205 | MEDIUM         |
+| CSS / Styling                 | 206–250 | LOW            |
+| Testing                       | 251–295 | HIGH–MEDIUM    |
+| Performance                   | 296–340 | MEDIUM         |
+| Accessibility                 | 341–375 | MEDIUM         |
+| UX / UI                       | 376–420 | LOW            |
+| Documentation                 | 421–450 | LOW            |
+| CI/CD / DevOps                | 451–475 | HIGH–MEDIUM    |
+| Dependencies & Build          | 476–500 | MEDIUM         |
 
 **Top 10 highest-impact fixes:**
+
 1. Remove 27 unused UI components + 20 unused dependencies (#116–119, #479–495) — saves ~5000 lines and significant bundle size
 2. Add CI/CD with test/lint/typecheck gates (#451–456)
 3. Decompose ChatRoom.tsx (1633 lines) into smaller components (#106)

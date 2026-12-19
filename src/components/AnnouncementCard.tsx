@@ -33,8 +33,7 @@ export function AnnouncementCard({
   const [imported, setImported] = useState(keyPackage?.imported_at != null);
   const [error, setError] = useState<string | null>(null);
 
-  const heading =
-    message.announcement_data?.heading ?? "Encryption Key Updated";
+  const heading = message.announcement_data?.heading ?? "Encryption Key Updated";
 
   async function handleImport() {
     if (!keyPackage) return;
@@ -44,11 +43,7 @@ export function AnnouncementCard({
       await onImport(keyPackage);
       setImported(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Import failed. Please try again.",
-      );
+      setError(err instanceof Error ? err.message : "Import failed. Please try again.");
     } finally {
       setImporting(false);
     }
@@ -59,9 +54,7 @@ export function AnnouncementCard({
       <div className="win-announcement-header">
         <ToolbarIcon name="announce.svg" size={14} alt="Announcement" />
         <span className="win-announcement-label">Announcement</span>
-        <span className="win-announcement-time">
-          {formatTimestamp(message.created_at)}
-        </span>
+        <span className="win-announcement-time">{formatTimestamp(message.created_at)}</span>
       </div>
       <div className="win-announcement-body">
         <div className="win-announcement-heading">{heading}</div>
@@ -69,12 +62,7 @@ export function AnnouncementCard({
 
         {keyPackage && !imported ? (
           <div className="win-announcement-action">
-            <button
-              type="button"
-              className="default"
-              disabled={importing}
-              onClick={handleImport}
-            >
+            <button type="button" className="default" disabled={importing} onClick={handleImport}>
               {importing ? "Importing..." : "Import New Key"}
             </button>
             {error ? (
@@ -101,15 +89,13 @@ export function AnnouncementCard({
 
         {!keyPackage && !isAdmin ? (
           <p className="win-announcement-note">
-            This key was sent to selected members. If you need it, ask the room
-            admin to distribute it to you.
+            This key was sent to selected members. If you need it, ask the room admin to distribute
+            it to you.
           </p>
         ) : null}
 
         {!keyPackage && isAdmin ? (
-          <p className="win-announcement-note">
-            You distributed this key — you already have it.
-          </p>
+          <p className="win-announcement-note">You distributed this key — you already have it.</p>
         ) : null}
       </div>
     </div>

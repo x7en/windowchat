@@ -14,13 +14,7 @@ interface VoiceRecorderModalProps {
 const MAX_SECONDS = 120;
 
 type RecorderState =
-  | "idle"
-  | "requesting"
-  | "recording"
-  | "paused"
-  | "preview"
-  | "sending"
-  | "error";
+  "idle" | "requesting" | "recording" | "paused" | "preview" | "sending" | "error";
 
 export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps) {
   const [state, setState] = useState<RecorderState>("idle");
@@ -111,8 +105,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
       const recorder = new MediaRecorder(micStream);
       recorderRef.current = recorder;
       canPauseRef.current =
-        typeof recorder.pause === "function" &&
-        typeof recorder.resume === "function";
+        typeof recorder.pause === "function" && typeof recorder.resume === "function";
 
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data);
@@ -212,8 +205,7 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
 
   // Show the visualizer during recording, paused, and preview (Stop keeps
   // the waveform).  Cancel / new recording clears it via resetKey.
-  const showVisualizer =
-    state === "recording" || state === "paused" || state === "preview";
+  const showVisualizer = state === "recording" || state === "paused" || state === "preview";
   const isBusy = state === "requesting" || state === "sending";
 
   return (

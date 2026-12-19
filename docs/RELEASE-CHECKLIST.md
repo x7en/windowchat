@@ -19,6 +19,7 @@ Everything verified so far, and everything left. Tick as you go.
 ## A. Your tasks (only you can do these)
 
 ### A1. Paste the service-role key — 5 min
+
 Needed by exactly three buttons: **Clear all messages**, **Delete room**, and the
 site-admin room removal. Without it those fail with a "missing variable" error;
 everything else works.
@@ -32,11 +33,13 @@ everything else works.
 Do not paste that value into chat, a screenshot, or a file in this repo.
 
 ### A2. Test the three buttons afterwards — 2 min
+
 In incognito: **Clear all messages**, then **Delete room**. Both should work
 silently instead of showing an error. Do this last so you don't wipe your test
 data before you're done looking at it.
 
 ### A3. Decide: is `windowchat.vercel.app` the address, or a custom domain?
+
 - Keep it → nothing to do.
 - Custom domain → tell me the name and I'll wire DNS; you'll change 2 records at
   your registrar.
@@ -79,7 +82,7 @@ app.
 ### Why you must be the one to click Merge
 
 Vercel refused to build my commits: `COMMIT_AUTHOR_REQUIRED`. On Hobby it only
-deploys commits it can match to you. When *you* merge on GitHub, the merge commit
+deploys commits it can match to you. When _you_ merge on GitHub, the merge commit
 is authored by you — so it deploys automatically.
 
 That gives us a clean workflow that never blocks again:

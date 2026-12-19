@@ -1,9 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import {
-  measured,
-  parseNumeric,
-  type AdminMetrics,
-} from "@/lib/adminMetrics";
+import { measured, parseNumeric, type AdminMetrics } from "@/lib/adminMetrics";
 
 const attempts = new Map<string, { count: number; first: number }>();
 
@@ -284,8 +280,7 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
       },
       {
         label: "Host RAM",
-        reason:
-          "The host machine's total and free memory are not readable from a request.",
+        reason: "The host machine's total and free memory are not readable from a request.",
       },
       {
         label: "Plan quota",

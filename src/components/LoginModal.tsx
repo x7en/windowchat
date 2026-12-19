@@ -102,10 +102,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     }
     setCheckingTotp(true);
     try {
-      const [pw, ident] = await Promise.all([
-        roomHasTotp(trimmed),
-        roomHasIdentityTotp(trimmed),
-      ]);
+      const [pw, ident] = await Promise.all([roomHasTotp(trimmed), roomHasIdentityTotp(trimmed)]);
       setHasTotp(pw);
       setHasIdentityTotp(ident);
     } catch {
@@ -350,13 +347,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     />
                   </div>
                   {hasIdentityTotp ? (
-                    <p
-                      className="win-hint"
-                      style={{ margin: "4px 0", fontStyle: "italic" }}
-                    >
-                      🔒 This room uses a dynamic identity. Enter the room name
-                      with its current 5-digit suffix from your authenticator
-                      (e.g. polaris-12345678).
+                    <p className="win-hint" style={{ margin: "4px 0", fontStyle: "italic" }}>
+                      🔒 This room uses a dynamic identity. Enter the room name with its current
+                      5-digit suffix from your authenticator (e.g. polaris-12345678).
                     </p>
                   ) : null}
                   {recovering ? (
@@ -432,7 +425,10 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button type="submit" disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 8)}>
+                    <button
+                      type="submit"
+                      disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 8)}
+                    >
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button

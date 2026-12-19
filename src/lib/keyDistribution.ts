@@ -88,11 +88,7 @@ export async function distributeKey(
 
     // AES-GCM encrypt the room key bytes under the shared key.
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      sharedKey,
-      roomKeyBytes,
-    );
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sharedKey, roomKeyBytes);
     const encryptedKey = JSON.stringify({
       iv: toBase64(iv),
       ct: toBase64(new Uint8Array(ct)),
@@ -108,16 +104,13 @@ export async function distributeKey(
     );
   }
 
-  const { data: announcementId, error: rpcError } = await supabase.rpc(
-    "distribute_key_packages",
-    {
-      p_room_id: roomId,
-      p_message: message,
-      p_key_version: keyVersion,
-      p_ephemeral_public_key: ephemeralPubBase64,
-      p_packages: packages,
-    },
-  );
+  const { data: announcementId, error: rpcError } = await supabase.rpc("distribute_key_packages", {
+    p_room_id: roomId,
+    p_message: message,
+    p_key_version: keyVersion,
+    p_ephemeral_public_key: ephemeralPubBase64,
+    p_packages: packages,
+  });
 
   if (rpcError) throw new Error(`Distribution failed: ${rpcError.message}`);
   return announcementId as string | null;
@@ -132,9 +125,7 @@ export async function distributeKey(
 export async function fetchMyKeyPackages(roomId: string): Promise<Record<string, KeyPackage>> {
   const { data, error } = await supabase
     .from("key_packages")
-    .select(
-      "id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version",
-    )
+    .select("id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version")
     .eq("room_id", roomId);
 
   if (error) throw new Error(error.message);

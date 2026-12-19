@@ -43,10 +43,13 @@ export default defineConfig(({ command }) => ({
   // capture module, so losing raw console calls in prod is desirable.
   rollupOptions: {
     output: {
-      minify: command === "build" ? {
-        compress: { dropConsole: true, dropDebugger: true },
-        mangle: true,
-      } : undefined,
+      minify:
+        command === "build"
+          ? {
+              compress: { dropConsole: true, dropDebugger: true },
+              mangle: true,
+            }
+          : undefined,
     },
   },
   server: {
