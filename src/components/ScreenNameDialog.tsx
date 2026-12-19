@@ -27,6 +27,7 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
   const [statusCustom, setStatusCustom] = useState("");
   const [hidePresence, setHidePresence] = useState(false);
   const [themeColor, setThemeColor] = useState<string | null>(null);
+  const [preventDeletion, setPreventDeletion] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -42,6 +43,7 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
         setStatus(profile.status ?? "");
         setHidePresence(profile.hide_presence ?? false);
         setThemeColor(profile.theme_color);
+        setPreventDeletion(profile.prevent_deletion ?? false);
         if (profile.status && !(STATUS_PRESETS as readonly string[]).includes(profile.status)) {
           setStatus("__custom__");
           setStatusCustom(profile.status);
@@ -90,6 +92,7 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
         status: resolveStatus(),
         hidePresence,
         themeColor,
+        preventDeletion,
       });
       onSubmit(trimmed);
     } catch (saveError) {
@@ -236,6 +239,22 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
                 Hide my online status
               </label>
             </div>
+
+            <div className="field-row" style={{ marginTop: 4 }}>
+              <input
+                id="prevent-deletion"
+                type="checkbox"
+                checked={preventDeletion}
+                onChange={(event) => setPreventDeletion(event.target.checked)}
+              />
+              <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
+                Keep my account — don&apos;t auto-delete after inactivity
+              </label>
+            </div>
+            <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
+              Accounts inactive for 90 days are automatically deleted and their
+              #tag recycled. Check this to keep yours.
+            </p>
 
             {error ? (
               <p role="alert" className="win-error">{error}</p>

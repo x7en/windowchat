@@ -111,6 +111,7 @@ export type Database = {
           last_seen_at: string | null
           hide_presence: boolean | null
           theme_color: string | null
+          prevent_deletion: boolean | null
         }
         Insert: {
           avatar_path?: string | null
@@ -124,6 +125,7 @@ export type Database = {
           last_seen_at?: string | null
           hide_presence?: boolean | null
           theme_color?: string | null
+          prevent_deletion?: boolean | null
         }
         Update: {
           avatar_path?: string | null
@@ -137,6 +139,7 @@ export type Database = {
           last_seen_at?: string | null
           hide_presence?: boolean | null
           theme_color?: string | null
+          prevent_deletion?: boolean | null
         }
         Relationships: []
       }
@@ -429,6 +432,19 @@ export type Database = {
       }
       shares_room_with: { Args: { _user_id: string }; Returns: boolean }
       update_presence: { Args: Record<string, never>; Returns: undefined }
+      cleanup_inactive_users: {
+        Args: { p_days: number }
+        Returns: { deleted_count: number; recycled_tags: number }[]
+      }
+      get_inactive_user_count: {
+        Args: { p_days: number }
+        Returns: {
+          inactive_profiles: number
+          orphaned_users: number
+          recycled_tags_available: number
+        }[]
+      }
+      set_prevent_deletion: { Args: { p_prevent: boolean }; Returns: boolean }
       site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
       site_admin_list_rooms: {
         Args: never

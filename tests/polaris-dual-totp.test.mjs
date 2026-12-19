@@ -101,6 +101,7 @@ async function createPolarisDb() {
     "20261223000000_set_recovery_phrase.sql",
     "20261224000000_strict_attachment_policies.sql",
     "20261225000000_profile_features.sql",
+    "20261226000000_auto_delete_inactive.sql",
   ];
 
   for (const file of migrations) {
