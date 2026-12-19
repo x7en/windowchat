@@ -83,8 +83,28 @@ export async function uploadChatMedia(
     upsert: false,
   });
 
-  if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+  if (uploadError) {
+    // Clean up any partial upload so orphaned bytes don't accumulate.
+    try {
+      await supabase.storage.from("chat-media").remove([path]);
+    } catch {
+      // Best-effort — the upload error is the primary concern.
+    }
+    throw new Error(`Upload failed: ${uploadError.message}`);
+  }
   return { path, encrypted: Boolean(key) };
+}
+
+/**
+ * Removes a storage object. Used when a message send fails after a successful
+ * upload, so the orphaned attachment doesn't linger in storage forever.
+ */
+export async function removeChatMedia(path: string): Promise<void> {
+  try {
+    await supabase.storage.from("chat-media").remove([path]);
+  } catch {
+    // Best-effort cleanup.
+  }
 }
 
 export async function createMediaUrl(path: string): Promise<string> {

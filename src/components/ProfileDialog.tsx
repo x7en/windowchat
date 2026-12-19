@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { avatarUrl, type Profile } from "@/lib/profiles";
+import { avatarUrl, formatPresence, type Profile } from "@/lib/profiles";
 
 interface ProfileDialogProps {
   profile: Profile;
@@ -21,9 +21,13 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
     };
   }, [profile.avatar_path]);
 
+  const presence = formatPresence(profile.last_seen_at, profile.hide_presence);
+  const isOnline = presence === "Online now";
+  const color = profile.theme_color ?? undefined;
+
   return (
     <div className="win-overlay" role="dialog" aria-label="Profile">
-      <div className="window win-dialog">
+      <div className="window win-dialog" style={color ? { borderTop: `3px solid ${color}` } : undefined}>
         <div className="title-bar">
           <div className="title-bar-text">Profile</div>
           <div className="title-bar-controls">
@@ -37,17 +41,29 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
                 className="win-avatar win-avatar-lg"
                 src={url}
                 alt={`${profile.display_name ?? fallbackName} avatar`}
+                style={color ? { borderColor: color } : undefined}
               />
             ) : (
               <span className="win-avatar win-avatar-lg win-avatar-empty" aria-hidden="true" />
             )}
             <div>
-              <p style={{ margin: 0 }}>
+              <p style={{ margin: 0, color }}>
                 <strong>{profile.display_name ?? fallbackName}</strong>
               </p>
               {profile.user_tag ? (
                 <p className="win-user-tag" style={{ margin: "2px 0 0" }}>
                   {profile.user_tag}
+                </p>
+              ) : null}
+              {presence ? (
+                <p className="win-presence" style={{ margin: "2px 0 0" }}>
+                  <span className={`win-presence-dot ${isOnline ? "win-presence-online" : "win-presence-offline"}`} />
+                  {presence}
+                </p>
+              ) : null}
+              {profile.status ? (
+                <p className="win-status-line" style={{ margin: "2px 0 0" }}>
+                  {profile.status}
                 </p>
               ) : null}
             </div>

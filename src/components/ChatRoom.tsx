@@ -18,6 +18,7 @@ import {
   fetchMessages,
   formatFileSize,
   formatTimestamp,
+  removeChatMedia,
   resolveMediaUrl,
   sendMessage,
   splitLinks,
@@ -57,7 +58,7 @@ import {
   type RoomMember,
 } from "@/lib/rooms";
 
-import { avatarUrl, getProfiles, type Profile } from "@/lib/profiles";
+import { avatarUrl, formatPresence, getProfiles, updatePresence, type Profile } from "@/lib/profiles";
 
 import type { ChatMessage, RoomSummary } from "@/types";
 
@@ -265,6 +266,16 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   useEffect(() => {
     if (!userId) return;
     ensureUserKeyPair(userId).catch(() => undefined);
+  }, [userId]);
+
+  // Presence ping — update last_seen_at every 30 seconds while the chat is open.
+  useEffect(() => {
+    if (!userId) return;
+    void updatePresence().catch(() => undefined);
+    const interval = setInterval(() => {
+      void updatePresence().catch(() => undefined);
+    }, 30_000);
+    return () => clearInterval(interval);
   }, [userId]);
 
   // Fetch key packages addressed to the current user in this room.
@@ -631,9 +642,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     }
 
     setSending(true);
+    let uploadedPath: string | null = null;
     try {
       // Each step surfaces its own error so failures are identifiable.
       const { path, encrypted } = await uploadChatMedia(roomId, blob, fileName, key);
+      uploadedPath = path;
       await sendMessage({
         roomId,
         senderName: screenName,
@@ -648,8 +661,12 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         key,
         encrypted: encryptionOn,
       });
+      uploadedPath = null; // message sent — no cleanup needed
       scrollToBottom();
     } catch (error) {
+      // If the upload succeeded but the message send failed, clean up the
+      // orphaned storage object so bytes don't accumulate.
+      if (uploadedPath) void removeChatMedia(uploadedPath);
       setWarning(error instanceof Error ? error.message : "Upload failed. Please try again.");
     } finally {
       setSending(false);
@@ -1028,7 +1045,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                               : undefined
                           }
                         >
-                          <strong>{displayName}</strong>
+                          <strong style={senderProfile?.theme_color ? { color: senderProfile.theme_color } : undefined}>
+                            {displayName}
+                          </strong>
                           {senderProfile?.user_tag ? (
                             <span className="win-user-tag">{senderProfile.user_tag}</span>
                           ) : null}
@@ -1447,9 +1466,23 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                           <span className="win-avatar win-avatar-empty" aria-hidden="true" />
                         )}
                         <span className="win-member-text">
-                          <strong>{displayName}</strong>
+                          <strong style={profile?.theme_color ? { color: profile.theme_color } : undefined}>
+                            {displayName}
+                          </strong>
                           {profile?.user_tag ? (
                             <span className="win-user-tag">{profile.user_tag}</span>
+                          ) : null}
+                          {(() => {
+                            const presence = formatPresence(profile?.last_seen_at ?? null, profile?.hide_presence ?? null);
+                            return presence ? (
+                              <span className="win-member-presence">
+                                <span className={`win-presence-dot ${presence === "Online now" ? "win-presence-online" : "win-presence-offline"}`} />
+                                {presence}
+                              </span>
+                            ) : null;
+                          })()}
+                          {profile?.status ? (
+                            <span className="win-member-status">{profile.status}</span>
                           ) : null}
                           <span className="win-member-sub">
                             {isAdminRow ? "Admin" : "Member"} · joined{" "}

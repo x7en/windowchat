@@ -106,6 +106,11 @@ export type Database = {
           updated_at: string
           user_id: string
           user_tag: string | null
+          status: string | null
+          status_set_at: string | null
+          last_seen_at: string | null
+          hide_presence: boolean | null
+          theme_color: string | null
         }
         Insert: {
           avatar_path?: string | null
@@ -114,6 +119,11 @@ export type Database = {
           updated_at?: string
           user_id: string
           user_tag?: string | null
+          status?: string | null
+          status_set_at?: string | null
+          last_seen_at?: string | null
+          hide_presence?: boolean | null
+          theme_color?: string | null
         }
         Update: {
           avatar_path?: string | null
@@ -122,6 +132,11 @@ export type Database = {
           updated_at?: string
           user_id?: string
           user_tag?: string | null
+          status?: string | null
+          status_set_at?: string | null
+          last_seen_at?: string | null
+          hide_presence?: boolean | null
+          theme_color?: string | null
         }
         Relationships: []
       }
@@ -413,6 +428,7 @@ export type Database = {
         Returns: boolean
       }
       shares_room_with: { Args: { _user_id: string }; Returns: boolean }
+      update_presence: { Args: Record<string, never>; Returns: undefined }
       site_admin_delete_room: { Args: { p_room_id: string }; Returns: boolean }
       site_admin_list_rooms: {
         Args: never

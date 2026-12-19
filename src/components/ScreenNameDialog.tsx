@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { avatarUrl, getProfile, saveProfile, uploadAvatar } from "@/lib/profiles";
+import { avatarUrl, getProfile, saveProfile, uploadAvatar, THEME_COLORS } from "@/lib/profiles";
+import { STATUS_PRESETS } from "@/lib/profileHelpers";
+import { sanitizeAttachment, AttachmentError } from "@/lib/exifStrip";
 
 interface ScreenNameDialogProps {
   userId: string | null;
@@ -18,6 +20,14 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  // New profile fields
+  const [status, setStatus] = useState("");
+  const [statusCustom, setStatusCustom] = useState("");
+  const [hidePresence, setHidePresence] = useState(false);
+  const [themeColor, setThemeColor] = useState<string | null>(null);
+
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -29,6 +39,13 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
         setName(profile.display_name ?? "");
         setBio(profile.bio ?? "");
         setTag(profile.user_tag);
+        setStatus(profile.status ?? "");
+        setHidePresence(profile.hide_presence ?? false);
+        setThemeColor(profile.theme_color);
+        if (profile.status && !(STATUS_PRESETS as readonly string[]).includes(profile.status)) {
+          setStatus("__custom__");
+          setStatusCustom(profile.status);
+        }
         const url = await avatarUrl(profile.avatar_path);
         if (active && url) setAvatarPreview(url);
       })
@@ -37,6 +54,12 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
       active = false;
     };
   }, [userId]);
+
+  function resolveStatus(): string | null {
+    if (status === "__custom__") return statusCustom.trim() || null;
+    if (status) return status;
+    return null;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -54,18 +77,26 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
     setError(null);
     try {
       let avatarPath: string | undefined;
-      if (avatarFile) avatarPath = await uploadAvatar(userId, avatarFile);
+      if (avatarFile) {
+        setAvatarUploading(true);
+        avatarPath = await uploadAvatar(userId, avatarFile);
+        setAvatarUploading(false);
+      }
       await saveProfile({
         userId,
         displayName: trimmed,
         bio: bio.trim() ? bio.trim().slice(0, 300) : null,
         avatarPath,
+        status: resolveStatus(),
+        hidePresence,
+        themeColor,
       });
       onSubmit(trimmed);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Your profile could not be saved.");
     } finally {
       setSaving(false);
+      setAvatarUploading(false);
     }
   }
 
@@ -82,26 +113,30 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
           <p style={{ marginTop: 0 }}>Introduce yourself before you enter a room.</p>
           <form onSubmit={handleSubmit}>
             <div className="win-profile-head">
-              {avatarPreview ? (
+              {avatarUploading ? (
+                <div className="win-avatar win-avatar-lg win-avatar-uploading" aria-label="Uploading avatar">
+                  <PixelLoader />
+                </div>
+              ) : avatarPreview ? (
                 <img className="win-avatar win-avatar-lg" src={avatarPreview} alt="Your avatar" />
               ) : (
                 <span className="win-avatar win-avatar-lg win-avatar-empty" aria-hidden="true" />
               )}
               <div>
-                <button type="button" onClick={() => fileRef.current?.click()}>
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarUploading}>
                   Choose picture
                 </button>
-                {tag ? (
-                  <p className="win-user-tag" style={{ margin: "4px 0 0" }}>
-                    {tag}
-                  </p>
+                {avatarUploading ? (
+                  <p className="win-hint" style={{ margin: "4px 0 0" }}>Uploading…</p>
+                ) : tag ? (
+                  <p className="win-user-tag" style={{ margin: "4px 0 0" }}>{tag}</p>
                 ) : null}
               </div>
               <input
                 ref={fileRef}
                 type="file"
                 hidden
-                accept="image/*"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
@@ -131,6 +166,30 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
             </div>
 
             <div className="field-row-stacked" style={{ width: "100%" }}>
+              <label htmlFor="screen-status">Status:</label>
+              <select
+                id="screen-status"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                {STATUS_PRESETS.map((s) => (
+                  <option key={s} value={s}>{s || "— None —"}</option>
+                ))}
+                <option value="__custom__">Custom…</option>
+              </select>
+              {status === "__custom__" ? (
+                <input
+                  type="text"
+                  className="win-status-custom"
+                  value={statusCustom}
+                  maxLength={40}
+                  placeholder="Type a custom status…"
+                  onChange={(event) => setStatusCustom(event.target.value)}
+                />
+              ) : null}
+            </div>
+
+            <div className="field-row-stacked" style={{ width: "100%" }}>
               <label htmlFor="screen-bio">Bio:</label>
               <textarea
                 id="screen-bio"
@@ -142,23 +201,75 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
               />
             </div>
 
+            <div className="field-row-stacked" style={{ width: "100%" }}>
+              <label>Theme color:</label>
+              <div className="win-color-grid">
+                <button
+                  type="button"
+                  className={`win-color-swatch ${themeColor === null ? "win-color-active" : ""}`}
+                  title="No color"
+                  onClick={() => setThemeColor(null)}
+                >
+                  <span className="win-color-none" />
+                </button>
+                {THEME_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`win-color-swatch ${themeColor === c ? "win-color-active" : ""}`}
+                    style={{ background: c }}
+                    title={c}
+                    onClick={() => setThemeColor(c)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="field-row" style={{ marginTop: 6 }}>
+              <input
+                id="hide-presence"
+                type="checkbox"
+                checked={hidePresence}
+                onChange={(event) => setHidePresence(event.target.checked)}
+              />
+              <label htmlFor="hide-presence" style={{ fontSize: 12 }}>
+                Hide my online status
+              </label>
+            </div>
+
             {error ? (
-              <p role="alert" className="win-error">
-                {error}
-              </p>
+              <p role="alert" className="win-error">{error}</p>
             ) : null}
             <div className="win-dialog-actions">
               {onCancel ? (
-                <button type="button" onClick={onCancel}>
+                <button type="button" onClick={onCancel} disabled={saving}>
                   Cancel
                 </button>
               ) : null}
               <button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Continue"}
+                {saving ? (avatarUploading ? "Uploading picture…" : "Saving…") : "Continue"}
               </button>
             </div>
           </form>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Retro pixel loading animation — Windows-style moving blocks. */
+function PixelLoader() {
+  return (
+    <div className="pixel-loader" role="status" aria-label="Loading">
+      <div className="pixel-loader-bar">
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
+        <span className="pixel-loader-block" />
       </div>
     </div>
   );
