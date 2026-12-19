@@ -132,6 +132,13 @@ async function createTotpDb() {
   );
   await db.exec(strictSql);
 
+  // Run the profile features migration
+  const profileSql = await readFile(
+    new URL("../supabase/migrations/20261225000000_profile_features.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(profileSql);
+
   return db;
 }
 

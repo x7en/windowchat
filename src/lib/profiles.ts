@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { createMediaUrl } from "@/lib/chat";
+import { formatPresence, THEME_COLORS, STATUS_PRESETS } from "@/lib/profileHelpers";
+
+export { formatPresence, THEME_COLORS, STATUS_PRESETS };
 
 export interface Profile {
   user_id: string;
@@ -7,9 +10,15 @@ export interface Profile {
   bio: string | null;
   avatar_path: string | null;
   user_tag: string | null;
+  status: string | null;
+  status_set_at: string | null;
+  last_seen_at: string | null;
+  hide_presence: boolean | null;
+  theme_color: string | null;
 }
 
-const PROFILE_COLUMNS = "user_id, display_name, bio, avatar_path, user_tag";
+const PROFILE_COLUMNS =
+  "user_id, display_name, bio, avatar_path, user_tag, status, status_set_at, last_seen_at, hide_presence, theme_color";
 
 export async function getProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
@@ -61,20 +70,38 @@ export async function saveProfile(input: {
   displayName: string;
   bio: string | null;
   avatarPath?: string | null;
+  status?: string | null;
+  hidePresence?: boolean;
+  themeColor?: string | null;
 }): Promise<Profile> {
   const existing = await getProfile(input.userId);
+  const now = new Date().toISOString();
   const patch: {
     display_name: string;
     bio: string | null;
     updated_at: string;
-    avatar_path?: string;
+    avatar_path?: string | null;
+    status?: string | null;
+    status_set_at?: string | null;
+    hide_presence?: boolean | null;
+    theme_color?: string | null;
   } = {
     display_name: input.displayName,
     bio: input.bio,
-    updated_at: new Date().toISOString(),
+    updated_at: now,
   };
   if (input.avatarPath !== undefined && input.avatarPath !== null) {
     patch.avatar_path = input.avatarPath;
+  }
+  if (input.status !== undefined) {
+    patch.status = input.status || null;
+    patch.status_set_at = input.status ? now : null;
+  }
+  if (input.hidePresence !== undefined) {
+    patch.hide_presence = input.hidePresence;
+  }
+  if (input.themeColor !== undefined) {
+    patch.theme_color = input.themeColor || null;
   }
 
   if (existing) {
@@ -95,4 +122,10 @@ export async function saveProfile(input: {
     .single();
   if (error) throw new Error(error.message);
   return data as Profile;
+}
+
+/** Pings the server to update the user's last-seen timestamp. */
+export async function updatePresence(): Promise<void> {
+  const { error } = await supabase.rpc("update_presence");
+  if (error) throw new Error(error.message);
 }

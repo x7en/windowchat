@@ -212,6 +212,156 @@ export function validateAttachment(
   return detected;
 }
 
+// ── GIF metadata stripping (binary parser) ────────────────────────────
+
+/**
+ * Strips metadata from a GIF while preserving animation.
+ *
+ * GIFs can carry metadata in Comment Extensions (0xFE) and Application
+ * Extensions (0xFF — includes XMP data, and also the NETSCAPE2.0 looping
+ * extension). This parser walks the block structure and:
+ *
+ *   - KEEPS: Image Descriptors (0x2C), Graphics Control Extensions (0xF9,
+ *     needed for frame timing/animation), and the NETSCAPE2.0 looping
+ *     Application Extension (so animated GIFs still loop).
+ *   - STRIPS: Comment Extensions (0xFE), Plain Text Extensions (0x01),
+ *     and non-NETSCAPE Application Extensions (XMP, etc.).
+ *
+ * The output is a valid GIF that animates identically but has no metadata.
+ */
+export function stripGifMetadata(buf: Uint8Array): Uint8Array {
+  // Must start with GIF87a or GIF89a
+  if (buf.length < 13 || buf[0] !== 0x47 || buf[1] !== 0x49 || buf[2] !== 0x46) {
+    throw new Error("Not a GIF");
+  }
+
+  const out: number[] = [];
+
+  // Copy header (6 bytes) + Logical Screen Descriptor (7 bytes)
+  for (let i = 0; i < 13; i++) out.push(buf[i]);
+
+  // Global Color Table — present when bit 7 of packed field (byte 10) is set
+  const packed = buf[10];
+  const gctFlag = (packed & 0x80) !== 0;
+  const gctSize = gctFlag ? 3 * (1 << ((packed & 0x07) + 1)) : 0;
+
+  let pos = 13;
+  if (gctFlag) {
+    for (let i = 0; i < gctSize; i++) out.push(buf[pos + i]);
+    pos += gctSize;
+  }
+
+  // Walk remaining blocks
+  while (pos < buf.length) {
+    const introducer = buf[pos];
+
+    if (introducer === 0x3b) {
+      // Trailer — end of GIF
+      out.push(0x3b);
+      break;
+    }
+
+    if (introducer === 0x2c) {
+      // Image Descriptor — copy verbatim (10 bytes)
+      const blockEnd = copyBlock(buf, pos, out);
+      pos = blockEnd;
+    } else if (introducer === 0x21) {
+      // Extension — check the label
+      const label = buf[pos + 1];
+
+      if (label === 0xf9) {
+        // Graphics Control Extension — KEEP (animation frame timing)
+        const blockEnd = copyBlock(buf, pos, out);
+        pos = blockEnd;
+      } else if (label === 0xff) {
+        // Application Extension — keep only NETSCAPE2.0 (loop control)
+        const isNetscape = buf[pos + 3] === 0x4e && buf[pos + 4] === 0x45
+          && buf[pos + 5] === 0x54 && buf[pos + 6] === 0x53
+          && buf[pos + 7] === 0x43 && buf[pos + 8] === 0x41
+          && buf[pos + 9] === 0x50 && buf[pos + 10] === 0x45
+          && buf[pos + 11] === 0x32 && buf[pos + 12] === 0x2e
+          && buf[pos + 13] === 0x30;
+
+        if (isNetscape) {
+          const blockEnd = copyBlock(buf, pos, out);
+          pos = blockEnd;
+        } else {
+          // Strip: skip the entire extension
+          pos = skipExtension(buf, pos);
+        }
+      } else {
+        // Comment (0xFE) or Plain Text (0x01) — STRIP
+        pos = skipExtension(buf, pos);
+      }
+    } else {
+      // Unknown byte — copy it (shouldn't normally happen in valid GIFs)
+      out.push(introducer);
+      pos++;
+    }
+  }
+
+  return new Uint8Array(out);
+}
+
+/** Copy a full block (image descriptor + data, or extension + sub-blocks) verbatim. */
+function copyBlock(buf: Uint8Array, pos: number, out: number[]): number {
+  const introducer = buf[pos];
+  out.push(introducer);
+  pos++;
+
+  if (introducer === 0x21) {
+    // Extension: copy label
+    out.push(buf[pos]);
+    pos++;
+  } else if (introducer === 0x2c) {
+    // Image Descriptor: copy 9 more bytes (total 10)
+    for (let i = 0; i < 9; i++) {
+      out.push(buf[pos + i]);
+    }
+    pos += 9;
+
+    // Local Color Table?
+    const lctPacked = buf[pos - 1];
+    if ((lctPacked & 0x80) !== 0) {
+      const lctSize = 3 * (1 << ((lctPacked & 0x07) + 1));
+      for (let i = 0; i < lctSize; i++) out.push(buf[pos + i]);
+      pos += lctSize;
+    }
+
+    // LZW Minimum Code Size (1 byte)
+    out.push(buf[pos]);
+    pos++;
+  }
+
+  // Copy sub-blocks until terminator (0x00)
+  while (pos < buf.length) {
+    const blockSize = buf[pos];
+    out.push(blockSize);
+    pos++;
+    if (blockSize === 0) break;
+    for (let i = 0; i < blockSize; i++) {
+      out.push(buf[pos + i]);
+    }
+    pos += blockSize;
+  }
+
+  return pos;
+}
+
+/** Skip an entire extension block without copying it. Returns the new position. */
+function skipExtension(buf: Uint8Array, pos: number): number {
+  // Skip introducer (0x21) + label (1 byte)
+  pos += 2;
+  // Skip sub-blocks until terminator (0x00)
+  while (pos < buf.length) {
+    const blockSize = buf[pos];
+    pos++;
+    if (blockSize === 0) break;
+    pos += blockSize;
+  }
+  return pos;
+}
+
 // ── EXIF / metadata stripping ─────────────────────────────────────────
 
 /**
@@ -224,13 +374,29 @@ export async function stripImageMetadata(
   blob: Blob,
   detectedMime: string,
 ): Promise<{ blob: Blob; mimeType: string }> {
-  // GIF: canvas re-encoding loses animation, so we pass it through.
-  // The only metadata in a GIF is a comment extension, which is rare and
-  // low-risk compared to JPEG EXIF GPS data.
+  // GIF: re-encoding through canvas loses animation frames. Instead, parse
+  // the binary and strip comment + application extensions (which can carry
+  // XMP metadata and arbitrary text) while preserving animation + frames.
   if (detectedMime === "image/gif") {
-    return { blob, mimeType: "image/gif" };
+    try {
+      const stripped = stripGifMetadata(new Uint8Array(await blob.arrayBuffer()));
+      return { blob: new Blob([stripped as BlobPart], { type: "image/gif" }), mimeType: "image/gif" };
+    } catch {
+      // If the parser hits a malformed GIF, fall back to canvas re-encode
+      // (static first frame, all metadata gone).
+      const { blob: fb, mimeType } = await stripImageViaCanvas(blob, "image/png");
+      return { blob: fb, mimeType };
+    }
   }
 
+  return stripImageViaCanvas(blob, detectedMime);
+}
+
+/** Canvas-based re-encoder shared by JPEG/PNG/WebP (and GIF fallback). */
+async function stripImageViaCanvas(
+  blob: Blob,
+  detectedMime: string,
+): Promise<{ blob: Blob; mimeType: string }> {
   // PNG: canvas.toBlob("image/png") preserves transparency and strips metadata.
   // JPEG/WebP: re-encode as JPEG for consistency and smaller size.
   const outputType = detectedMime === "image/png" ? "image/png" : "image/jpeg";
