@@ -575,6 +575,8 @@ export interface SanitizedAttachment {
   fileName: string;
   mimeType: string;
   mediaType: "image" | "video" | "audio" | "document";
+  /** L-10: Present for document types that can carry metadata we can't strip. */
+  warning?: string;
 }
 
 function mimeToMediaType(mime: string): "image" | "video" | "audio" | "document" {
@@ -639,5 +641,14 @@ export async function sanitizeAttachment(
   }
 
   // Audio / document — validated but not re-encoded.
-  return { blob, fileName, mimeType: detectedMime, mediaType };
+  // L-10: PDF and Office files can carry author names, edit history and
+  // locations in their metadata. We can't strip it client-side without a
+  // full PDF/Office parser, so we flag it in the warning field so the UI
+  // can inform the user.
+  const documentWarning =
+    mediaType === "document" && detectedMime !== "text/plain" && detectedMime !== "application/zip"
+      ? "This file type can contain metadata (author, edit history, location). The file will be uploaded as-is."
+      : undefined;
+
+  return { blob, fileName, mimeType: detectedMime, mediaType, warning: documentWarning };
 }

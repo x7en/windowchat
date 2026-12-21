@@ -806,6 +806,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     // Sanitize: strip EXIF/metadata from images & video, validate magic bytes.
     try {
       const sanitized = await sanitizeAttachment(file, file.name, file.type);
+      // L-10: Show metadata warning for documents that can't be stripped.
+      if (sanitized.warning) setWarning(sanitized.warning);
       await uploadAndSend(sanitized.blob, sanitized.fileName, sanitized.mediaType);
     } catch (error) {
       setWarning(
