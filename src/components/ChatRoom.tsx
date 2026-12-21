@@ -24,7 +24,6 @@ import { ToolbarIcon } from "@/components/ToolbarIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
-import { WarningDialog } from "@/components/WarningDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
@@ -1391,7 +1390,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         />
       ) : null}
 
-      {warning ? <WarningDialog message={warning} onClose={() => setWarning(null)} /> : null}
+      {warning ? (
+        <ConfirmDialog
+          title="Warning"
+          message={warning}
+          variant="warning"
+          onConfirm={() => setWarning(null)}
+          onCancel={() => setWarning(null)}
+        />
+      ) : null}
 
       {settingsOpen ? (
         <div className="win-overlay" role="dialog" aria-label="Room settings">

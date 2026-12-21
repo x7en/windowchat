@@ -6,7 +6,7 @@ This guide describes the current checkout: a fresh-install baseline,
 [`supabase/migrations/20261212000000_windowchat.sql`](../supabase/migrations/20261212000000_windowchat.sql),
 applied once to an empty Supabase project. The original 13 migrations are kept unchanged
 in [`supabase/legacy-migrations`](../supabase/legacy-migrations) for reference only and are
-**not** applied. The [installation plan](self-hosting-plan.md) covers setup, verification
+**not** applied. The [operations guide](OPERATIONS.md) covers setup, verification
 and operations.
 
 ## Where requests go
@@ -43,7 +43,7 @@ Use the [baseline migration](../supabase/migrations/20261212000000_windowchat.sq
 | `auth_attempts`          | [Columns](../supabase/migrations/20261212000000_windowchat.sql#L86): `id`, `room_id`, `attempted_at`. No IP column and no client grants. Ten attempts per room per ten minutes, counting successes; old rows are not pruned automatically.                                                                                                                                                                                                                                         |
 | Storage objects          | [Room files](../src/lib/chat.ts#L61) use `<roomId>/<randomUUID>.<ext>`. [Avatars](../src/lib/profiles.ts#L37) use `avatars/<userId>/<randomUUID>.<ext>` in the same bucket, not a fixed `avatar` filename. Encryption changes the bytes and upload MIME type, not the generated extension. Copy actual objects by their stored paths; do not assume an `.enc` suffix.                                                                                                              |
 
-**Room admin and site admin are different.** The former is the room's `admin_user_id`. [Site administration](../supabase/migrations/20261212000000_windowchat.sql#L256) depends on membership in any room whose `is_site_admin` is true. The baseline creates no such room, so there is no default administrator. See [the provisioning steps](self-hosting-plan.md#optional-a-site-administrator). [Changing a room password](../supabase/migrations/20261212000000_windowchat.sql#L245) does not revoke existing memberships.
+**Room admin and site admin are different.** The former is the room's `admin_user_id`. [Site administration](../supabase/migrations/20261212000000_windowchat.sql#L256) depends on membership in any room whose `is_site_admin` is true. The baseline creates no such room, so there is no default administrator. See the provisioning steps in the [operations guide](OPERATIONS.md#self-hosting). [Changing a room password](../supabase/migrations/20261212000000_windowchat.sql#L245) does not revoke existing memberships.
 
 ## Encryption compatibility
 
@@ -66,5 +66,5 @@ The browser generates an AES-256-GCM room key. Each encrypted payload has a fres
 - [Server runtime](../src/integrations/supabase/auth-middleware.ts#L36): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the same project. Inject `SUPABASE_SERVICE_ROLE_KEY` **only** into the [server's privileged client](../src/integrations/supabase/client.server.ts#L35), never into a frontend build.
 - Optional `APP_ORIGIN` so `/sitemap.xml` emits absolute URLs behind a proxy.
 
-Follow the [fresh-install checklist](self-hosting-plan.md#4-test-with-two-real-browsers):
+Follow the the [go-live checklist](OPERATIONS.md#go-live-checklist):
 schema tests and a build do not prove a live Supabase stack or browser behaviour.

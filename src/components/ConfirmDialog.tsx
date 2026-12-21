@@ -6,6 +6,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** "confirm" (default) shows Confirm + Cancel. "warning" shows OK only. */
+  variant?: "confirm" | "warning";
   children?: ReactNode;
 }
 
@@ -15,6 +17,7 @@ export function ConfirmDialog({
   confirmLabel = "OK",
   onConfirm,
   onCancel,
+  variant = "confirm",
   children,
 }: ConfirmDialogProps) {
   return (
@@ -31,11 +34,13 @@ export function ConfirmDialog({
           {children}
           <div className="win-dialog-actions">
             <button type="button" onClick={onConfirm}>
-              {confirmLabel}
+              {variant === "warning" ? "OK" : confirmLabel}
             </button>
-            <button type="button" onClick={onCancel}>
-              Cancel
-            </button>
+            {variant === "confirm" ? (
+              <button type="button" onClick={onCancel}>
+                Cancel
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

@@ -16,8 +16,12 @@ const MIGRATIONS = [
   "20261215000000_rotate_message_content.sql",
   "20261216000000_room_bans_and_kick_update.sql",
   "20261217000000_key_distribution_system.sql",
-  // 20261218000000_security_hardening.sql — skipped: nested $$ breaks PGlite.
-  // Its statements are re-issued in 20261231000000_batch6_fix_nested_dollar_quotes.sql.
+  // C-4: Migration 18 uses nested $$ (valid Postgres, but PGlite can't parse
+  // it). Its statements are re-issued with distinct dollar-quote tags in
+  // 20261231000000_batch6_fix_nested_dollar_quotes.sql, which PGlite applies.
+  // On a real Postgres instance, migration 18 applies fine and the batch6
+  // migration is a no-op (idempotent). This skip is PGlite-only.
+  // 20261218000000_security_hardening.sql
   "20261219000000_totp_auth.sql",
   "20261220000000_polaris_dual_totp.sql",
   "20261221000000_polaris_digit_swap.sql",
@@ -35,6 +39,7 @@ const MIGRATIONS = [
   "20270102000000_batch5_m3_announcements_links.sql",
   "20270103000000_batch7_polaris_hardening.sql",
   "20270104000000_batch7_recovery_sessions.sql",
+  "20270105000000_batch8_l2_missing_functions.sql",
 ];
 
 export async function createTestDb() {

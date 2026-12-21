@@ -1,8 +1,8 @@
 # Security Overview
 
 Last updated: 2026-12-31. This document supersedes the older
-`SECURITY-TODO.md` and `SECURITY-RISK-LOG.md`, which are archived as
-historical context and should not be treated as current.
+`SECURITY-TODO.md` and `SECURITY-RISK-LOG.md` (now deleted). For
+historical audit context, see `docs/AUTOPSY-500.md`.
 
 ## Architecture
 

@@ -32,3 +32,10 @@ property in mind when changing anything below.
   Vite + TanStack Start + Nitro `node-server` build.
 - New environment variables belong in [`.env.example`](.env.example) with a safe
   placeholder, and in the table in the README.
+
+## Routes
+
+TanStack Start uses **file-based routing**. Every `.tsx` file in `src/routes/`
+defines a route. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
+`app/layout.tsx` — those are Next.js / Remix conventions. The only root layout
+is `src/routes/__root.tsx`. `routeTree.gen.ts` is auto-generated; don't edit it.
