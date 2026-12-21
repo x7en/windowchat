@@ -116,6 +116,9 @@ export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
 // ── Room admins ───────────────────────────────────────────────────
 // Storage is always emptied before the database rows are removed,
 // so no media file is ever orphaned against the storage quota.
+// SECURITY: O-4 — room-admin destructive actions refuse to operate on
+// rooms flagged is_site_admin = true. Only the site-admin path
+// (siteAdminDeleteRoom) can touch those. Tested in batch7-polaris.test.mjs.
 export const adminDeleteRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(roomInput)
@@ -124,6 +127,11 @@ export const adminDeleteRoom = createServerFn({ method: "POST" })
       p_room_id: data.roomId,
     });
     if (allowed !== true) throw new Error("Not authorized");
+    // O-4: refuse if this is a protected (site-admin) room.
+    const { data: protected_ } = await context.supabase.rpc("is_protected_room", {
+      p_room_id: data.roomId,
+    });
+    if (protected_ === true) throw new Error("This room cannot be deleted from here.");
     const { deleteRooms } = await import("@/lib/admin.server");
     return deleteRooms([data.roomId]);
   });
@@ -136,6 +144,11 @@ export const adminClearRoomMessages = createServerFn({ method: "POST" })
       p_room_id: data.roomId,
     });
     if (allowed !== true) throw new Error("Not authorized");
+    // O-4: refuse if this is a protected (site-admin) room.
+    const { data: protected_ } = await context.supabase.rpc("is_protected_room", {
+      p_room_id: data.roomId,
+    });
+    if (protected_ === true) throw new Error("This room's messages cannot be cleared from here.");
     const { clearMessagesFor } = await import("@/lib/admin.server");
     return clearMessagesFor(data.roomId);
   });

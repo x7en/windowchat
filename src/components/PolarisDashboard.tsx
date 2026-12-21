@@ -314,7 +314,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   // ── Change room password (admin only, no TOTP needed) ────────────
   async function handleChangePassword(event: FormEvent) {
     event.preventDefault();
-    if (newPassword.length < 1) return;
+    if (newPassword.length < 12) return;
     setPasswordBusy(true);
     setPasswordError(null);
     setPasswordSuccess(false);
@@ -340,7 +340,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   // ── Set recovery phrase (admin only) ─────────────────────────────
   async function handleSetRecovery(event: FormEvent) {
     event.preventDefault();
-    if (newRecoveryPhrase.trim().length < 8) {
+    if (newRecoveryPhrase.trim().length < 12) {
       setRecoveryError("Recovery phrase must be at least 8 characters.");
       return;
     }
@@ -1129,7 +1129,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   <button
                     type="submit"
                     className="default polaris-btn"
-                    disabled={passwordBusy || newPassword.length < 1}
+                    disabled={passwordBusy || newPassword.length < 12}
                   >
                     {passwordBusy ? "Saving…" : "Change Password"}
                   </button>
@@ -1212,7 +1212,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   <button
                     type="submit"
                     className="default polaris-btn"
-                    disabled={recoveryBusy || newRecoveryPhrase.trim().length < 8}
+                    disabled={recoveryBusy || newRecoveryPhrase.trim().length < 12}
                   >
                     {recoveryBusy ? "Saving…" : "Set Recovery Phrase"}
                   </button>

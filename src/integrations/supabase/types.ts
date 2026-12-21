@@ -395,6 +395,7 @@ export type Database = {
       is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
+      is_protected_room: { Args: { p_room_id: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string; p_totp_code?: string | null }
         Returns: string
