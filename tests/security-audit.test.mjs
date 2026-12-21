@@ -253,6 +253,7 @@ test("no unexpected external URLs in source files", async () => {
     "localhost",
     "e2b.app",
     "schema.org",
+    "challenges.cloudflare.com",
   ];
 
   const urlPattern = /https?:\/\/([a-zA-Z0-9.-]+)/g;

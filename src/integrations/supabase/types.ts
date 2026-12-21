@@ -48,6 +48,7 @@ export type Database = {
           sender_user_id: string | null
           is_announcement: boolean
           announcement_data: unknown | null
+          sender_signature: string | null
         }
         Insert: {
           content?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           sender_user_id?: string | null
           is_announcement?: boolean
           announcement_data?: unknown | null
+          sender_signature?: string | null
         }
         Update: {
           content?: string | null
@@ -80,6 +82,7 @@ export type Database = {
           sender_user_id?: string | null
           is_announcement?: boolean
           announcement_data?: unknown | null
+          sender_signature?: string | null
         }
         Relationships: [
           {
@@ -150,6 +153,7 @@ export type Database = {
           last_read_at: string
           room_id: string
           user_id: string
+          join_ip: string | null
         }
         Insert: {
           id?: string
@@ -157,6 +161,7 @@ export type Database = {
           last_read_at?: string
           room_id: string
           user_id: string
+          join_ip?: string | null
         }
         Update: {
           id?: string
@@ -164,6 +169,7 @@ export type Database = {
           last_read_at?: string
           room_id?: string
           user_id?: string
+          join_ip?: string | null
         }
         Relationships: [
           {
@@ -194,6 +200,7 @@ export type Database = {
           key_version: string
           created_at: string
           imported_at: string | null
+          distribution_signature: string | null
         }
         Insert: {
           id?: string
@@ -206,6 +213,7 @@ export type Database = {
           key_version: string
           created_at?: string
           imported_at?: string | null
+          distribution_signature?: string | null
         }
         Update: {
           id?: string
@@ -291,17 +299,80 @@ export type Database = {
         Row: {
           user_id: string
           public_key: string
+          signing_public_key: string | null
           created_at: string
         }
         Insert: {
           user_id: string
           public_key: string
+          signing_public_key?: string | null
           created_at?: string
         }
         Update: {
           user_id?: string
           public_key?: string
+          signing_public_key?: string | null
           created_at?: string
+        }
+        Relationships: []
+      }
+      room_ip_bans: {
+        Row: {
+          room_id: string
+          ip_address: string
+          banned_at: string
+        }
+        Insert: {
+          room_id: string
+          ip_address: string
+          banned_at?: string
+        }
+        Update: {
+          room_id?: string
+          ip_address?: string
+          banned_at?: string
+        }
+        Relationships: []
+      }
+      ip_rate_limits: {
+        Row: {
+          id: string
+          ip_address: string
+          action: string
+          attempted_at: string
+        }
+        Insert: {
+          id?: string
+          ip_address: string
+          action: string
+          attempted_at?: string
+        }
+        Update: {
+          id?: string
+          ip_address?: string
+          action?: string
+          attempted_at?: string
+        }
+        Relationships: []
+      }
+      captcha_verifications: {
+        Row: {
+          token_hash: string
+          verified_at: string
+          ip_address: string | null
+          used: boolean
+        }
+        Insert: {
+          token_hash: string
+          verified_at?: string
+          ip_address?: string | null
+          used?: boolean
+        }
+        Update: {
+          token_hash?: string
+          verified_at?: string
+          ip_address?: string | null
+          used?: boolean
         }
         Relationships: []
       }
@@ -483,6 +554,29 @@ export type Database = {
           room_id: string
           room_code: string
           room_name: string
+        }[]
+      }
+      can_create_anon_session: {
+        Args: never
+        Returns: boolean
+      }
+      check_ip_rate_limit: {
+        Args: { p_action: string; p_max?: number; p_window_minutes?: number }
+        Returns: boolean
+      }
+      get_client_ip: {
+        Args: never
+        Returns: string
+      }
+      unban_room_ip: {
+        Args: { p_room_id: string; p_ip_address: string }
+        Returns: boolean
+      }
+      admin_list_ip_bans: {
+        Args: { p_room_id: string }
+        Returns: {
+          ip_address: string
+          banned_at: string
         }[]
       }
     }

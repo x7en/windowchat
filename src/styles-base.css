@@ -284,3 +284,57 @@
   background: oklch(0 0 0 / 45%);
 }
 
+
+/* ── M-4: CAPTCHA gate ──────────────────────────────────────────── */
+.captcha-gate {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 1000);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: oklch(0 0 0 / 45%);
+}
+
+.captcha-gate__window {
+  background: var(--win-bg, #c0c0c0);
+  border: 2px outset #c0c0c0;
+  padding: 0;
+  min-width: 280px;
+  max-width: 360px;
+}
+
+.captcha-gate__titlebar {
+  background: linear-gradient(90deg, #000080, #1084d0);
+  color: #fff;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 3px 6px;
+}
+
+.captcha-gate__body {
+  padding: 12px;
+  font-size: 12px;
+}
+
+.captcha-gate__body p {
+  margin: 0 0 8px;
+}
+
+.captcha-gate__widget {
+  min-height: 65px;
+  margin-bottom: 8px;
+}
+
+.captcha-gate__status {
+  opacity: 0.75;
+}
+
+.captcha-gate__error {
+  color: #800;
+}
+
+.captcha-gate__cancel {
+  margin-top: 8px;
+}

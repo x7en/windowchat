@@ -2,13 +2,20 @@
 //
 // The admin encrypts the new room key separately for each selected recipient
 // using ECDH key agreement. The raw key never touches the server in plaintext.
+//
+// M-8 (item 32): The admin signs (ephemeral_public_key || recipient_user_id)
+// with their ECDSA private key. Each package carries the signature so the
+// recipient can verify it came from the claimed admin, not a MITM who swapped
+// in their own ephemeral key.
 
 import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import {
   deriveSharedKey,
   ensureUserKeyPair,
+  ensureUserSigningKey,
   importUserPublicKey,
+  signMessage,
   toBase64,
   fromBase64,
 } from "@/lib/userKeys";
@@ -21,6 +28,8 @@ export interface KeyPackage {
   ephemeral_public_key: string;
   encrypted_key: string;
   key_version: string;
+  /** M-8: admin's ECDSA signature over ephemeral_public_key + recipient_user_id. */
+  distribution_signature?: string | null;
 }
 
 export interface PackageStatus {
@@ -39,7 +48,7 @@ export interface PackageStatus {
  */
 export async function distributeKey(
   roomId: string,
-  _adminUserId: string,
+  adminUserId: string,
   recipientUserIds: string[],
   message: string,
 ): Promise<string | null> {
@@ -53,6 +62,9 @@ export async function distributeKey(
     throw new Error("This device has no room key to distribute.");
   }
   const roomKeyBytes = fromBase64(roomKeyExported);
+
+  // M-8: Ensure the admin has an ECDSA signing key for distribution signatures.
+  const adminSigningKey = await ensureUserSigningKey(adminUserId);
 
   // Fetch each recipient's ECDH public key.
   const { data: pubKeyRows, error: fetchError } = await supabase
@@ -78,7 +90,11 @@ export async function distributeKey(
   const ephemeralPubBase64 = toBase64(new Uint8Array(ephemeralPubSpki));
 
   const keyVersion = `rot-${Date.now()}`;
-  const packages: Array<{ recipient_user_id: string; encrypted_key: string }> = [];
+  const packages: Array<{
+    recipient_user_id: string;
+    encrypted_key: string;
+    distribution_signature?: string;
+  }> = [];
 
   for (const recipientId of recipientUserIds) {
     const recipientPubBase64 = pubKeyMap.get(recipientId);
@@ -95,7 +111,15 @@ export async function distributeKey(
       ct: toBase64(new Uint8Array(ct)),
     });
 
-    packages.push({ recipient_user_id: recipientId, encrypted_key: encryptedKey });
+    // M-8 (item 32): Sign (ephemeralPubBase64 || recipientId) so the recipient
+    // can verify the package came from the admin, not a MITM who swapped keys.
+    const signature = await signMessage(adminSigningKey, ephemeralPubBase64 + recipientId);
+
+    packages.push({
+      recipient_user_id: recipientId,
+      encrypted_key: encryptedKey,
+      distribution_signature: signature,
+    });
   }
 
   if (packages.length === 0) {
@@ -126,12 +150,14 @@ export async function distributeKey(
 export async function fetchMyKeyPackages(roomId: string): Promise<Record<string, KeyPackage>> {
   const { data, error } = await supabase
     .from("key_packages")
-    .select("id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version")
+    .select(
+      "id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version, distribution_signature",
+    )
     .eq("room_id", roomId);
 
   if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   const map: Record<string, KeyPackage> = {};
-  for (const row of (data ?? []) as KeyPackage[]) {
+  for (const row of (data ?? []) as unknown as KeyPackage[]) {
     if (row.announcement_id) map[row.announcement_id] = row;
   }
   return map;

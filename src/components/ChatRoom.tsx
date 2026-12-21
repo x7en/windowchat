@@ -53,7 +53,7 @@ import {
   importKeyFromPackage,
   type KeyPackage,
 } from "@/lib/keyDistribution";
-import { ensureUserKeyPair } from "@/lib/userKeys";
+import { ensureUserKeyPair, ensureUserSigningKey } from "@/lib/userKeys";
 import {
   changeRoomPassword,
   fetchOtherMembersLastRead,
@@ -175,10 +175,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     };
   }, [roomId]);
 
-  // Ensure the current user has an ECDH key pair (for receiving distributed keys).
+  // Ensure the current user has an ECDH key pair (for receiving distributed keys)
+  // and an ECDSA signing key pair (for message integrity — M-7).
+  const [signingKey, setSigningKey] = useState<CryptoKey | null>(null);
   useEffect(() => {
     if (!userId) return;
     ensureUserKeyPair(userId).catch(() => undefined);
+    ensureUserSigningKey(userId)
+      .then((key) => setSigningKey(key))
+      .catch(() => undefined);
   }, [userId]);
 
   // Presence ping — update last_seen_at every 30 seconds while the chat is open.
@@ -610,6 +615,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         mediaType: "text",
         key: encryptionOn ? roomKey : null,
         encrypted: encryptionOn,
+        signingKey: encryptionOn ? signingKey : null,
       });
       scrollToBottom();
     } catch (error) {
@@ -663,6 +669,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         durationSeconds: durationSeconds ?? null,
         key,
         encrypted: encryptionOn,
+        signingKey: encryptionOn ? signingKey : null,
       });
       uploadedPath = null; // message sent — no cleanup needed
       scrollToBottom();

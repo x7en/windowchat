@@ -96,7 +96,30 @@ These require owner decisions or are in later batches:
 - **H-4** — POLARIS recovery codes (Part F decision 4: delay, notification, offline codes).
 - **O-2** — POLARIS authority after Log Off (server-side session timeout).
 - **O-3** — Step-up auth for destructive actions (Part F decision 5).
-- **M-4 / M-10** — CAPTCHA and anonymous sign-in rate limits (Part F decision 8).
-- **M-7 / M-8** — Message sender authentication and key verification (Batch 9).
 - **L-2** — Live DB has functions not in any migration (needs `db dump`).
 - **L-10** — EXIF stripping for PDF/Office files.
+
+### Batch 9 — COMPLETED (M-4, M-7, M-8, M-10)
+
+- **M-7** — Message sender authentication: ECDSA P-256 signatures on every
+  encrypted message. The `sender_signature` column stores a signature over the
+  ciphertext, verifiable against the sender's `signing_public_key`.
+- **M-8** — Key verification: (a) Private keys stored as non-extractable
+  `CryptoKey` objects in IndexedDB (not extractable base64 in localStorage).
+  (b) Each user has an ECDSA signing key pair alongside their ECDH key pair.
+  (c) Key packages carry a `distribution_signature` (admin signs
+  `ephemeral_public_key + recipient_user_id`) so recipients can verify origin
+  (item 32). (d) Legacy extractable keys are migrated to non-extractable on
+  next load (item 16).
+- **M-10** — IP-based rate limiting: `get_client_ip()` extracts the client IP
+  from Supabase request headers; `check_ip_rate_limit()` enforces per-IP
+  limits on `join_room` (15/10min) and anonymous session creation (5/15min).
+  Addresses item 14 (per-UUID limits bypassed by new anonymous sessions).
+- **M-4** — CAPTCHA gate: Cloudflare Turnstile integration with server-side
+  verification via `verify-captcha` Edge Function. The `captcha_verifications`
+  table prevents token replay. Fail-open when `VITE_TURNSTILE_SITE_KEY` is not
+  set (development); set the env var to enable in production.
+- **Item 33** — Ban bypass: `room_ip_bans` table records banned IPs.
+  `kick_room_member` now also bans the user's last known join IP.
+  `join_room` checks IP bans alongside user_id bans. `room_members.join_ip`
+  records the IP used at join time.
