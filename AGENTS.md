@@ -15,7 +15,7 @@ property in mind when changing anything below.
 
 ## Database changes
 
-- [`supabase/migrations/20261212000000_windowchat.sql`](supabase/migrations/20261212000000_windowchat.sql)
+- [`supabase/legacy-migrations/20261212000000_windowchat.sql`](supabase/legacy-migrations/20261212000000_windowchat.sql)
   is the one baseline for a new, empty project. Do not edit it once a project has been
   created from it; add a new, dated migration instead.
 - [`supabase/legacy-migrations/`](supabase/legacy-migrations) is history from the previous

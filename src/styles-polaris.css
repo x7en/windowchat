@@ -1,0 +1,338 @@
+/* ══════════════════════════════════════════════════════════════════
+   POLARIS Admin Dashboard
+   ══════════════════════════════════════════════════════════════════ */
+
+.polaris-window {
+  max-width: 760px;
+  margin: 12px auto;
+}
+
+.polaris-window .window-body {
+  padding: 12px;
+}
+
+/* ── Section headings ──────────────────────────────────────────── */
+.polaris-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  letter-spacing: 0.02em;
+  color: var(--win-ink);
+}
+
+.polaris-heading svg {
+  color: var(--win-navy);
+}
+
+.polaris-subheading {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--win-ink);
+}
+
+/* ── Security panel ────────────────────────────────────────────── */
+.polaris-security-panel {
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.polaris-security-panel .win-hint {
+  margin: 4px 0 10px;
+}
+
+.polaris-mechanism {
+  padding: 10px 12px;
+  border: 1px solid oklch(0.75 0 0);
+  border-radius: 2px;
+  margin-bottom: 8px;
+  background: oklch(0.97 0 0);
+}
+
+.polaris-mechanism:last-of-type {
+  margin-bottom: 0;
+}
+
+.polaris-mechanism-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.polaris-mechanism-header svg {
+  color: var(--win-navy);
+  flex-shrink: 0;
+}
+
+.polaris-mechanism-header strong {
+  font-size: 12px;
+}
+
+.polaris-mechanism-status {
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.polaris-mechanism-status svg {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.polaris-status-on {
+  color: oklch(0.4 0.15 145);
+}
+
+.polaris-status-on svg {
+  color: oklch(0.4 0.15 145);
+}
+
+.polaris-status-off {
+  color: oklch(0.45 0 0);
+}
+
+.polaris-status-off svg {
+  color: oklch(0.5 0 0);
+}
+
+/* ── Enrollment status row ─────────────────────────────────────── */
+.polaris-enrollment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.polaris-enrollment-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.polaris-enrollment-item svg {
+  flex-shrink: 0;
+}
+
+/* ── Room management table ─────────────────────────────────────── */
+.polaris-rooms-panel {
+  max-height: 280px;
+  overflow: auto;
+}
+
+.polaris-rooms-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.polaris-rooms-panel th {
+  text-align: left;
+  padding: 4px 8px;
+  font-weight: 700;
+  background: oklch(0.88 0 0);
+  border-bottom: 1px solid oklch(0.7 0 0);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-base);
+  white-space: nowrap;
+}
+
+.polaris-rooms-panel td {
+  padding: 4px 8px;
+  border-bottom: 1px solid oklch(0.88 0 0);
+  vertical-align: middle;
+}
+
+.polaris-rooms-panel tr:hover td {
+  background: oklch(0.95 0.01 240);
+}
+
+.polaris-room-code {
+  font-family: "MS Sans Serif", "Pixelated MS Sans Serif", Tahoma, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--win-navy);
+}
+
+.polaris-rooms-panel .polaris-delete-btn {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.polaris-empty-row td {
+  text-align: center;
+  color: oklch(0.5 0 0);
+  font-style: italic;
+  padding: 16px 8px;
+}
+
+/* ── Metrics ───────────────────────────────────────────────────── */
+.polaris-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0;
+  margin-top: 4px;
+}
+
+.polaris-metric {
+  padding: 8px 12px;
+  border-right: 1px solid oklch(0.82 0 0);
+}
+
+.polaris-metric:last-child {
+  border-right: none;
+}
+
+.polaris-metric-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: oklch(0.5 0 0);
+  margin: 0 0 2px;
+}
+
+.polaris-metric-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--win-ink);
+  margin: 0;
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.polaris-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid oklch(0.82 0 0);
+  font-size: 11px;
+  color: oklch(0.45 0 0);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.polaris-footer-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* ── Status bar ────────────────────────────────────────────────── */
+.polaris-status-bar {
+  display: flex;
+  font-size: 11px;
+}
+
+.polaris-status-bar .status-bar-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.polaris-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.polaris-badge-on {
+  background: oklch(0.88 0.12 145);
+  color: oklch(0.3 0.12 145);
+}
+
+.polaris-badge-off {
+  background: oklch(0.9 0 0);
+  color: oklch(0.45 0 0);
+}
+
+/* ── Buttons with icons ────────────────────────────────────────── */
+.polaris-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--btn-height);
+  min-height: var(--btn-height);
+}
+
+.polaris-btn svg {
+  flex-shrink: 0;
+}
+
+.polaris-delete-action {
+  color: var(--win-error);
+}
+
+.polaris-delete-action svg {
+  color: var(--win-error);
+}
+
+/* ── Dialog QR area ────────────────────────────────────────────── */
+.polaris-qr-wrap {
+  text-align: center;
+  margin: 10px 0;
+}
+
+.polaris-qr-wrap img {
+  border: 2px solid oklch(0.75 0 0);
+  border-radius: 2px;
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .polaris-window {
+    margin: 6px;
+  }
+
+  .polaris-window .window-body {
+    padding: 8px;
+  }
+
+  .polaris-security-panel {
+    padding: 8px;
+  }
+
+  .polaris-mechanism {
+    padding: 8px;
+  }
+
+  .polaris-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .polaris-metric {
+    border-right: none;
+    border-bottom: 1px solid oklch(0.82 0 0);
+  }
+
+  .polaris-metric:last-child {
+    border-bottom: none;
+  }
+
+  .polaris-rooms-panel {
+    max-height: 200px;
+  }
+
+  .polaris-rooms-panel th,
+  .polaris-rooms-panel td {
+    padding: 3px 4px;
+  }
+
+  .polaris-enrollment {
+    gap: 4px 12px;
+  }
+
+  .polaris-footer {
+    font-size: 10px;
+  }
+}
