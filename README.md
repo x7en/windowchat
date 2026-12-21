@@ -112,10 +112,11 @@ windowchat/
 
 - Node.js 22.12+ (or Bun 1.3+) for the toolchain
 - A **new, empty** Supabase project with anonymous sign-ins enabled. The
-  [baseline migration](supabase/migrations/20261212000000_windowchat.sql) creates the
-  schema, realtime publication and private `chat-media` bucket, and refuses to run
-  against a database that already has data. Read the
-  [fresh installation guide](docs/self-hosting-plan.md) first.
+  [baseline migration](supabase/migrations/20270106000000_baseline_schema.sql) creates the
+  full schema (tables, functions, RLS policies, triggers), realtime publication and
+  private `chat-media` bucket. The 25 original migrations are preserved in
+  [`supabase/legacy-migrations/`](supabase/legacy-migrations/) for history. Read the
+  [fresh installation guide](docs/OPERATIONS.md) first.
 
 ### Installation
 
@@ -135,8 +136,8 @@ windowchat/
 
 3. **Apply the schema, then configure the environment**
 
-   Apply the baseline once to your empty project (`supabase db push`, the SQL editor or
-   `psql`), then:
+   Apply the [baseline migration](supabase/migrations/20270106000000_baseline_schema.sql)
+   once to your empty project (`supabase db push`, the SQL editor or `psql`), then:
 
    ```bash
    cp .env.example .env.local

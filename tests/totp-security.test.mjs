@@ -52,6 +52,7 @@ async function createTotpDb() {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       bucket_id text NOT NULL REFERENCES storage.buckets(id),
       name text NOT NULL,
+      owner_id text,
       metadata jsonb,
       created_at timestamptz NOT NULL DEFAULT now()
     );
@@ -63,88 +64,20 @@ async function createTotpDb() {
 
     GRANT USAGE ON SCHEMA public, auth, storage, extensions TO anon, authenticated, service_role;
     GRANT SELECT ON auth.current_user TO authenticated, service_role;
+    GRANT SELECT, INSERT, DELETE ON auth.users TO authenticated, service_role;
     GRANT SELECT ON storage.buckets TO authenticated;
-    GRANT SELECT, INSERT ON storage.objects TO authenticated;
+    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), storage.foldername(text) TO authenticated, service_role;
   `);
-  const migrationSql = await readFile(
-    new URL("../supabase/migrations/20261212000000_windowchat.sql", import.meta.url),
+  // B-4: Load the squashed baseline migration (replaces 25 individual files).
+  // The baseline already handles freshness-check removal, the security_hardening
+  // skip (nested $$ — PGlite-incompatible; re-issued via batch6), and the
+  // rls_auto_enable event trigger captured from the live schema.
+  const sql = await readFile(
+    new URL("../supabase/migrations/20270106000000_baseline_schema.sql", import.meta.url),
     "utf8",
   );
-  // Skip the freshness check that blocks non-empty databases.
-  const cleanedSql = migrationSql.replace(/DO \$\$.*?RAISE EXCEPTION.*?\$\$;/s, "");
-  await db.exec(cleanedSql);
-
-  // Run the bans migration
-  const bansSql = await readFile(
-    new URL("../supabase/migrations/20261216000000_room_bans_and_kick_update.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(bansSql);
-
-  // Run the rate limiter fix migration
-  const rateSql = await readFile(
-    new URL("../supabase/migrations/20261213000000_rate_limiter_fix.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(rateSql);
-
-  // Run the TOTP migration
-  const totpSql = await readFile(
-    new URL("../supabase/migrations/20261219000000_totp_auth.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(totpSql);
-
-  // Run the POLARIS dual TOTP migration (changes join_room return type to text)
-  const polarisSql = await readFile(
-    new URL("../supabase/migrations/20261220000000_polaris_dual_totp.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(polarisSql);
-
-  // Run the digit swap migration (password TOTP → 8 digits, identity TOTP → 5 digits)
-  const digitSwapSql = await readFile(
-    new URL("../supabase/migrations/20261221000000_polaris_digit_swap.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(digitSwapSql);
-
-  // Run the room_code migration (adds room_code column, changes create_room
-  // return type to jsonb, updates site_admin_list_rooms)
-  const roomCodeSql = await readFile(
-    new URL("../supabase/migrations/20261222000000_room_code.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(roomCodeSql);
-
-  // Run the set_recovery_phrase migration
-  const recoverySql = await readFile(
-    new URL("../supabase/migrations/20261223000000_set_recovery_phrase.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(recoverySql);
-
-  // Run the strict attachment policies migration
-  const strictSql = await readFile(
-    new URL("../supabase/migrations/20261224000000_strict_attachment_policies.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(strictSql);
-
-  // Run the profile features migration
-  const profileSql = await readFile(
-    new URL("../supabase/migrations/20261225000000_profile_features.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(profileSql);
-
-  // Run the auto-delete inactive users migration
-  const autoDeleteSql = await readFile(
-    new URL("../supabase/migrations/20261226000000_auto_delete_inactive.sql", import.meta.url),
-    "utf8",
-  );
-  await db.exec(autoDeleteSql);
+  await db.exec(sql);
 
   return db;
 }

@@ -5,8 +5,12 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
+// B-4: The initial migration is now in supabase/legacy-migrations/ after the
+// migration squash. This test specifically validates the INITIAL migration's
+// behavior (freshness check, initial schema, function count=12). The squashed
+// baseline (full schema) is tested by the other test files via testDbHelper.mjs.
 const baselineSql = await readFile(
-  new URL("../supabase/migrations/20261212000000_windowchat.sql", import.meta.url),
+  new URL("../supabase/legacy-migrations/20261212000000_windowchat.sql", import.meta.url),
   "utf8",
 );
 

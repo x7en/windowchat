@@ -59,7 +59,10 @@ test("O-8: TOTP code cannot be replayed within the same time step", async () => 
     [roomId, adminId, secretHex],
   );
 
-  // Compute a 6-digit TOTP code for the current time step.
+  // Compute an 8-digit TOTP code for the current time step.
+  // B-4: verify_totp_code uses 8 digits (Key B / password TOTP) per the
+  // digit_swap spec. The batch7_polaris_hardening migration had accidentally
+  // reverted it to 6 digits; the baseline corrects this.
   const counter = Math.floor(Date.now() / 30000);
   const key = Buffer.from(secretHex, "hex");
   const { createHmac } = await import("node:crypto");
@@ -72,8 +75,8 @@ test("O-8: TOTP code cannot be replayed within the same time step", async () => 
       ((hmac[offset + 1] & 0xff) << 16) |
       ((hmac[offset + 2] & 0xff) << 8) |
       (hmac[offset + 3] & 0xff)) %
-    1000000;
-  const codeStr = String(code).padStart(6, "0");
+    100000000;
+  const codeStr = String(code).padStart(8, "0");
 
   // First use should succeed.
   const r1 = await db.query("SELECT public.verify_totp_code($1, $2) AS ok", [secretHex, codeStr]);

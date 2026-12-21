@@ -69,6 +69,7 @@ async function createPolarisDb() {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       bucket_id text NOT NULL REFERENCES storage.buckets(id),
       name text NOT NULL,
+      owner_id text,
       metadata jsonb,
       created_at timestamptz NOT NULL DEFAULT now()
     );
@@ -80,41 +81,21 @@ async function createPolarisDb() {
 
     GRANT USAGE ON SCHEMA public, auth, storage, extensions TO anon, authenticated, service_role;
     GRANT SELECT ON auth.current_user TO authenticated, service_role;
+    GRANT SELECT, INSERT, DELETE ON auth.users TO authenticated, service_role;
     GRANT SELECT ON storage.buckets TO authenticated;
-    GRANT SELECT, INSERT ON storage.objects TO authenticated;
+    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), storage.foldername(text) TO authenticated, service_role;
   `);
 
-  // Load migrations needed for dual TOTP testing.
-  // Matches the TOTP test setup: baseline + bans + rate limiter + TOTP.
-  // The security hardening and key distribution migrations are skipped
-  // (they use nested $$ dollar-quoting that PGlite can't parse, and they
-  // aren't needed for TOTP verification tests).
-  const migrations = [
-    "20261212000000_windowchat.sql",
-    "20261216000000_room_bans_and_kick_update.sql",
-    "20261213000000_rate_limiter_fix.sql",
-    "20261219000000_totp_auth.sql",
-    "20261220000000_polaris_dual_totp.sql",
-    "20261221000000_polaris_digit_swap.sql",
-    "20261222000000_room_code.sql",
-    "20261223000000_set_recovery_phrase.sql",
-    "20261224000000_strict_attachment_policies.sql",
-    "20261225000000_profile_features.sql",
-    "20261226000000_auto_delete_inactive.sql",
-  ];
-
-  for (const file of migrations) {
-    const sql = await readFile(
-      new URL(`../supabase/migrations/${file}`, import.meta.url),
-      "utf8",
-    );
-    // Skip the freshness check that blocks non-empty databases.
-    const cleaned = file === "20261212000000_windowchat.sql"
-      ? sql.replace(/DO \$\$.*?RAISE EXCEPTION.*?\$\$;/s, "")
-      : sql;
-    await db.exec(cleaned);
-  }
+  // B-4: Load the squashed baseline migration (replaces 25 individual files).
+  // The baseline already handles freshness-check removal, the security_hardening
+  // skip (nested $$ — PGlite-incompatible; re-issued via batch6), and the
+  // rls_auto_enable event trigger captured from the live schema.
+  const sql = await readFile(
+    new URL("../supabase/migrations/20270106000000_baseline_schema.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(sql);
 
   return db;
 }
@@ -378,10 +359,18 @@ test("join_room with BOTH identity TOTP and password TOTP requires both", async 
   );
   assert.equal(noId[0].ok, null, "join_room without identity suffix should fail");
 
-  // Both provided — should succeed
+  // Both provided — should succeed.
+  // B-4: Use +1 step offset for the identity suffix because step 1 above
+  // already verified the identity TOTP at the current step, which triggered
+  // batch7's replay protection (last_identity_step). The +1 offset produces
+  // a code for the next step, which the SQL function accepts (it tries ±1
+  // step) and isn't blocked by replay. Password TOTP wasn't verified in
+  // step 1 (code was NULL), so last_totp_step is still NULL — no offset
+  // needed there.
+  const suffixNext = computeIdentityTotp(idSecret, 1);
   const { rows: both } = await db.query(
     "SELECT public.join_room($1, 'pass123', $2) as ok",
-    [`dual-${suffix}`, pwOtp],
+    [`dual-${suffixNext}`, pwOtp],
   );
   assert.equal(both[0].ok, "dual", "join_room with both should return the base room ID");
 

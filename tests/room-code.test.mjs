@@ -35,6 +35,7 @@ async function createRoomCodeDb() {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       bucket_id text NOT NULL REFERENCES storage.buckets(id),
       name text NOT NULL,
+      owner_id text,
       metadata jsonb,
       created_at timestamptz NOT NULL DEFAULT now()
     );
@@ -46,35 +47,18 @@ async function createRoomCodeDb() {
 
     GRANT USAGE ON SCHEMA public, auth, storage, extensions TO anon, authenticated, service_role;
     GRANT SELECT ON auth.current_user TO authenticated, service_role;
+    GRANT SELECT, INSERT, DELETE ON auth.users TO authenticated, service_role;
     GRANT SELECT ON storage.buckets TO authenticated;
-    GRANT SELECT, INSERT ON storage.objects TO authenticated;
+    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), storage.foldername(text) TO authenticated, service_role;
   `);
 
-  const migrations = [
-    "20261212000000_windowchat.sql",
-    "20261216000000_room_bans_and_kick_update.sql",
-    "20261213000000_rate_limiter_fix.sql",
-    "20261219000000_totp_auth.sql",
-    "20261220000000_polaris_dual_totp.sql",
-    "20261221000000_polaris_digit_swap.sql",
-    "20261222000000_room_code.sql",
-    "20261223000000_set_recovery_phrase.sql",
-    "20261224000000_strict_attachment_policies.sql",
-    "20261225000000_profile_features.sql",
-    "20261226000000_auto_delete_inactive.sql",
-  ];
-
-  for (const file of migrations) {
-    const sql = await readFile(
-      new URL(`../supabase/migrations/${file}`, import.meta.url),
-      "utf8",
-    );
-    const cleaned = file === "20261212000000_windowchat.sql"
-      ? sql.replace(/DO \$\$.*?RAISE EXCEPTION.*?\$\$;/s, "")
-      : sql;
-    await db.exec(cleaned);
-  }
+  // B-4: Load the squashed baseline migration (replaces 25 individual files).
+  const sql = await readFile(
+    new URL("../supabase/migrations/20270106000000_baseline_schema.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(sql);
 
   return db;
 }

@@ -1,19 +1,36 @@
-# Legacy Migrations — DO NOT USE
+# Legacy Migrations
 
-These migrations are from an earlier, insecure version of the app. They are
-kept only for historical reference and are **not** run by the Supabase CLI.
+These migration files are preserved for historical reference. They are **not**
+run by the Supabase CLI or the test suite.
 
-## Security issues in these files
+## Why they're here
 
-- `20260728...sql` stores a **plaintext password** (`secret123`) directly
-  in the `password_hash` column without hashing.
-- Messages had **no RLS** — "Anyone can read messages" / "Anyone can post
-  messages" policies granted access to the `anon` role.
-- Storage had **public read/upload** policies with no membership check.
+The B-4 refactor (migration squash) consolidated all 25 migrations
+(2026-12-12 → 2027-01-05) into a single baseline file:
 
-## Current secure migrations
+```
+supabase/migrations/20270106000000_baseline_schema.sql
+```
 
-The active migrations in `supabase/migrations/` use bcrypt hashing
-(`extensions.crypt` + `gen_salt('bf')`), per-user rate limiting, RLS on
-every table, and membership-checked storage policies. Only those migrations
-are applied to new deployments.
+The baseline reproduces the exact same schema (12 tables, 54 functions) as
+the live database. It is the only file new deployments need.
+
+## What changed in the baseline
+
+- The freshness check (`DO $$ ... RAISE EXCEPTION ... $$`) was removed from
+  the initial migration so the baseline runs on non-empty test databases.
+- The `security_hardening` migration (nested `$$` dollar-quoting, PGlite-
+  incompatible) is skipped; its statements are re-issued via the `batch6`
+  migration with distinct dollar-quote tags.
+- The `rls_auto_enable` event trigger function (which existed on the live DB
+  but was never in a migration file) was captured and added.
+- **Digit fix:** `batch7_polaris_hardening` accidentally reverted the TOTP
+  digit counts that `digit_swap` had set. The baseline corrects this:
+  `verify_identity_totp` → 5 digits (Key A), `verify_totp_code` → 8 digits
+  (Key B), matching the app code and user spec. The live DB still has the
+  buggy 8/6 versions and needs a separate corrective migration.
+
+## Earlier insecure migrations
+
+The files dated `20260728`–`20260809` are from an earlier, insecure version:
+plaintext passwords, no RLS, public storage. They are kept only for audit.

@@ -1,6 +1,5 @@
 import {
   lazy,
-  memo,
   Suspense,
   useCallback,
   useEffect,
@@ -11,7 +10,6 @@ import {
   type FormEvent,
 } from "react";
 
-import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
@@ -31,18 +29,12 @@ import {
   countMessagesEstimated,
   fetchMessages,
   fetchMessagesAfter,
-  formatFileSize,
   formatTimestamp,
   removeChatMedia,
-  resolveMediaUrl,
   sendMessage,
-  splitLinks,
-  splitEmoticons,
   uploadChatMedia,
 } from "@/lib/chat";
 import { sanitizeAttachment, AttachmentError } from "@/lib/exifStrip";
-import { msnImageUrl } from "@/lib/msnEmoticons";
-import { InlineEmoticon } from "@/components/EmoticonImg";
 import {
   decryptText,
   generateRoomKey,
@@ -72,15 +64,17 @@ import {
   type RoomMember,
 } from "@/lib/rooms";
 
-import {
-  avatarUrl,
-  formatPresence,
-  getProfiles,
-  updatePresence,
-  type Profile,
-} from "@/lib/profiles";
+import { avatarUrl, getProfiles, updatePresence, type Profile } from "@/lib/profiles";
 
 import type { ChatMessage, RoomSummary } from "@/types";
+
+// B-4: extracted components
+import { MessageBody } from "@/components/chat/MessageBody";
+import { SettingsDialog } from "@/components/chat/SettingsDialog";
+import { RotateProgressDialog, RotateResultDialog } from "@/components/chat/RotateKeyDialogs";
+import { MembersDialog } from "@/components/chat/MembersDialog";
+import { DistributeDialog } from "@/components/chat/DistributeDialog";
+import { InvitePasswordDialog, InviteTextDialog } from "@/components/chat/InviteDialogs";
 
 interface ChatRoomProps {
   roomId: string;
@@ -89,112 +83,6 @@ interface ChatRoomProps {
   onSignOut: () => void;
   onChangeName: () => void;
 }
-
-const MIME_BY_TYPE: Record<string, string> = {
-  image: "image/jpeg",
-  video: "video/mp4",
-  audio: "audio/webm",
-};
-
-// Downloads + decrypts an attachment into a temporary object URL.
-function useMediaUrl(message: ChatMessage, roomKeys: CryptoKey[]) {
-  const [url, setUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    let objectUrl: string | null = null;
-    const path = message.media_path;
-    if (!path) return;
-
-    resolveMediaUrl(path, roomKeys, MIME_BY_TYPE[message.media_type], message.media_encrypted)
-      .then((result) => {
-        if (!active) {
-          if (result.revoke) URL.revokeObjectURL(result.url);
-          return;
-        }
-        if (result.revoke) objectUrl = result.url;
-        setUrl(result.url);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [message.media_path, message.media_type, message.media_encrypted, roomKeys]);
-
-  return url;
-}
-
-// P-4: Memoize MessageBody so typing in the composer doesn't re-render
-// and re-parse every visible message.
-const MessageBody = memo(function MessageBody({
-  message,
-  text,
-  roomKeys,
-  onOpenImage,
-}: {
-  message: ChatMessage;
-  text: string | null;
-  roomKeys: CryptoKey[];
-  onOpenImage: (message: ChatMessage, url: string) => void;
-}) {
-  const mediaUrl = useMediaUrl(message, roomKeys);
-
-  return (
-    <>
-      {text ? (
-        <p className="win-msg-text">
-          {splitLinks(text).map((part, index) =>
-            part.href ? (
-              <a key={index} href={part.href} target="_blank" rel="noopener noreferrer">
-                {part.text}
-              </a>
-            ) : (
-              <span key={index}>
-                {splitEmoticons(part.text).map((emo, ei) => {
-                  const imgUrl = emo.msnId ? msnImageUrl(emo.msnId) : null;
-                  return imgUrl ? (
-                    <InlineEmoticon key={ei} id={emo.msnId!} alt={emo.text} />
-                  ) : (
-                    <span key={ei}>{emo.text}</span>
-                  );
-                })}
-              </span>
-            ),
-          )}
-        </p>
-      ) : null}
-
-      {message.media_path && !mediaUrl ? <p className="win-hint">Loading attachment…</p> : null}
-
-      {mediaUrl && message.media_type === "image" ? (
-        <button type="button" className="win-thumb" onClick={() => onOpenImage(message, mediaUrl)}>
-          <img src={mediaUrl} alt={message.file_name || "Shared image"} loading="lazy" />
-        </button>
-      ) : null}
-
-      {mediaUrl && message.media_type === "video" ? (
-        <video className="win-video" src={mediaUrl} controls playsInline preload="metadata" />
-      ) : null}
-
-      {mediaUrl && message.media_type === "audio" ? (
-        <AudioPlayer src={mediaUrl} knownDuration={message.duration_seconds ?? null} />
-      ) : null}
-
-      {mediaUrl && message.media_type === "document" ? (
-        <a className="win-file-card" href={mediaUrl} target="_blank" rel="noopener noreferrer">
-          <span className="win-file-icon" aria-hidden="true" />
-          <span>
-            <strong>{message.file_name || "Attachment"}</strong>
-            <br />
-            <small>{formatFileSize(message.file_size)}</small>
-          </span>
-        </a>
-      ) : null}
-    </>
-  );
-});
 
 export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -245,11 +133,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [memberAvatars, setMemberAvatars] = useState<Record<string, string>>({});
   const [kickingId, setKickingId] = useState<string | null>(null);
   const [rotateConfirm, setRotateConfirm] = useState(false);
-  const [rotateProgress, setRotateProgress] = useState<{
-    phase: string;
-    done: number;
-    total: number;
-  } | null>(null);
+  const [rotateProgress, setRotateProgress] = useState<RotateProgress | null>(null);
   const [rotateResult, setRotateResult] = useState<string | null>(null);
   const [rotateCopied, setRotateCopied] = useState(false);
   const [keyPackages, setKeyPackages] = useState<Record<string, KeyPackage>>({});
@@ -1401,110 +1285,33 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       ) : null}
 
       {settingsOpen ? (
-        <div className="win-overlay" role="dialog" aria-label="Room settings">
-          <div className="window win-dialog">
-            <div className="title-bar">
-              <div className="title-bar-text">Room Settings — {room?.name ?? roomId}</div>
-              <div className="title-bar-controls">
-                <button aria-label="Close" type="button" onClick={() => setSettingsOpen(false)} />
-              </div>
-            </div>
-            <div className="window-body">
-              {/* Room ID — always visible at the top of settings */}
-              <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
-                <strong>Room ID</strong>
-                <p className="win-hint" style={{ margin: "2px 0 4px" }}>
-                  Use this code to identify your room (e.g. for admin dashboard setup).
-                </p>
-                <div className="field-row" style={{ alignItems: "center", gap: 8 }}>
-                  <code style={{ fontSize: 15, fontWeight: "bold", letterSpacing: 1 }}>
-                    {room?.room_code ?? "—"}
-                  </code>
-                  {room?.room_code ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(room.room_code!).catch(() => undefined);
-                      }}
-                    >
-                      Copy
-                    </button>
-                  ) : null}
-                </div>
-                {!room?.room_code ? (
-                  <p className="win-hint" style={{ margin: "4px 0 0", fontStyle: "italic" }}>
-                    Room code not available. If you created this room before the latest update, run
-                    the room_code migration in your Supabase SQL editor to backfill it.
-                  </p>
-                ) : null}
-              </div>
-
-              <p className="win-hint" style={{ marginTop: 0 }}>
-                Encryption: {encryptionOn ? "On (locked at creation)" : "Off (locked at creation)"}
-              </p>
-              <div className="field-row-stacked" style={{ gap: 6 }}>
-                {encryptionOn ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      handleShowKey();
-                    }}
-                  >
-                    Show encryption key
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    setConfirmAction("password");
-                  }}
-                >
-                  Change room password
-                </button>
-                <button type="button" onClick={openMembers}>
-                  Manage members
-                </button>
-                {encryptionOn ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      setRotateConfirm(true);
-                    }}
-                  >
-                    Rotate encryption key
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    setConfirmAction("clear-messages");
-                  }}
-                >
-                  Clear all messages
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    setConfirmAction("delete-room");
-                  }}
-                >
-                  Delete room
-                </button>
-              </div>
-              <p className="win-hint" title={`Built ${__BUILD_TIME__} UTC`}>
-                v{__APP_VERSION__} · Build {__BUILD_LABEL__} · Room: {roomId}
-              </p>
-              <p className="win-hint" style={{ fontSize: 11, opacity: 0.7 }}>
-                Toolbar icons by The Noun Project (thenounproject.com)
-              </p>
-            </div>
-          </div>
-        </div>
+        <SettingsDialog
+          roomId={roomId}
+          room={room}
+          encryptionOn={encryptionOn}
+          onClose={() => setSettingsOpen(false)}
+          onShowKey={() => {
+            setSettingsOpen(false);
+            handleShowKey();
+          }}
+          onChangePassword={() => {
+            setSettingsOpen(false);
+            setConfirmAction("password");
+          }}
+          onManageMembers={openMembers}
+          onRotateKey={() => {
+            setSettingsOpen(false);
+            setRotateConfirm(true);
+          }}
+          onClearMessages={() => {
+            setSettingsOpen(false);
+            setConfirmAction("clear-messages");
+          }}
+          onDeleteRoom={() => {
+            setSettingsOpen(false);
+            setConfirmAction("delete-room");
+          }}
+        />
       ) : null}
 
       {rotateConfirm ? (
@@ -1517,280 +1324,72 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         />
       ) : null}
 
-      {rotateProgress ? (
-        <div className="win-overlay" role="dialog" aria-label="Rotating encryption key">
-          <div className="window win-dialog">
-            <div className="title-bar">
-              <div className="title-bar-text">Rotating key…</div>
-            </div>
-            <div className="window-body">
-              <p style={{ marginTop: 0 }}>
-                {rotateProgress.phase === "fetch"
-                  ? "Fetching all messages…"
-                  : rotateProgress.phase === "text"
-                    ? `Re-encrypting messages (${rotateProgress.done}/${rotateProgress.total})…`
-                    : rotateProgress.phase === "media"
-                      ? `Re-encrypting media (${rotateProgress.done}/${rotateProgress.total})…`
-                      : "Cleaning up old files…"}
-              </p>
-              <div className="progress-indicator">
-                <div
-                  className="progress-indicator-bar"
-                  style={{
-                    width:
-                      rotateProgress.total > 0
-                        ? `${Math.round((rotateProgress.done / rotateProgress.total) * 100)}%`
-                        : "100%",
-                  }}
-                />
-              </div>
-              <p className="win-hint" style={{ marginTop: 8 }}>
-                Keep this window open. Do not close the page.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {rotateProgress ? <RotateProgressDialog rotateProgress={rotateProgress} /> : null}
 
       {rotateResult ? (
-        <ConfirmDialog
-          title="Key Rotated — Share the New Key"
-          message="The room is now encrypted under a new key. Copy it and share it with every remaining member through a secure channel. They must import it to read the room."
-          confirmLabel={rotateCopied ? "Copied!" : "Copy"}
-          onConfirm={copyRotatedKey}
-          onCancel={() => {
+        <RotateResultDialog
+          rotateResult={rotateResult}
+          rotateCopied={rotateCopied}
+          onCopy={copyRotatedKey}
+          onClose={() => {
             setRotateResult(null);
             setRotateCopied(false);
           }}
-        >
-          <div
-            className="sunken-panel"
-            style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}
-          >
-            <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13 }}>
-              {rotateResult}
-            </pre>
-          </div>
-          <p className="win-hint" style={{ marginTop: 8 }}>
-            Members who don&apos;t get the new key will see encrypted placeholders. Messages they
-            sent before importing it stay readable on your device via the old-key fallback.
-          </p>
-        </ConfirmDialog>
+        />
       ) : null}
 
       {membersOpen ? (
-        <div className="win-overlay" role="dialog" aria-label="Room members">
-          <div className="window win-dialog win-members">
-            <div className="title-bar">
-              <div className="title-bar-text">Members — {room?.name ?? roomId}</div>
-              <div className="title-bar-controls">
-                <button aria-label="Close" type="button" onClick={() => setMembersOpen(false)} />
-              </div>
-            </div>
-            <div className="window-body">
-              <p className="win-hint" style={{ marginTop: 0 }}>
-                {members.length} member{members.length === 1 ? "" : "s"} in this room. Tap a name to
-                view their profile. Removing a member stops them from reading new messages — change
-                the room password too so they can&apos;t rejoin.
-              </p>
-              <div className="sunken-panel win-member-list">
-                {members.length === 0 ? <p className="win-hint">No members found.</p> : null}
-                {members.map((member) => {
-                  const profile = memberProfiles[member.user_id];
-                  const avatar = memberAvatars[member.user_id];
-                  const isMe = member.user_id === userId;
-                  const isAdminRow = Boolean(room?.admin_user_id === member.user_id);
-                  const displayName = profile?.display_name ?? "Unknown";
-                  return (
-                    <div className="win-member-row" key={member.user_id}>
-                      <button
-                        type="button"
-                        className="win-member-info"
-                        disabled={!profile}
-                        onClick={() =>
-                          profile
-                            ? setOpenProfile({ profile, fallbackName: displayName })
-                            : undefined
-                        }
-                      >
-                        {avatar ? (
-                          <img className="win-avatar" src={avatar} alt="" loading="lazy" />
-                        ) : (
-                          <span className="win-avatar win-avatar-empty" aria-hidden="true" />
-                        )}
-                        <span className="win-member-text">
-                          <strong
-                            style={
-                              profile?.theme_color ? { color: profile.theme_color } : undefined
-                            }
-                          >
-                            {displayName}
-                          </strong>
-                          {profile?.user_tag ? (
-                            <span className="win-user-tag">{profile.user_tag}</span>
-                          ) : null}
-                          {(() => {
-                            const presence = formatPresence(
-                              profile?.last_seen_at ?? null,
-                              profile?.hide_presence ?? null,
-                            );
-                            return presence ? (
-                              <span className="win-member-presence">
-                                <span
-                                  className={`win-presence-dot ${presence === "Online now" ? "win-presence-online" : "win-presence-offline"}`}
-                                />
-                                {presence}
-                              </span>
-                            ) : null;
-                          })()}
-                          {profile?.status ? (
-                            <span className="win-member-status">{profile.status}</span>
-                          ) : null}
-                          <span className="win-member-sub">
-                            {isAdminRow ? "Admin" : "Member"} · joined{" "}
-                            {formatTimestamp(member.joined_at)}
-                          </span>
-                        </span>
-                      </button>
-                      {isMe ? (
-                        <span className="win-member-self">you</span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={kickingId === member.user_id}
-                          onClick={() => void handleKick(member.user_id)}
-                        >
-                          {kickingId === member.user_id ? "Removing…" : "Remove"}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="win-dialog-actions">
-                {isAdmin ? (
-                  <button type="button" onClick={openDistribute}>
-                    Send New Encryption Key
-                  </button>
-                ) : null}
-                <button type="button" onClick={() => setMembersOpen(false)}>
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <MembersDialog
+          roomId={roomId}
+          room={room}
+          userId={userId}
+          isAdmin={isAdmin}
+          members={members}
+          memberProfiles={memberProfiles}
+          memberAvatars={memberAvatars}
+          kickingId={kickingId}
+          onClose={() => setMembersOpen(false)}
+          onOpenProfile={(profile, fallbackName) => setOpenProfile({ profile, fallbackName })}
+          onKick={(kickId) => void handleKick(kickId)}
+          onOpenDistribute={openDistribute}
+        />
       ) : null}
 
       {distributeOpen ? (
-        <div className="win-overlay" role="dialog" aria-label="Distribute encryption key">
-          <div className="window win-dialog win-members">
-            <div className="title-bar">
-              <div className="title-bar-text">Send New Encryption Key — {room?.name ?? roomId}</div>
-              <div className="title-bar-controls">
-                <button aria-label="Close" type="button" onClick={() => setDistributeOpen(false)} />
-              </div>
-            </div>
-            <div className="window-body">
-              <p className="win-hint" style={{ marginTop: 0 }}>
-                Select members to receive the current room encryption key. Each recipient gets a
-                separately encrypted key package — the raw key is never stored on the server.
-                Removed members are automatically excluded.
-              </p>
-              <div className="sunken-panel win-member-list">
-                {members
-                  .filter((m) => m.user_id !== userId)
-                  .map((member) => {
-                    const profile = memberProfiles[member.user_id];
-                    const displayName = profile?.display_name ?? "Unknown";
-                    const checked = distributeSelected.has(member.user_id);
-                    return (
-                      <label key={member.user_id} className="win-member-row win-check-row">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleDistributeRecipient(member.user_id)}
-                        />
-                        <span className="win-member-text">
-                          <strong>{displayName}</strong>
-                          {profile?.user_tag ? (
-                            <span className="win-user-tag">{profile.user_tag}</span>
-                          ) : null}
-                        </span>
-                      </label>
-                    );
-                  })}
-                {members.filter((m) => m.user_id !== userId).length === 0 ? (
-                  <p className="win-hint">No other members in this room.</p>
-                ) : null}
-              </div>
-              <div className="win-dialog-actions">
-                <button type="button" onClick={toggleDistributeAll}>
-                  {distributeSelected.size === members.filter((m) => m.user_id !== userId).length
-                    ? "Deselect All"
-                    : "Select All"}
-                </button>
-                <button
-                  type="button"
-                  disabled={distributing || distributeSelected.size === 0}
-                  onClick={handleDistributeKey}
-                >
-                  {distributing ? "Sending…" : "Send Key"}
-                </button>
-                <button type="button" onClick={() => setDistributeOpen(false)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <DistributeDialog
+          roomId={roomId}
+          room={room}
+          userId={userId}
+          members={members}
+          memberProfiles={memberProfiles}
+          distributeSelected={distributeSelected}
+          distributing={distributing}
+          onToggleRecipient={toggleDistributeRecipient}
+          onToggleAll={toggleDistributeAll}
+          onSend={handleDistributeKey}
+          onClose={() => setDistributeOpen(false)}
+        />
       ) : null}
 
       {invitePwOpen ? (
-        <ConfirmDialog
-          title="Create Invite"
-          message="Enter the room password to include in the invite. Leave it blank if the room has no password."
-          confirmLabel="Generate"
-          onConfirm={generateInvite}
-          onCancel={() => {
+        <InvitePasswordDialog
+          invitePwDraft={invitePwDraft}
+          onPwChange={setInvitePwDraft}
+          onGenerate={generateInvite}
+          onClose={() => {
             setInvitePwOpen(false);
             setInvitePwDraft("");
           }}
-        >
-          <div className="field-row-stacked" style={{ width: "100%" }}>
-            <label htmlFor="invite-password">Room password:</label>
-            <input
-              id="invite-password"
-              type="text"
-              autoComplete="off"
-              value={invitePwDraft}
-              onChange={(event) => setInvitePwDraft(event.target.value)}
-            />
-          </div>
-        </ConfirmDialog>
+        />
       ) : null}
 
       {inviteText ? (
-        <ConfirmDialog
-          title="Invite — Copy and Share"
-          message="Anyone who pastes this into the Join box can enter the room and read its history."
-          confirmLabel={inviteCopied ? "Copied!" : "Copy"}
-          onConfirm={copyInvite}
-          onCancel={() => setInviteText(null)}
-        >
-          <div
-            className="sunken-panel"
-            style={{ padding: 8, marginTop: 8, wordBreak: "break-all" }}
-          >
-            <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14 }}>
-              {inviteText}
-            </pre>
-          </div>
-          <p className="win-hint" style={{ marginTop: 8 }}>
-            Share this through a secure channel. It contains the password and encryption key —
-            anyone who has it can read every message in this room.
-          </p>
-        </ConfirmDialog>
+        <InviteTextDialog
+          inviteText={inviteText}
+          inviteCopied={inviteCopied}
+          onCopy={copyInvite}
+          onClose={() => setInviteText(null)}
+        />
       ) : null}
     </div>
   );

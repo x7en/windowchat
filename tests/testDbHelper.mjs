@@ -9,38 +9,14 @@ import { readFile } from "node:fs/promises";
 /** Standard recovery phrase used across all tests — must be >= 8 chars. */
 export const TEST_RECOVERY = "test-phrase";
 
-const MIGRATIONS = [
-  "20261212000000_windowchat.sql",
-  "20261213000000_rate_limiter_fix.sql",
-  "20261214000000_kick_room_member.sql",
-  "20261215000000_rotate_message_content.sql",
-  "20261216000000_room_bans_and_kick_update.sql",
-  "20261217000000_key_distribution_system.sql",
-  // C-4: Migration 18 uses nested $$ (valid Postgres, but PGlite can't parse
-  // it). Its statements are re-issued with distinct dollar-quote tags in
-  // 20261231000000_batch6_fix_nested_dollar_quotes.sql, which PGlite applies.
-  // On a real Postgres instance, migration 18 applies fine and the batch6
-  // migration is a no-op (idempotent). This skip is PGlite-only.
-  // 20261218000000_security_hardening.sql
-  "20261219000000_totp_auth.sql",
-  "20261220000000_polaris_dual_totp.sql",
-  "20261221000000_polaris_digit_swap.sql",
-  "20261222000000_room_code.sql",
-  "20261223000000_set_recovery_phrase.sql",
-  "20261224000000_strict_attachment_policies.sql",
-  "20261225000000_profile_features.sql",
-  "20261226000000_auto_delete_inactive.sql",
-  "20261227000000_batch1_stop_the_bleeding.sql",
-  "20261228000000_batch2_safe_auto_delete.sql",
-  "20261229000000_batch3_encryption_lock.sql",
-  "20261230000000_batch4_drop_old_functions.sql",
-  "20261231000000_batch6_fix_nested_dollar_quotes.sql",
-  "20270101000000_batch7_join_room_timing.sql",
-  "20270102000000_batch5_m3_announcements_links.sql",
-  "20270103000000_batch7_polaris_hardening.sql",
-  "20270104000000_batch7_recovery_sessions.sql",
-  "20270105000000_batch8_l2_missing_functions.sql",
-];
+// B-4: Migrations squashed into a single baseline file. The 25 original
+// migrations are preserved in supabase/legacy-migrations/ for history.
+// The baseline already handles:
+//   - Freshness check removed (was blocking non-empty test DBs)
+//   - security_hardening migration skipped (nested $$, PGlite-incompatible);
+//     its statements are re-issued via batch6 with distinct dollar-quote tags
+//   - rls_auto_enable event trigger function (captured from live schema)
+const MIGRATIONS = ["20270106000000_baseline_schema.sql"];
 
 export async function createTestDb() {
   const db = new PGlite({ extensions: { pgcrypto } });
@@ -90,11 +66,7 @@ export async function createTestDb() {
       new URL(`../supabase/migrations/${file}`, import.meta.url),
       "utf8",
     );
-    // Skip the freshness check in the initial migration that blocks non-empty databases.
-    const cleaned = file === MIGRATIONS[0]
-      ? sql.replace(/DO \$\$.*?RAISE EXCEPTION.*?\$\$;/s, "")
-      : sql;
-    await db.exec(cleaned);
+    await db.exec(sql);
   }
 
   return db;
