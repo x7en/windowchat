@@ -37,10 +37,13 @@ jobs:
       # The upload is a separate step below so that a failed upload (caused
       # by code scanning not being enabled on a private repo without GitHub
       # Advanced Security) does not mask analysis failures or fail the job.
+      # output: use a path INSIDE the workspace (default ../results is outside
+      # and rejected by upload-sarif/upload-artifact).
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
           upload: never
+          output: codeql-results
 
       # Upload the SARIF results to GitHub code scanning.
       # continue-on-error: if code scanning is not enabled (private repo
@@ -52,7 +55,7 @@ jobs:
       - name: Upload SARIF results
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: ../results
+          sarif_file: codeql-results
         continue-on-error: true
 
       # Always save the SARIF file as a workflow artifact so results are
@@ -61,6 +64,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: codeql-sarif
-          path: ../results
+          path: codeql-results
           retention-days: 14
         if: always()
