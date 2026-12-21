@@ -21,6 +21,15 @@ import {
   siteAdminRooms,
   siteAdminInactiveCount,
   siteAdminCleanupInactive,
+  adminGenerateRecoveryCodes,
+  adminConfirmRecoveryCodes,
+  adminListRecoveryAlerts,
+  adminCancelRecovery,
+  adminStartSession,
+  adminTouchSession,
+  adminEndSession,
+  adminVerifyStepUp,
+  adminCheckStepUp,
   type SiteAdminRoomRow,
 } from "@/lib/roomAdmin.functions";
 import {
@@ -103,6 +112,31 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
 
+  // H-4: Recovery codes
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [recoveryConfirmCode, setRecoveryConfirmCode] = useState("");
+  const [recoveryCodeBusy, setRecoveryCodeBusy] = useState(false);
+  const [recoveryCodesConfirmed, setRecoveryCodesConfirmed] = useState(false);
+  const [recoveryAlerts, setRecoveryAlerts] = useState<
+    Array<{
+      id: string;
+      method: string;
+      status: string;
+      created_at: string;
+      completes_at: string | null;
+    }>
+  >([]);
+
+  // O-2: Admin session
+  const [adminSessionId, setAdminSessionId] = useState<string | null>(null);
+  const [sessionStatus, setSessionStatus] = useState<string>("active");
+
+  // O-3: Step-up auth
+  const [stepUpCode, setStepUpCode] = useState("");
+  const [stepUpBusy, setStepUpBusy] = useState(false);
+  const [stepUpTier, setStepUpTier] = useState<"sensitive" | "critical" | null>(null);
+  const [stepUpError, setStepUpError] = useState<string | null>(null);
+
   // Credential management
   const [showKeyDialog, setShowKeyDialog] = useState(false);
   const [encryptionKey, setEncryptionKey] = useState<string | null>(null);
@@ -129,7 +163,27 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
     void load();
     void loadTotpStatus();
     void loadInactiveCount();
+    void handleStartSession();
+    void loadRecoveryAlerts();
   }, []);
+
+  // O-2: Touch the admin session every 60 seconds to keep it alive
+  // and detect idle/absolute expiry.
+  useEffect(() => {
+    if (!adminSessionId) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const { status } = await adminTouchSession({ data: { sessionId: adminSessionId } });
+        setSessionStatus(status);
+        if (status !== "active") {
+          setAdminSessionId(null);
+        }
+      } catch {
+        // ignore — the session will expire on its own
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [adminSessionId]);
 
   async function load() {
     setBusy(true);
@@ -184,6 +238,12 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   }
 
   async function handleCleanupConfirm() {
+    // SECURITY: O-3 — cleanup is a critical action requiring step-up.
+    const ok = await requireStepUp("critical");
+    if (!ok) {
+      setCleanupResult("Enter your Key B code in the Admin Session panel first.");
+      return;
+    }
     setCleanupBusy(true);
     setCleanupResult(null);
     try {
@@ -363,6 +423,118 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
       setRecoveryError("Something went wrong. Please try again.");
     } finally {
       setRecoveryBusy(false);
+    }
+  }
+
+  // ── H-4: Recovery codes ─────────────────────────────────────────
+  // SECURITY: H-4 — generates 10 one-time codes, shown once. The user
+  // must type one back to confirm they saved them.
+  async function handleGenerateRecoveryCodes() {
+    setRecoveryCodeBusy(true);
+    try {
+      const { codes } = await adminGenerateRecoveryCodes({ data: { roomId } });
+      setRecoveryCodes(codes);
+      setRecoveryCodesConfirmed(false);
+    } catch {
+      setRecoveryError("Could not generate recovery codes. Try again.");
+    } finally {
+      setRecoveryCodeBusy(false);
+    }
+  }
+
+  async function handleConfirmRecoveryCodes() {
+    setRecoveryCodeBusy(true);
+    setRecoveryError(null);
+    try {
+      const { confirmed } = await adminConfirmRecoveryCodes({
+        data: { roomId, code: recoveryConfirmCode.trim() },
+      });
+      if (confirmed) {
+        setRecoveryCodesConfirmed(true);
+        setRecoveryCodes(null);
+        setRecoveryConfirmCode("");
+      } else {
+        setRecoveryError("That code does not match. Check your saved codes and try again.");
+      }
+    } catch {
+      setRecoveryError("Could not verify the code. Try again.");
+    } finally {
+      setRecoveryCodeBusy(false);
+    }
+  }
+
+  async function loadRecoveryAlerts() {
+    try {
+      const { alerts } = await adminListRecoveryAlerts({ data: { roomId } });
+      setRecoveryAlerts(alerts);
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleCancelRecovery(alertId: string) {
+    try {
+      await adminCancelRecovery({ data: { alertId } });
+      void loadRecoveryAlerts();
+    } catch {
+      // ignore
+    }
+  }
+
+  // ── O-2: Admin session ──────────────────────────────────────────
+  async function handleStartSession() {
+    try {
+      const { sessionId } = await adminStartSession({ data: { roomId } });
+      setAdminSessionId(sessionId);
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleEndSession() {
+    if (!adminSessionId) return;
+    try {
+      await adminEndSession({ data: { sessionId: adminSessionId } });
+      setAdminSessionId(null);
+      setSessionStatus("ended");
+    } catch {
+      // ignore
+    }
+  }
+
+  // ── O-3: Step-up auth ───────────────────────────────────────────
+  // SECURITY: O-3 — verifies Key B code and records step-up for the
+  // given tier. Sensitive = 5 min validity. Critical = separate,
+  // also 5 min, requires fresh code.
+  // Call requireStepUp('critical') before destructive actions.
+  async function requireStepUp(tier: "sensitive" | "critical"): Promise<boolean> {
+    if (!adminSessionId) return false;
+    try {
+      const { hasStepUp } = await adminCheckStepUp({ data: { sessionId: adminSessionId, tier } });
+      if (hasStepUp) return true;
+      // Prompt for step-up.
+      setStepUpTier(tier);
+      setStepUpError(null);
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleVerifyStepUp() {
+    if (!adminSessionId || !stepUpTier) return;
+    setStepUpBusy(true);
+    setStepUpError(null);
+    try {
+      await adminVerifyStepUp({
+        data: { roomId, sessionId: adminSessionId, code: stepUpCode.trim(), tier: stepUpTier },
+      });
+      setStepUpCode("");
+      setStepUpTier(null);
+    } catch (error) {
+      setStepUpError(error instanceof Error ? error.message : "Could not verify the code.");
+    } finally {
+      setStepUpBusy(false);
     }
   }
 
@@ -606,6 +778,203 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               >
                 <ShieldIcon size={12} /> Set Recovery Phrase
               </button>
+            </div>
+          </div>
+
+          {/* ── H-4: Recovery codes ──────────────────────────────── */}
+          <div className="sunken-panel polaris-security-panel" style={{ marginTop: 12 }}>
+            <div className="polaris-heading">
+              <KeyIcon size={15} />
+              Recovery Codes
+            </div>
+            <p className="win-hint">
+              One-time codes that work immediately if you lose your authenticator. Generate them,
+              save them somewhere safe, and confirm by typing one back. The recovery phrase stays as
+              a fallback until codes are confirmed.
+            </p>
+            {recoveryCodes ? (
+              <div style={{ marginTop: 8 }}>
+                <p className="win-hint" style={{ fontWeight: "bold" }}>
+                  Save these 10 codes now. They are shown only once.
+                </p>
+                <div
+                  style={{
+                    fontFamily: "monospace",
+                    fontSize: 14,
+                    background: "var(--win-clr-bg)",
+                    padding: 8,
+                    marginTop: 4,
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 2,
+                  }}
+                >
+                  {recoveryCodes.map((code, i) => (
+                    <span key={i}>
+                      {i + 1}. {code}
+                    </span>
+                  ))}
+                </div>
+                <div className="field-row-stacked" style={{ marginTop: 8, gap: 4 }}>
+                  <label htmlFor="recovery-confirm">Type one code to confirm you saved them:</label>
+                  <input
+                    id="recovery-confirm"
+                    type="text"
+                    value={recoveryConfirmCode}
+                    onChange={(e) => setRecoveryConfirmCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. AB3KX7YM"
+                    maxLength={8}
+                    style={{ fontFamily: "monospace" }}
+                  />
+                  {recoveryError ? (
+                    <p className="win-hint" style={{ color: "var(--win-clr-hot)" }}>
+                      {recoveryError}
+                    </p>
+                  ) : null}
+                  <div className="field-row" style={{ gap: 6 }}>
+                    <button
+                      type="button"
+                      className="polaris-btn"
+                      onClick={() => void handleConfirmRecoveryCodes()}
+                      disabled={recoveryCodeBusy || recoveryConfirmCode.length < 4}
+                    >
+                      <CheckIcon size={12} /> Confirm Saved
+                    </button>
+                    <button
+                      type="button"
+                      className="polaris-btn"
+                      onClick={() => {
+                        setRecoveryCodes(null);
+                        setRecoveryConfirmCode("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="field-row" style={{ marginTop: 8, gap: 6 }}>
+                <button
+                  type="button"
+                  className="polaris-btn"
+                  onClick={() => void handleGenerateRecoveryCodes()}
+                  disabled={recoveryCodeBusy}
+                >
+                  <KeyIcon size={12} />{" "}
+                  {recoveryCodeBusy ? "Generating…" : "Generate Recovery Codes"}
+                </button>
+                {recoveryCodesConfirmed ? (
+                  <span className="win-hint" style={{ color: "var(--win-clr-ok)" }}>
+                    <CheckIcon size={12} /> Codes confirmed and active
+                  </span>
+                ) : (
+                  <span className="win-hint">Not yet confirmed</span>
+                )}
+              </div>
+            )}
+
+            {/* Pending recovery alerts */}
+            {recoveryAlerts.filter((a) => a.status === "pending").length > 0 ? (
+              <div style={{ marginTop: 8 }}>
+                <p className="win-hint" style={{ color: "var(--win-clr-hot)" }}>
+                  <AlertIcon size={12} /> Pending recovery attempts:
+                </p>
+                {recoveryAlerts
+                  .filter((a) => a.status === "pending")
+                  .map((alert) => (
+                    <div key={alert.id} className="field-row" style={{ gap: 6, marginTop: 4 }}>
+                      <span className="win-hint">
+                        {alert.method === "phrase"
+                          ? `Recovery phrase — completes at ${new Date(alert.completes_at ?? "").toLocaleString()}`
+                          : "Recovery code — completed"}
+                      </span>
+                      <button
+                        type="button"
+                        className="polaris-btn polaris-delete-action"
+                        onClick={() => void handleCancelRecovery(alert.id)}
+                      >
+                        Cancel Recovery
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            ) : null}
+          </div>
+
+          {/* ── O-2/O-3: Admin session + step-up ─────────────────── */}
+          <div className="sunken-panel polaris-security-panel" style={{ marginTop: 12 }}>
+            <div className="polaris-heading">
+              <ShieldIcon size={15} />
+              Admin Session
+            </div>
+            <p className="win-hint">
+              {adminSessionId
+                ? `Session active${sessionStatus !== "active" ? ` (${sessionStatus})` : ""}. `
+                : "No active session. "}
+              Idle timeout is 20 minutes (after recovery codes are confirmed). Absolute limit is 8
+              hours. Log Off ends the session on the server.
+            </p>
+            {stepUpTier ? (
+              <div className="field-row-stacked" style={{ marginTop: 8, gap: 4 }}>
+                <label htmlFor="stepup-code">
+                  Enter your 8-digit Key B code ({stepUpTier} action):
+                </label>
+                <input
+                  id="stepup-code"
+                  type="text"
+                  value={stepUpCode}
+                  onChange={(e) => setStepUpCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="12345678"
+                  maxLength={8}
+                  style={{ fontFamily: "monospace" }}
+                />
+                {stepUpError ? (
+                  <p className="win-hint" style={{ color: "var(--win-clr-hot)" }}>
+                    {stepUpError}
+                  </p>
+                ) : null}
+                <div className="field-row" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    className="polaris-btn"
+                    onClick={() => void handleVerifyStepUp()}
+                    disabled={stepUpBusy || stepUpCode.length < 6}
+                  >
+                    {stepUpBusy ? "Verifying…" : "Verify"}
+                  </button>
+                  <button
+                    type="button"
+                    className="polaris-btn"
+                    onClick={() => {
+                      setStepUpTier(null);
+                      setStepUpCode("");
+                      setStepUpError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <div className="field-row" style={{ marginTop: 8, gap: 6 }}>
+              {adminSessionId ? (
+                <button
+                  type="button"
+                  className="polaris-btn polaris-delete-action"
+                  onClick={() => void handleEndSession()}
+                >
+                  <LogoutIcon size={12} /> Log Off (End Session)
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="polaris-btn"
+                  onClick={() => void handleStartSession()}
+                >
+                  Start Session
+                </button>
+              )}
             </div>
           </div>
 

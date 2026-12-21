@@ -180,3 +180,175 @@ export const adminPurgeMediaPaths = createServerFn({ method: "POST" })
     }
     return { ok: true as const, purged: safe.length };
   });
+
+// ── H-4: Recovery codes ───────────────────────────────────────────
+
+// SECURITY: H-4 — generates 10 one-time recovery codes, shown once.
+// Returns the plaintext codes to the caller; they are never stored
+// in plaintext. The caller (dashboard) must display them and ask the
+// user to confirm by typing one back.
+export const adminGenerateRecoveryCodes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: codes, error } = await context.supabase.rpc("generate_recovery_codes", {
+      p_room_id: data.roomId,
+    });
+    if (error) throw friendlyError(error, "Could not generate recovery codes.");
+    return { codes: (codes ?? []) as string[] };
+  });
+
+// SECURITY: H-4 — user types one code back to prove they saved them.
+// Does not consume the code. Sets recovery_codes_confirmed = true.
+export const adminConfirmRecoveryCodes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { roomId: string; code: string }) =>
+    z.object({ roomId: z.string().min(1).max(200), code: z.string().min(1).max(20) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: ok, error } = await context.supabase.rpc("confirm_recovery_codes_saved", {
+      p_room_id: data.roomId,
+      p_code: data.code,
+    });
+    if (error) throw friendlyError(error, "Could not verify the code.");
+    return { confirmed: ok === true };
+  });
+
+export const adminListRecoveryAlerts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: alerts, error } = await context.supabase.rpc("list_recovery_alerts", {
+      p_room_id: data.roomId,
+    });
+    if (error) throw friendlyError(error, "Could not load recovery alerts.");
+    return { alerts: alerts ?? [] };
+  });
+
+export const adminCancelRecovery = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { alertId: string }) => z.object({ alertId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: ok, error } = await context.supabase.rpc("cancel_recovery", {
+      p_alert_id: data.alertId,
+    });
+    if (error) throw friendlyError(error, "Could not cancel the recovery.");
+    return { cancelled: ok === true };
+  });
+
+// ── O-2: Admin sessions ───────────────────────────────────────────
+
+export const adminStartSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(roomInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+    const { data: sessionId, error } = await context.supabase.rpc("start_admin_session", {
+      p_room_id: data.roomId,
+    });
+    if (error) throw friendlyError(error, "Could not start admin session.");
+    return { sessionId: sessionId as string | null };
+  });
+
+export const adminTouchSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { sessionId: string }) =>
+    z.object({ sessionId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: status, error } = await context.supabase.rpc("touch_admin_session", {
+      p_session_id: data.sessionId,
+    });
+    if (error) throw friendlyError(error, "Session check failed.");
+    return { status: status as string };
+  });
+
+export const adminEndSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { sessionId: string }) =>
+    z.object({ sessionId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: ok, error } = await context.supabase.rpc("end_admin_session", {
+      p_session_id: data.sessionId,
+    });
+    if (error) throw friendlyError(error, "Could not end session.");
+    return { ended: ok === true };
+  });
+
+// ── O-3: Step-up auth ─────────────────────────────────────────────
+// SECURITY: O-3 — verifies a Key B (8-digit TOTP) code and records
+// the step-up for the given tier. The caller must have an active
+// admin session. Critical actions require a separate critical step-up.
+export const adminVerifyStepUp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    (data: { roomId: string; sessionId: string; code: string; tier: "sensitive" | "critical" }) =>
+      z
+        .object({
+          roomId: z.string().min(1).max(200),
+          sessionId: z.string().uuid(),
+          code: z.string().min(1).max(20),
+          tier: z.enum(["sensitive", "critical"]),
+        })
+        .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_room_admin", {
+      p_room_id: data.roomId,
+    });
+    if (allowed !== true) throw new Error("Not authorized");
+
+    // Verify the TOTP code against the room's totp_secret (Key B).
+    // We need the secret — fetch it via the admin client.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: room } = await supabaseAdmin
+      .from("rooms")
+      .select("totp_secret")
+      .eq("id", data.roomId)
+      .single();
+    if (!room?.totp_secret) throw new Error("This room has no password authenticator.");
+
+    const { data: valid, error: verifyErr } = await context.supabase.rpc("verify_totp_code", {
+      p_secret_hex: room.totp_secret,
+      p_code: data.code,
+    });
+    if (verifyErr) throw friendlyError(verifyErr, "Could not verify the code.");
+    if (valid !== true) throw new Error("That code is not valid. Try the current 8-digit code.");
+
+    const { error: recordErr } = await context.supabase.rpc("record_step_up", {
+      p_session_id: data.sessionId,
+      p_tier: data.tier,
+    });
+    if (recordErr) throw friendlyError(recordErr, "Could not record step-up.");
+    return { verified: true };
+  });
+
+export const adminCheckStepUp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { sessionId: string; tier: "sensitive" | "critical" }) =>
+    z.object({ sessionId: z.string().uuid(), tier: z.enum(["sensitive", "critical"]) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: ok, error } = await context.supabase.rpc("check_step_up", {
+      p_session_id: data.sessionId,
+      p_tier: data.tier,
+    });
+    if (error) throw friendlyError(error, "Step-up check failed.");
+    return { hasStepUp: ok === true };
+  });
