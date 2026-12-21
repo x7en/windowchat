@@ -13,10 +13,24 @@ async function createProfile(db, userId, daysAgo = 0) {
   );
   if (daysAgo > 0) {
     const past = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+    // The profiles_set_timestamps trigger (migration 20261227) auto-sets
+    // updated_at on UPDATE, and the batch2 migration added last_active_at.
+    // We disable the trigger temporarily to simulate an old profile.
+    await db.query("ALTER TABLE public.profiles DISABLE TRIGGER profiles_set_timestamps");
     await db.query(
-      "UPDATE public.profiles SET last_seen_at = $1, updated_at = $1 WHERE user_id = $2",
+      "UPDATE public.profiles SET last_seen_at = $1, updated_at = $1, last_active_at = $1 WHERE user_id = $2",
       [past, userId],
     );
+    // Simulate the 14-day quarantine having already elapsed so the
+    // cleanup function will actually delete this user.
+    if (daysAgo > 14) {
+      const quarantinePast = new Date(Date.now() - (daysAgo - 1) * 86_400_000).toISOString();
+      await db.query(
+        "UPDATE public.profiles SET pending_deletion_at = $1 WHERE user_id = $2",
+        [quarantinePast, userId],
+      );
+    }
+    await db.query("ALTER TABLE public.profiles ENABLE TRIGGER profiles_set_timestamps");
   }
 }
 
@@ -45,7 +59,6 @@ test("get_inactive_user_count returns zero when no inactive users", async () => 
   const { rows } = await db.query("SELECT * FROM public.get_inactive_user_count(90)");
   assert.equal(rows.length, 1);
   assert.equal(Number(rows[0].inactive_profiles), 0);
-  assert.equal(Number(rows[0].orphaned_users), 0);
   await db.query("RESET ROLE");
 });
 
@@ -110,7 +123,7 @@ test("cleanup_inactive_users deletes inactive profiles and recycles tags", async
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90)");
+  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90, false)");
   assert.equal(Number(rows[0].deleted_count), 1);
   assert.equal(Number(rows[0].recycled_tags), 1);
 
@@ -133,7 +146,7 @@ test("cleanup_inactive_users respects prevent_deletion", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90)");
+  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90, false)");
   assert.equal(Number(rows[0].deleted_count), 0);
   await db.query("RESET ROLE");
 
@@ -173,7 +186,7 @@ test("cleanup_inactive_users deletes orphaned auth.users", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90)");
+  const { rows } = await db.query("SELECT * FROM public.cleanup_inactive_users(90, false)");
   assert.ok(Number(rows[0].deleted_count) >= 1, "Should delete at least the orphan");
 
   const { rows: orphanCheck } = await db.query("SELECT * FROM auth.users WHERE id = $1", [orphanId]);

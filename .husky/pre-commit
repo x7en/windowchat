@@ -1,0 +1,8 @@
+# Pre-commit: fast checks that catch common mistakes before push.
+# Full tests run in CI (they take ~2 min due to PGlite setup).
+echo "▶ Running lint and typecheck…"
+npm run lint && npm run typecheck || {
+  echo "✗ Pre-commit checks failed. Fix the errors above before committing."
+  exit 1
+}
+echo "✓ Pre-commit checks passed."

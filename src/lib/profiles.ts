@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { createMediaUrl } from "@/lib/chat";
 import { formatPresence, THEME_COLORS, STATUS_PRESETS } from "@/lib/profileHelpers";
@@ -27,7 +28,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .select(PROFILE_COLUMNS)
     .eq("user_id", userId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return (data as Profile | null) ?? null;
 }
 
@@ -38,7 +39,7 @@ export async function getProfiles(userIds: string[]): Promise<Record<string, Pro
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .in("user_id", unique);
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   const map: Record<string, Profile> = {};
   for (const row of (data ?? []) as Profile[]) map[row.user_id] = row;
   return map;
@@ -76,29 +77,23 @@ export async function saveProfile(input: {
   themeColor?: string | null;
   preventDeletion?: boolean;
 }): Promise<Profile> {
-  const existing = await getProfile(input.userId);
-  const now = new Date().toISOString();
   const patch: {
     display_name: string;
     bio: string | null;
-    updated_at: string;
     avatar_path?: string | null;
     status?: string | null;
-    status_set_at?: string | null;
     hide_presence?: boolean | null;
     theme_color?: string | null;
     prevent_deletion?: boolean;
   } = {
     display_name: input.displayName,
     bio: input.bio,
-    updated_at: now,
   };
   if (input.avatarPath !== undefined && input.avatarPath !== null) {
     patch.avatar_path = input.avatarPath;
   }
   if (input.status !== undefined) {
     patch.status = input.status || null;
-    patch.status_set_at = input.status ? now : null;
   }
   if (input.hidePresence !== undefined) {
     patch.hide_presence = input.hidePresence;
@@ -110,28 +105,18 @@ export async function saveProfile(input: {
     patch.prevent_deletion = input.preventDeletion;
   }
 
-  if (existing) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .update(patch)
-      .eq("user_id", input.userId)
-      .select(PROFILE_COLUMNS)
-      .single();
-    if (error) throw new Error(error.message);
-    return data as Profile;
-  }
-
+  // P-10: Use upsert instead of read-then-write to avoid a redundant SELECT.
   const { data, error } = await supabase
     .from("profiles")
-    .insert({ user_id: input.userId, ...patch })
+    .upsert({ user_id: input.userId, ...patch })
     .select(PROFILE_COLUMNS)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data as Profile;
 }
 
 /** Pings the server to update the user's last-seen timestamp. */
 export async function updatePresence(): Promise<void> {
   const { error } = await supabase.rpc("update_presence");
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
 }

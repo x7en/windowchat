@@ -1,0 +1,9 @@
+# Validate commit message format (conventional commits)
+npx --no -- commitlint --edit "$1" || {
+  echo ""
+  echo "✗ Commit message doesn't follow conventional commits format."
+  echo "  Expected: type(scope?): subject"
+  echo "  Types: feat, fix, docs, style, refactor, test, chore, build, ci, perf, revert, security"
+  echo "  Example: feat(chat): add message grouping by sender"
+  exit 1
+}

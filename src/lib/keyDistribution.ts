@@ -3,6 +3,7 @@
 // The admin encrypts the new room key separately for each selected recipient
 // using ECDH key agreement. The raw key never touches the server in plaintext.
 
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import {
   deriveSharedKey,
@@ -38,7 +39,7 @@ export interface PackageStatus {
  */
 export async function distributeKey(
   roomId: string,
-  adminUserId: string,
+  _adminUserId: string,
   recipientUserIds: string[],
   message: string,
 ): Promise<string | null> {
@@ -88,11 +89,7 @@ export async function distributeKey(
 
     // AES-GCM encrypt the room key bytes under the shared key.
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      sharedKey,
-      roomKeyBytes,
-    );
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sharedKey, roomKeyBytes);
     const encryptedKey = JSON.stringify({
       iv: toBase64(iv),
       ct: toBase64(new Uint8Array(ct)),
@@ -108,16 +105,13 @@ export async function distributeKey(
     );
   }
 
-  const { data: announcementId, error: rpcError } = await supabase.rpc(
-    "distribute_key_packages",
-    {
-      p_room_id: roomId,
-      p_message: message,
-      p_key_version: keyVersion,
-      p_ephemeral_public_key: ephemeralPubBase64,
-      p_packages: packages,
-    },
-  );
+  const { data: announcementId, error: rpcError } = await supabase.rpc("distribute_key_packages", {
+    p_room_id: roomId,
+    p_message: message,
+    p_key_version: keyVersion,
+    p_ephemeral_public_key: ephemeralPubBase64,
+    p_packages: packages,
+  });
 
   if (rpcError) throw new Error(`Distribution failed: ${rpcError.message}`);
   return announcementId as string | null;
@@ -132,12 +126,10 @@ export async function distributeKey(
 export async function fetchMyKeyPackages(roomId: string): Promise<Record<string, KeyPackage>> {
   const { data, error } = await supabase
     .from("key_packages")
-    .select(
-      "id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version",
-    )
+    .select("id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version")
     .eq("room_id", roomId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   const map: Record<string, KeyPackage> = {};
   for (const row of (data ?? []) as KeyPackage[]) {
     if (row.announcement_id) map[row.announcement_id] = row;
@@ -199,18 +191,4 @@ export async function importKeyFromPackage(
   if (error) throw new Error(`Key saved, but could not mark as imported: ${error.message}`);
 
   return true;
-}
-
-// ---- Admin: view distribution status ----
-
-export async function fetchPackageStatus(
-  roomId: string,
-  keyVersion: string,
-): Promise<PackageStatus[]> {
-  const { data, error } = await supabase.rpc("admin_key_package_status", {
-    p_room_id: roomId,
-    p_key_version: keyVersion,
-  });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as PackageStatus[];
 }

@@ -1,44 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import {
-  measured,
-  parseNumeric,
-  type AdminMetrics,
-} from "@/lib/adminMetrics";
-
-const attempts = new Map<string, { count: number; first: number }>();
-
-export function rateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || now - entry.first > 10 * 60 * 1000) {
-    attempts.set(key, { count: 1, first: now });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > 8;
-}
-
-export interface AdminRoomRow {
-  id: string;
-  name: string;
-  created_at: string;
-  members: number;
-  messages: number;
-  mediaBytes: number;
-  lastActivity: string | null;
-}
-
-export interface AdminStats {
-  totals: {
-    rooms: number;
-    messages: number;
-    members: number;
-    users: number;
-    anonUsers: number;
-    mediaBytes: number;
-  };
-  rooms: AdminRoomRow[];
-}
+import { measured, parseNumeric, type AdminMetrics } from "@/lib/adminMetrics";
 
 function bucket() {
   return supabaseAdmin.storage.from("chat-media");
@@ -62,152 +23,97 @@ async function listRoomFiles(roomId: string): Promise<{ paths: string[]; bytes: 
   return { paths, bytes };
 }
 
-async function listAllUsers() {
-  const all: Array<{ id: string; email?: string | null; is_anonymous?: boolean }> = [];
-  for (let page = 1; page <= 20; page += 1) {
-    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) break;
-    const batch = data?.users ?? [];
-    all.push(...batch);
-    if (batch.length < 1000) break;
-  }
-  return all;
+// L-4: Track storage deletion failures so callers can report them.
+export interface PurgeResult {
+  deletedPaths: number;
+  failedPaths: string[];
 }
 
-export async function collectStats(): Promise<AdminStats> {
-  const [{ data: rooms }, { data: members }, { data: messages }] = await Promise.all([
-    supabaseAdmin.from("rooms").select("id, name, created_at"),
-    supabaseAdmin.from("room_members").select("room_id, user_id"),
-    supabaseAdmin.from("messages").select("room_id, created_at"),
-  ]);
-
-  const memberCount = new Map<string, number>();
-  for (const row of members ?? []) {
-    memberCount.set(row.room_id, (memberCount.get(row.room_id) ?? 0) + 1);
-  }
-  const messageCount = new Map<string, number>();
-  const lastActivity = new Map<string, string>();
-  for (const row of messages ?? []) {
-    messageCount.set(row.room_id, (messageCount.get(row.room_id) ?? 0) + 1);
-    const prev = lastActivity.get(row.room_id);
-    if (!prev || row.created_at > prev) lastActivity.set(row.room_id, row.created_at);
-  }
-
-  const rows: AdminRoomRow[] = [];
-  let mediaTotal = 0;
-  for (const room of rooms ?? []) {
-    const { bytes } = await listRoomFiles(room.id);
-    mediaTotal += bytes;
-    rows.push({
-      id: room.id,
-      name: room.name ?? room.id,
-      created_at: room.created_at,
-      members: memberCount.get(room.id) ?? 0,
-      messages: messageCount.get(room.id) ?? 0,
-      mediaBytes: bytes,
-      lastActivity: lastActivity.get(room.id) ?? null,
-    });
-  }
-  rows.sort((a, b) =>
-    (b.lastActivity ?? b.created_at).localeCompare(a.lastActivity ?? a.created_at),
-  );
-
-  const users = await listAllUsers();
-
-  return {
-    totals: {
-      rooms: rows.length,
-      messages: (messages ?? []).length,
-      members: (members ?? []).length,
-      users: users.length,
-      anonUsers: users.filter((u) => u.is_anonymous === true || !u.email).length,
-      mediaBytes: mediaTotal,
-    },
-    rooms: rows,
-  };
-}
-
-export async function purgeMediaFor(roomIds: string[]): Promise<void> {
+export async function purgeMediaFor(roomIds: string[]): Promise<PurgeResult> {
+  const failedPaths: string[] = [];
+  let deletedPaths = 0;
   for (const roomId of roomIds) {
     const { paths } = await listRoomFiles(roomId);
     for (let i = 0; i < paths.length; i += 100) {
-      await bucket().remove(paths.slice(i, i + 100));
+      const batch = paths.slice(i, i + 100);
+      const { error } = await bucket().remove(batch);
+      if (error) {
+        // L-4: Retry once, then record failures.
+        const retry = await bucket().remove(batch);
+        if (retry.error) {
+          failedPaths.push(...batch);
+        } else {
+          deletedPaths += batch.length;
+        }
+      } else {
+        deletedPaths += batch.length;
+      }
     }
   }
+  return { deletedPaths, failedPaths };
 }
 
 /** Deletes specific storage objects (used after key rotation to remove
  *  the old encrypted media files once their replacements are uploaded). */
-export async function purgeMediaPaths(paths: string[]): Promise<void> {
+export async function purgeMediaPaths(paths: string[]): Promise<PurgeResult> {
+  const failedPaths: string[] = [];
+  let deletedPaths = 0;
   for (let i = 0; i < paths.length; i += 100) {
-    await bucket().remove(paths.slice(i, i + 100));
+    const batch = paths.slice(i, i + 100);
+    const { error } = await bucket().remove(batch);
+    if (error) {
+      const retry = await bucket().remove(batch);
+      if (retry.error) {
+        failedPaths.push(...batch);
+      } else {
+        deletedPaths += batch.length;
+      }
+    } else {
+      deletedPaths += batch.length;
+    }
   }
+  return { deletedPaths, failedPaths };
 }
 
-export async function deleteRooms(roomIds: string[]): Promise<{ rooms: number }> {
-  if (roomIds.length === 0) return { rooms: 0 };
-  await purgeMediaFor(roomIds);
-  await supabaseAdmin.from("messages").delete().in("room_id", roomIds);
-  await supabaseAdmin.from("room_members").delete().in("room_id", roomIds);
-  await supabaseAdmin.from("rooms").delete().in("id", roomIds);
-  return { rooms: roomIds.length };
+export async function deleteRooms(
+  roomIds: string[],
+): Promise<{ rooms: number; mediaFailures: string[] }> {
+  if (roomIds.length === 0) return { rooms: 0, mediaFailures: [] };
+  // L-4: Delete storage objects BEFORE the room row, so orphaned files
+  // can still be listed by room id. If the room row is deleted first,
+  // listRoomFiles can't find the folder.
+  const purge = await purgeMediaFor(roomIds);
+  // Delete the room row and dependent rows. Even if some media files
+  // failed to delete, proceed with the database cleanup — the orphaned
+  // files are reported in mediaFailures for manual follow-up.
+  const msgRes = await supabaseAdmin.from("messages").delete().in("room_id", roomIds);
+  const memberRes = await supabaseAdmin.from("room_members").delete().in("room_id", roomIds);
+  const roomRes = await supabaseAdmin.from("rooms").delete().in("id", roomIds);
+  // Log any database errors but don't throw — partial cleanup is better
+  // than no cleanup. The caller sees the room count.
+  if (msgRes.error || memberRes.error || roomRes.error) {
+    console.error("[deleteRooms] database errors:", {
+      messages: msgRes.error?.message,
+      members: memberRes.error?.message,
+      rooms: roomRes.error?.message,
+    });
+  }
+  return { rooms: roomIds.length, mediaFailures: purge.failedPaths };
 }
 
-export async function clearMessagesFor(roomId: string): Promise<{ messages: number }> {
-  await purgeMediaFor([roomId]);
+export async function clearMessagesFor(
+  roomId: string,
+): Promise<{ messages: number; mediaFailures: string[] }> {
+  const purge = await purgeMediaFor([roomId]);
   const { count } = await supabaseAdmin
     .from("messages")
     .select("id", { count: "exact", head: true })
     .eq("room_id", roomId);
-  await supabaseAdmin.from("messages").delete().eq("room_id", roomId);
-  return { messages: count ?? 0 };
-}
-
-export async function purgeOlderThan(
-  days: number,
-  preview: boolean,
-): Promise<{ matched: number; deleted: number }> {
-  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-  const { count } = await supabaseAdmin
-    .from("messages")
-    .select("id", { count: "exact", head: true })
-    .lt("created_at", cutoff);
-  if (preview) return { matched: count ?? 0, deleted: 0 };
-  await supabaseAdmin.from("messages").delete().lt("created_at", cutoff);
-  return { matched: count ?? 0, deleted: count ?? 0 };
-}
-
-export async function purgeOrphanData(): Promise<{ rooms: number; users: number }> {
-  const [{ data: rooms }, { data: messages }, { data: members }] = await Promise.all([
-    supabaseAdmin.from("rooms").select("id"),
-    supabaseAdmin.from("messages").select("room_id"),
-    supabaseAdmin.from("room_members").select("room_id, user_id"),
-  ]);
-
-  const withMessages = new Set((messages ?? []).map((m) => m.room_id));
-  const emptyRooms = (rooms ?? []).map((r) => r.id).filter((id) => !withMessages.has(id));
-  await deleteRooms(emptyRooms);
-
-  const emptySet = new Set(emptyRooms);
-  const stillMembers = new Set(
-    (members ?? []).filter((m) => !emptySet.has(m.room_id)).map((m) => m.user_id),
-  );
-
-  let removedUsers = 0;
-  for (const user of await listAllUsers()) {
-    const anonymous = user.is_anonymous === true || !user.email;
-    if (anonymous && !stillMembers.has(user.id)) {
-      const { error } = await supabaseAdmin.auth.admin.deleteUser(user.id);
-      if (!error) removedUsers += 1;
-    }
+  const { error } = await supabaseAdmin.from("messages").delete().eq("room_id", roomId);
+  if (error) {
+    console.error("[clearMessagesFor] database error:", error.message);
   }
-
-  return { rooms: emptyRooms.length, users: removedUsers };
-}
-
-export async function purgeEverything(): Promise<{ rooms: number }> {
-  const { data: rooms } = await supabaseAdmin.from("rooms").select("id");
-  return deleteRooms((rooms ?? []).map((r) => r.id));
+  return { messages: count ?? 0, mediaFailures: purge.failedPaths };
 }
 
 /**
@@ -234,7 +140,7 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
       client.rpc("site_admin_object_count"),
     ]);
 
-  const first = <T>(result: { data: unknown }): Record<string, unknown> | null => {
+  const first = (result: { data: unknown }): Record<string, unknown> | null => {
     const rows = result.data as Array<Record<string, unknown>> | null;
     return rows && rows.length > 0 ? rows[0] : null;
   };
@@ -284,8 +190,7 @@ export async function collectMetrics(client: MetricsClient): Promise<AdminMetric
       },
       {
         label: "Host RAM",
-        reason:
-          "The host machine's total and free memory are not readable from a request.",
+        reason: "The host machine's total and free memory are not readable from a request.",
       },
       {
         label: "Plan quota",

@@ -395,6 +395,30 @@ export type Database = {
       is_room_admin: { Args: { p_room_id: string }; Returns: boolean }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_site_admin_user: { Args: { p_user_id?: string }; Returns: boolean }
+      is_protected_room: { Args: { p_room_id: string }; Returns: boolean }
+      generate_recovery_codes: { Args: { p_room_id: string }; Returns: string[] }
+      confirm_recovery_codes_saved: {
+        Args: { p_room_id: string; p_code: string }
+        Returns: boolean
+      }
+      use_recovery_code: { Args: { p_room_id: string; p_code: string }; Returns: string }
+      start_phrase_recovery: { Args: { p_room_id: string; p_phrase: string }; Returns: string }
+      cancel_recovery: { Args: { p_alert_id: string }; Returns: boolean }
+      list_recovery_alerts: {
+        Args: { p_room_id: string }
+        Returns: {
+          id: string
+          method: string
+          status: string
+          created_at: string
+          completes_at: string | null
+        }[]
+      }
+      start_admin_session: { Args: { p_room_id: string }; Returns: string }
+      touch_admin_session: { Args: { p_session_id: string }; Returns: string }
+      end_admin_session: { Args: { p_session_id: string }; Returns: boolean }
+      record_step_up: { Args: { p_session_id: string; p_tier: string }; Returns: boolean }
+      check_step_up: { Args: { p_session_id: string; p_tier: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string; p_totp_code?: string | null }
         Returns: string
@@ -433,14 +457,18 @@ export type Database = {
       shares_room_with: { Args: { _user_id: string }; Returns: boolean }
       update_presence: { Args: Record<string, never>; Returns: undefined }
       cleanup_inactive_users: {
-        Args: { p_days: number }
-        Returns: { deleted_count: number; recycled_tags: number }[]
+        Args: { p_days: number; p_dry_run?: boolean }
+        Returns: {
+          deleted_count: number
+          recycled_tags: number
+          marked_count: number
+          dry_run: boolean
+        }[]
       }
       get_inactive_user_count: {
         Args: { p_days: number }
         Returns: {
           inactive_profiles: number
-          orphaned_users: number
           recycled_tags_available: number
         }[]
       }

@@ -68,47 +68,18 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
-/**
- * Build the Content-Security-Policy header value with a per-request nonce.
- *
- * The nonce replaces 'unsafe-inline' for scripts — only inline scripts that
- * carry the matching nonce attribute execute. TanStack Router's <Scripts>,
- * <HeadContent>, and <Asset> components automatically add the nonce from
- * router.options.ssr.nonce.
- *
- * Styles still need 'unsafe-inline' because the Windows 98 UI components
- * inject inline styles. This is the one remaining relaxation.
- */
-function buildCsp(nonce: string | undefined): string {
-  // No 'unsafe-inline' fallback — if there's no nonce, scripts are blocked.
-  // The nonce is always generated server-side per request, so this is the
-  // normal path. The undefined case only happens in edge cases where it's
-  // better to block all scripts than to allow arbitrary inline execution.
-  const scriptSrc = nonce
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-    : "script-src 'self'";
-
-  return [
-    "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.supabase.co",
-    "media-src 'self' blob: https://*.supabase.co",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-}
+// CSP builder extracted to src/lib/csp.ts (B-3: so tests can call it).
+import { buildCsp } from "../lib/csp";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Security + meta headers applied to every SSR response.
   headers: (ctx) => {
     const nonce = ctx.ssr?.nonce;
     const headers: Record<string, string> = {
-      "Content-Security-Policy": buildCsp(nonce),
+      "Content-Security-Policy": buildCsp(
+        nonce,
+        import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "",
+      ),
       "X-Frame-Options": "DENY",
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -155,6 +126,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "csp-nonce", content: ctx.ssr?.nonce ?? "" },
     ],
     links: [
+      // Item 222-224 — Preload critical fonts with font-display: swap to
+      // avoid FOIT (flash of invisible text). The woff2 format is served
+      // first; browsers that don't support woff2 fall back to woff via
+      // the @font-face src list in 98.css.
+      {
+        rel: "preload",
+        href: "/98/ms_sans_serif.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "",
+      },
+      {
+        rel: "preload",
+        href: "/98/ms_sans_serif_bold.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "",
+      },
       { rel: "stylesheet", href: "/98/98.css" },
       {
         rel: "stylesheet",

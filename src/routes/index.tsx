@@ -158,10 +158,7 @@ function Index() {
             }}
           />
         ) : (
-          <LoginModal
-            onEditProfile={() => setEditingProfile(true)}
-            onSuccess={handleRoomJoin}
-          />
+          <LoginModal onEditProfile={() => setEditingProfile(true)} onSuccess={handleRoomJoin} />
         )}
       </main>
     );

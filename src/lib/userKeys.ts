@@ -37,9 +37,7 @@ function fromBase64(value: string): Uint8Array<ArrayBuffer> {
  * missing, stores the private key locally and uploads the public key.
  * Returns the private CryptoKey (non-extractable) for deriveKey/deriveBits.
  */
-export async function ensureUserKeyPair(
-  userId: string,
-): Promise<CryptoKey> {
+export async function ensureUserKeyPair(userId: string): Promise<CryptoKey> {
   if (!userId) throw new Error("No user id for key pair generation");
 
   const storedPriv = localStorage.getItem(`${PRIV_KEY_PREFIX}${userId}`);
@@ -61,9 +59,7 @@ export async function ensureUserKeyPair(
         .eq("user_id", userId)
         .maybeSingle();
       if (!data) {
-        await supabase
-          .from("user_public_keys")
-          .upsert({ user_id: userId, public_key: storedPub });
+        await supabase.from("user_public_keys").upsert({ user_id: userId, public_key: storedPub });
       }
       return privateKey;
     } catch {
@@ -128,13 +124,7 @@ export async function deriveSharedKey(
     myPrivateKey,
     256,
   );
-  return crypto.subtle.importKey(
-    "raw",
-    bits,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt", "decrypt"],
-  );
+  return crypto.subtle.importKey("raw", bits, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
 export { toBase64, fromBase64 };

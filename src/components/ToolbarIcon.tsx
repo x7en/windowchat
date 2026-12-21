@@ -17,18 +17,14 @@ interface ToolbarIconProps {
   className?: string;
 }
 
-export function ToolbarIcon({
-  name,
-  size = 18,
-  alt = "",
-  className = "",
-}: ToolbarIconProps) {
+export function ToolbarIcon({ name, size = 18, alt = "", className = "" }: ToolbarIconProps) {
   return (
     <img
       src={`/icons/${name}`}
       alt={alt}
       width={size}
       height={size}
+      decoding="async"
       className={`win-toolbar-icon ${className}`}
       style={{
         display: "block",

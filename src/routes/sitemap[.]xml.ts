@@ -10,7 +10,9 @@ import type {} from "@tanstack/react-start";
 function isValidHost(host: string): boolean {
   // Reject anything that isn't a valid hostname or hostname:port.
   // Prevents header injection of arbitrary URLs into the sitemap.
-  return /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(:\d+)?$/.test(host);
+  return /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(:\d+)?$/.test(
+    host,
+  );
 }
 
 function resolveOrigin(): string | null {

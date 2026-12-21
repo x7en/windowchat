@@ -50,11 +50,28 @@ export const ALLOWED_MIME_TYPES = new Set<string>([
 ]);
 
 export const ALLOWED_EXTENSIONS = new Set<string>([
-  "jpg", "jpeg", "png", "gif", "webp",
-  "mp4", "webm", "mov",
-  "webm", "ogg", "mp3", "wav", "m4a",
-  "pdf", "txt", "zip",
-  "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+  "jpg",
+  "jpeg",
+  "png",
+  "gif",
+  "webp",
+  "mp4",
+  "webm",
+  "mov",
+  "webm",
+  "ogg",
+  "mp3",
+  "wav",
+  "m4a",
+  "pdf",
+  "txt",
+  "zip",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "ppt",
+  "pptx",
 ]);
 
 /** Maximum file size (kept in sync with the storage bucket limit). */
@@ -72,7 +89,10 @@ const SIGNATURES: Signature[] = [
   // JPEG — FF D8 FF
   { mime: "image/jpeg", bytes: [{ offset: 0, values: [0xff, 0xd8, 0xff] }] },
   // PNG — 89 50 4E 47 0D 0A 1A 0A
-  { mime: "image/png", bytes: [{ offset: 0, values: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }] },
+  {
+    mime: "image/png",
+    bytes: [{ offset: 0, values: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] }],
+  },
   // GIF — 47 49 46 38 (GIF8)
   { mime: "image/gif", bytes: [{ offset: 0, values: [0x47, 0x49, 0x46, 0x38] }] },
   // WebP — RIFF....WEBP
@@ -94,9 +114,7 @@ const SIGNATURES: Signature[] = [
   // MP3 — ID3 or FF FB
   {
     mime: "audio/mpeg",
-    bytes: [
-      { offset: 0, values: [0x49, 0x44, 0x33] },
-    ],
+    bytes: [{ offset: 0, values: [0x49, 0x44, 0x33] }],
   },
   // RIFF (WAV) — same RIFF header as WebP but different format tag
   { mime: "audio/wav", bytes: [{ offset: 0, values: [0x52, 0x49, 0x46, 0x46] }] },
@@ -105,9 +123,7 @@ const SIGNATURES: Signature[] = [
 ];
 
 function matchesSignature(buf: Uint8Array, sig: Signature): boolean {
-  return sig.bytes.every(({ offset, values }) =>
-    values.every((v, i) => buf[offset + i] === v),
-  );
+  return sig.bytes.every(({ offset, values }) => values.every((v, i) => buf[offset + i] === v));
 }
 
 /**
@@ -123,7 +139,10 @@ export function detectMimeType(buf: Uint8Array): string | null {
     if (matchesSignature(buf, sig)) return sig.mime;
   }
   // Plain text — no binary signature, mostly printable ASCII/UTF-8
-  if (buf.length > 0 && buf.every((b) => b === 0x09 || b === 0x0a || b === 0x0d || (b >= 0x20 && b <= 0x7e))) {
+  if (
+    buf.length > 0 &&
+    buf.every((b) => b === 0x09 || b === 0x0a || b === 0x0d || (b >= 0x20 && b <= 0x7e))
+  ) {
     return "text/plain";
   }
   return null;
@@ -146,10 +165,7 @@ export interface SanitizeOptions {
  * Pre-flight validation: checks file size, extension, and that the magic
  * bytes match a known, allowed type. Throws AttachmentError on rejection.
  */
-export function validateAttachment(
-  head: Uint8Array,
-  opts: SanitizeOptions,
-): string {
+export function validateAttachment(head: Uint8Array, opts: SanitizeOptions): string {
   if (opts.size > SANITIZE_MAX_BYTES) {
     throw new AttachmentError(
       `File is too large (${(opts.size / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.`,
@@ -177,9 +193,7 @@ export function validateAttachment(
   // Office docs (docx/xlsx/pptx) are ZIP-based, so detectMimeType returns
   // "application/zip" for them — that's fine, it's in the allowlist.
   if (!ALLOWED_MIME_TYPES.has(detected)) {
-    throw new AttachmentError(
-      `File type "${detected}" is not allowed.`,
-    );
+    throw new AttachmentError(`File type "${detected}" is not allowed.`);
   }
 
   // Cross-check: if the declared type is specific and disagrees with the
@@ -275,12 +289,18 @@ export function stripGifMetadata(buf: Uint8Array): Uint8Array {
         pos = blockEnd;
       } else if (label === 0xff) {
         // Application Extension — keep only NETSCAPE2.0 (loop control)
-        const isNetscape = buf[pos + 3] === 0x4e && buf[pos + 4] === 0x45
-          && buf[pos + 5] === 0x54 && buf[pos + 6] === 0x53
-          && buf[pos + 7] === 0x43 && buf[pos + 8] === 0x41
-          && buf[pos + 9] === 0x50 && buf[pos + 10] === 0x45
-          && buf[pos + 11] === 0x32 && buf[pos + 12] === 0x2e
-          && buf[pos + 13] === 0x30;
+        const isNetscape =
+          buf[pos + 3] === 0x4e &&
+          buf[pos + 4] === 0x45 &&
+          buf[pos + 5] === 0x54 &&
+          buf[pos + 6] === 0x53 &&
+          buf[pos + 7] === 0x43 &&
+          buf[pos + 8] === 0x41 &&
+          buf[pos + 9] === 0x50 &&
+          buf[pos + 10] === 0x45 &&
+          buf[pos + 11] === 0x32 &&
+          buf[pos + 12] === 0x2e &&
+          buf[pos + 13] === 0x30;
 
         if (isNetscape) {
           const blockEnd = copyBlock(buf, pos, out);
@@ -380,7 +400,10 @@ export async function stripImageMetadata(
   if (detectedMime === "image/gif") {
     try {
       const stripped = stripGifMetadata(new Uint8Array(await blob.arrayBuffer()));
-      return { blob: new Blob([stripped as BlobPart], { type: "image/gif" }), mimeType: "image/gif" };
+      return {
+        blob: new Blob([stripped as BlobPart], { type: "image/gif" }),
+        mimeType: "image/gif",
+      };
     } catch {
       // If the parser hits a malformed GIF, fall back to canvas re-encode
       // (static first frame, all metadata gone).
@@ -438,11 +461,12 @@ async function stripImageViaCanvas(
  * layer still protects the bytes — only the embedded metadata would survive.
  *
  * @param maxDurationSeconds Hard cap to prevent runaway processing.
+ * P-9: Lowered from 300s to 120s to reduce wait time on phones.
  */
 export async function stripVideoMetadata(
   blob: Blob,
   _detectedMime: string,
-  maxDurationSeconds = 300,
+  maxDurationSeconds = 120,
 ): Promise<{ blob: Blob; mimeType: string }> {
   // Guard: MediaRecorder with canvas support is required.
   if (typeof MediaRecorder === "undefined") {
@@ -551,6 +575,8 @@ export interface SanitizedAttachment {
   fileName: string;
   mimeType: string;
   mediaType: "image" | "video" | "audio" | "document";
+  /** L-10: Present for document types that can carry metadata we can't strip. */
+  warning?: string;
 }
 
 function mimeToMediaType(mime: string): "image" | "video" | "audio" | "document" {
@@ -598,7 +624,8 @@ export async function sanitizeAttachment(
     // Update the extension to match the output type.
     const ext = /(?:\.([a-zA-Z0-9]+))?$/.exec(fileName)?.[1]?.toLowerCase() ?? "";
     const newExt = mimeType === "image/png" ? "png" : mimeType === "image/gif" ? "gif" : "jpg";
-    const outName = ext && ext !== newExt ? fileName.replace(/\.[a-zA-Z0-9]+$/, `.${newExt}`) : fileName;
+    const outName =
+      ext && ext !== newExt ? fileName.replace(/\.[a-zA-Z0-9]+$/, `.${newExt}`) : fileName;
     return { blob: stripped, fileName: outName, mimeType, mediaType };
   }
 
@@ -606,12 +633,22 @@ export async function sanitizeAttachment(
     const { blob: stripped, mimeType } = await stripVideoMetadata(blob, detectedMime);
     // If we got a WebM back, update the extension.
     const ext = /(?:\.([a-zA-Z0-9]+))?$/.exec(fileName)?.[1]?.toLowerCase() ?? "";
-    const outName = stripped.type === "video/webm" && ext !== "webm"
-      ? fileName.replace(/\.[a-zA-Z0-9]+$/, ".webm")
-      : fileName;
+    const outName =
+      stripped.type === "video/webm" && ext !== "webm"
+        ? fileName.replace(/\.[a-zA-Z0-9]+$/, ".webm")
+        : fileName;
     return { blob: stripped, fileName: outName, mimeType, mediaType };
   }
 
   // Audio / document — validated but not re-encoded.
-  return { blob, fileName, mimeType: detectedMime, mediaType };
+  // L-10: PDF and Office files can carry author names, edit history and
+  // locations in their metadata. We can't strip it client-side without a
+  // full PDF/Office parser, so we flag it in the warning field so the UI
+  // can inform the user.
+  const documentWarning =
+    mediaType === "document" && detectedMime !== "text/plain" && detectedMime !== "application/zip"
+      ? "This file type can contain metadata (author, edit history, location). The file will be uploaded as-is."
+      : undefined;
+
+  return { blob, fileName, mimeType: detectedMime, mediaType, warning: documentWarning };
 }

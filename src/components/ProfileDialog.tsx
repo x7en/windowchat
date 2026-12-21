@@ -27,7 +27,10 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
 
   return (
     <div className="win-overlay" role="dialog" aria-label="Profile">
-      <div className="window win-dialog" style={color ? { borderTop: `3px solid ${color}` } : undefined}>
+      <div
+        className="window win-dialog"
+        style={color ? { borderTop: `3px solid ${color}` } : undefined}
+      >
         <div className="title-bar">
           <div className="title-bar-text">Profile</div>
           <div className="title-bar-controls">
@@ -57,7 +60,9 @@ export function ProfileDialog({ profile, fallbackName, onClose }: ProfileDialogP
               ) : null}
               {presence ? (
                 <p className="win-presence" style={{ margin: "2px 0 0" }}>
-                  <span className={`win-presence-dot ${isOnline ? "win-presence-online" : "win-presence-offline"}`} />
+                  <span
+                    className={`win-presence-dot ${isOnline ? "win-presence-online" : "win-presence-offline"}`}
+                  />
                   {presence}
                 </p>
               ) : null}

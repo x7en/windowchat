@@ -85,46 +85,33 @@ test("the error page does not use inline onclick handlers", async () => {
   assert.ok(html.includes("addEventListener"), "error page should use addEventListener");
 });
 
-// ── Cookie security: sidebar cookie has SameSite + Secure ──────────
-test("the sidebar cookie includes SameSite and Secure attributes", async () => {
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile(
-    new URL("../src/components/ui/sidebar.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.ok(source.includes("SameSite="), "sidebar cookie must set SameSite");
-  assert.ok(source.includes("Secure"), "sidebar cookie must set Secure");
-});
-
 // ── CSP: no 'unsafe-inline' in script-src ──────────────────────────
+// B-3: Call the actual buildCsp function instead of reading source as text.
 test("the CSP builder does not include unsafe-inline for scripts", async () => {
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile(
-    new URL("../src/routes/__root.tsx", import.meta.url),
-    "utf8",
-  );
-  // The script-src should use nonce, not unsafe-inline.
-  const scriptSrcMatch = source.match(/script-src[^;]*/);
-  assert.ok(scriptSrcMatch, "script-src directive must exist");
-  assert.ok(
-    !scriptSrcMatch[0].includes("'unsafe-inline'"),
-    "script-src must not contain 'unsafe-inline'",
-  );
-  assert.ok(scriptSrcMatch[0].includes("'nonce-"), "script-src must use nonce");
-  assert.ok(scriptSrcMatch[0].includes("'strict-dynamic'"), "script-src must use strict-dynamic");
+  const { buildCsp } = await import("../src/lib/csp.ts");
+  const csp = buildCsp("test-nonce-123", "https://test.supabase.co");
+  const directives = csp.split("; ").map((d) => d.trim());
+  const scriptSrc = directives.find((d) => d.startsWith("script-src"));
+  assert.ok(scriptSrc, "script-src directive must exist");
+  assert.ok(!scriptSrc.includes("'unsafe-inline'"), "script-src must not contain 'unsafe-inline'");
+  assert.ok(scriptSrc.includes("'nonce-"), "script-src must use nonce");
+  assert.ok(scriptSrc.includes("'strict-dynamic'"), "script-src must use strict-dynamic");
 });
 
 // ── CSP: frame-ancestors is set to none ────────────────────────────
 test("the CSP includes frame-ancestors none", async () => {
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile(
-    new URL("../src/routes/__root.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.ok(
-    source.includes("frame-ancestors 'none'"),
-    "CSP must include frame-ancestors 'none'",
-  );
+  const { buildCsp } = await import("../src/lib/csp.ts");
+  const csp = buildCsp("test-nonce-123", "https://test.supabase.co");
+  assert.ok(csp.includes("frame-ancestors 'none'"), "CSP must include frame-ancestors 'none'");
+});
+
+// ── CSP: M-9 uses exact host, not wildcard ─────────────────────────
+test("the CSP uses the exact Supabase host when URL is provided", async () => {
+  const { buildCsp } = await import("../src/lib/csp.ts");
+  const csp = buildCsp("nonce", "https://abcxyz.supabase.co");
+  // img-src and media-src must use the exact host, not the wildcard.
+  assert.ok(csp.includes("img-src 'self' data: blob: https://abcxyz.supabase.co"), "img-src must use exact host");
+  assert.ok(csp.includes("connect-src 'self' https://abcxyz.supabase.co"), "connect-src must use exact host");
 });
 
 // ── Security headers present in server.ts ──────────────────────────

@@ -17,6 +17,7 @@
 // (the old one is kept as a decryption fallback), so nothing becomes
 // unreadable — they can simply retry and the remaining rows get picked up.
 
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { adminPurgeMediaPaths } from "@/lib/roomAdmin.functions";
 import {
@@ -53,7 +54,7 @@ async function fetchAllMessages(roomId: string): Promise<RotationMessage[]> {
       .eq("room_id", roomId)
       .order("created_at", { ascending: true })
       .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     const batch = (data ?? []) as RotationMessage[];
     all.push(...batch);
     if (batch.length < pageSize) break;
@@ -62,10 +63,7 @@ async function fetchAllMessages(roomId: string): Promise<RotationMessage[]> {
   return all;
 }
 
-async function batchUpdate(
-  roomId: string,
-  updates: Array<Record<string, string>>,
-): Promise<void> {
+async function batchUpdate(roomId: string, updates: Array<Record<string, string>>): Promise<void> {
   for (let i = 0; i < updates.length; i += BATCH_SIZE) {
     const chunk = updates.slice(i, i + BATCH_SIZE);
     const { error } = await supabase.rpc("rotate_message_content", {
@@ -125,9 +123,7 @@ export async function rotateRoomKey(
   }
 
   // 4. Encrypted media
-  const mediaMessages = messages.filter(
-    (m) => m.media_path && m.media_encrypted === true,
-  );
+  const mediaMessages = messages.filter((m) => m.media_path && m.media_encrypted === true);
   const mediaUpdates: Array<{ id: string; media_path: string }> = [];
   const oldPaths: string[] = [];
 

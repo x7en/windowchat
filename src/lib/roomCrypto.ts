@@ -69,10 +69,6 @@ export async function loadPrevRoomKey(roomId: string): Promise<CryptoKey | null>
   }
 }
 
-export function forgetPrevRoomKey(roomId: string): void {
-  localStorage.removeItem(`${PREV_KEY_PREFIX}${roomId}`);
-}
-
 function normalizeKeys(keys: CryptoKey | CryptoKey[] | null): CryptoKey[] {
   if (!keys) return [];
   return Array.isArray(keys) ? keys : [keys];

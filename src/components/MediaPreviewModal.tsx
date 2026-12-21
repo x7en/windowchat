@@ -15,7 +15,7 @@ export function MediaPreviewModal({ url, fileName, onClose }: MediaPreviewModalP
           </div>
         </div>
         <div className="window-body win-preview-body">
-          <img src={url} alt={fileName || "Shared image, full size"} />
+          <img src={url} alt={fileName || "Shared image, full size"} decoding="async" />
         </div>
         <div className="status-bar">
           <p className="status-bar-field">Press Close to return to chat</p>
