@@ -249,4 +249,23 @@ export async function clearUserKeys(userId: string): Promise<void> {
   localStorage.removeItem(`${LEGACY_PRIV_ECDH_PREFIX}${userId}`);
 }
 
+/**
+ * Fetches the signing public keys (SPKI base64) for a set of users.
+ * Returns a map of user_id → signing_public_key. Users without a signing
+ * key are omitted from the result. Used for M-7 message signature verification.
+ */
+export async function fetchSigningPublicKeys(userIds: string[]): Promise<Record<string, string>> {
+  if (userIds.length === 0) return {};
+  const { data, error } = await supabase
+    .from("user_public_keys")
+    .select("user_id, signing_public_key")
+    .in("user_id", userIds);
+  if (error) return {};
+  const map: Record<string, string> = {};
+  for (const row of data ?? []) {
+    if (row.signing_public_key) map[row.user_id] = row.signing_public_key;
+  }
+  return map;
+}
+
 export { toBase64, fromBase64 };
