@@ -2,6 +2,7 @@ import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { assertSendable } from "@/lib/sendGuard";
 import { decryptBlob, encryptBlob, encryptText } from "@/lib/roomCrypto";
+import { signMessage } from "@/lib/userKeys";
 import type { ChatMessage, MediaType } from "@/types";
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -185,6 +186,11 @@ export async function sendMessage(input: {
    * to pass a key fails instead of writing plaintext into an encrypted room.
    */
   encrypted?: boolean;
+  /**
+   * M-7: ECDSA signing key for message integrity. When provided, the message
+   * content (ciphertext) is signed so recipients can verify the sender.
+   */
+  signingKey?: CryptoKey | null;
 }): Promise<void> {
   assertSendable({
     encrypted: input.encrypted,
@@ -195,6 +201,17 @@ export async function sendMessage(input: {
 
   const plain = input.content ?? null;
   const content = plain && input.key ? await encryptText(input.key, plain) : plain;
+
+  // M-7: Sign the stored content (ciphertext for encrypted rooms, plaintext
+  // otherwise) so recipients can verify the message originated from this sender.
+  let senderSignature: string | null = null;
+  if (content && input.signingKey) {
+    try {
+      senderSignature = await signMessage(input.signingKey, content);
+    } catch {
+      // Signing failure is non-fatal — message still sends, just unsigned.
+    }
+  }
 
   const { error } = await supabase.from("messages").insert({
     room_id: input.roomId,
@@ -207,6 +224,7 @@ export async function sendMessage(input: {
     duration_seconds: input.durationSeconds ?? null,
     file_name: input.fileName ?? null,
     file_size: input.fileSize ?? null,
+    sender_signature: senderSignature,
   });
 
   if (error) throw friendlyError(error, "Could not send the message. Please try again.");

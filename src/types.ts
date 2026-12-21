@@ -15,6 +15,8 @@ export interface ChatMessage {
   created_at: string;
   is_announcement?: boolean;
   announcement_data?: AnnouncementData | null;
+  /** M-7: ECDSA signature over the ciphertext (or plaintext for non-encrypted rooms). */
+  sender_signature?: string | null;
 }
 
 export interface AnnouncementData {
