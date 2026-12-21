@@ -3,6 +3,7 @@
 // The admin encrypts the new room key separately for each selected recipient
 // using ECDH key agreement. The raw key never touches the server in plaintext.
 
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import {
   deriveSharedKey,
@@ -128,7 +129,7 @@ export async function fetchMyKeyPackages(roomId: string): Promise<Record<string,
     .select("id, announcement_id, imported_at, ephemeral_public_key, encrypted_key, key_version")
     .eq("room_id", roomId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   const map: Record<string, KeyPackage> = {};
   for (const row of (data ?? []) as KeyPackage[]) {
     if (row.announcement_id) map[row.announcement_id] = row;

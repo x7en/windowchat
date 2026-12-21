@@ -88,13 +88,30 @@ function buildCsp(nonce: string | undefined): string {
     ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
     : "script-src 'self'";
 
+  // M-9: Use the exact Supabase host instead of the wildcard *.supabase.co.
+  // Derived from VITE_SUPABASE_URL (build-time) or SUPABASE_URL (runtime SSR).
+  // Falls back to *.supabase.co only when the env var is absent.
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
+  let supabaseHost = "*.supabase.co";
+  let supabaseWsHost = "*.supabase.co";
+  try {
+    const parsed = new URL(supabaseUrl);
+    if (parsed.hostname) {
+      supabaseHost = parsed.hostname;
+      const parts = parsed.hostname.split(".");
+      supabaseWsHost = parts.length > 2 ? `*.${parts.slice(1).join(".")}` : parsed.hostname;
+    }
+  } catch {
+    // Invalid or empty URL — keep the wildcard fallback.
+  }
+
   return [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.supabase.co",
-    "media-src 'self' blob: https://*.supabase.co",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    `img-src 'self' data: blob: https://${supabaseHost}`,
+    `media-src 'self' blob: https://${supabaseHost}`,
+    `connect-src 'self' https://${supabaseHost} wss://${supabaseWsHost}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

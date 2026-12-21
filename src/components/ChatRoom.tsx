@@ -435,8 +435,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   // Ephemeral presence + typing broadcasts share one per-room channel.
   useEffect(() => {
     if (!userId) return;
+    // M-6: private: true marks the channel as requiring authorization.
+    // Once Realtime Authorization is enabled in the Supabase dashboard,
+    // only authenticated room members can subscribe to this channel.
     const channel = supabase.channel(`presence-${roomId}`, {
-      config: { presence: { key: userId } },
+      config: { presence: { key: userId }, private: true },
     });
     channelRef.current = channel;
 
@@ -543,7 +546,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
   useEffect(() => {
     const channel = supabase
-      .channel(`room-${roomId}`)
+      .channel(`room-${roomId}`, { config: { private: true } })
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },

@@ -17,6 +17,7 @@
 // (the old one is kept as a decryption fallback), so nothing becomes
 // unreadable — they can simply retry and the remaining rows get picked up.
 
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { adminPurgeMediaPaths } from "@/lib/roomAdmin.functions";
 import {
@@ -53,7 +54,7 @@ async function fetchAllMessages(roomId: string): Promise<RotationMessage[]> {
       .eq("room_id", roomId)
       .order("created_at", { ascending: true })
       .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     const batch = (data ?? []) as RotationMessage[];
     all.push(...batch);
     if (batch.length < pageSize) break;

@@ -32,6 +32,7 @@ const MIGRATIONS = [
   "20261230000000_batch4_drop_old_functions.sql",
   "20261231000000_batch6_fix_nested_dollar_quotes.sql",
   "20270101000000_batch7_join_room_timing.sql",
+  "20270102000000_batch5_m3_announcements_links.sql",
 ];
 
 export async function createTestDb() {

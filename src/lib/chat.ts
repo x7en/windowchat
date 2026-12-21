@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { assertSendable } from "@/lib/sendGuard";
 import { decryptBlob, encryptBlob, encryptText } from "@/lib/roomCrypto";
@@ -31,7 +32,7 @@ export async function countMessages(roomId: string): Promise<number> {
     .from("messages")
     .select("*", { count: "exact", head: true })
     .eq("room_id", roomId);
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return count ?? 0;
 }
 
@@ -46,7 +47,7 @@ export async function fetchMessages(roomId: string, before?: string): Promise<Ch
   if (before) query = query.lt("created_at", before);
 
   const { data, error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return ((data ?? []) as unknown as ChatMessage[]).reverse();
 }
 
@@ -83,7 +84,7 @@ export async function uploadChatMedia(
     } catch {
       // Best-effort — the upload error is the primary concern.
     }
-    throw new Error(`Upload failed: ${uploadError.message}`);
+    throw friendlyError(uploadError, "Upload failed. Please try again.");
   }
   return { path, encrypted: Boolean(key) };
 }
@@ -101,12 +102,15 @@ export async function removeChatMedia(path: string): Promise<void> {
 }
 
 export async function createMediaUrl(path: string): Promise<string> {
-  // Legacy rows stored a full signed URL rather than a path.
-  if (/^https?:\/\//.test(path)) return path;
+  // M-3: Reject any path that looks like a URL — media_path must be a
+  // storage object path (e.g. "room-uuid/filename"), never an outside link.
+  if (/^https?:\/\//.test(path) || path.includes("://")) {
+    throw new Error("Invalid media path.");
+  }
   const { data, error } = await supabase.storage
     .from("chat-media")
     .createSignedUrl(path, SIGNED_URL_TTL);
-  if (error || !data?.signedUrl) throw new Error(error?.message ?? "Could not link the file.");
+  if (error || !data?.signedUrl) throw friendlyError(error, "Could not link the file.");
   return data.signedUrl;
 }
 
@@ -121,7 +125,11 @@ export async function resolveMediaUrl(
   encrypted?: boolean | null,
 ): Promise<{ url: string; revoke: boolean }> {
   const keyList = !keys ? [] : Array.isArray(keys) ? keys : [keys];
-  if (/^https?:\/\//.test(path) || keyList.length === 0 || encrypted === false) {
+  // M-3: Reject URL-like paths — they can only be storage object paths.
+  if (path.includes("://")) {
+    throw new Error("Invalid media path.");
+  }
+  if (keyList.length === 0 || encrypted === false) {
     return { url: await createMediaUrl(path), revoke: false };
   }
 
@@ -177,7 +185,7 @@ export async function sendMessage(input: {
     file_size: input.fileSize ?? null,
   });
 
-  if (error) throw new Error(`Send failed: ${error.message}`);
+  if (error) throw friendlyError(error, "Could not send the message. Please try again.");
 }
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;

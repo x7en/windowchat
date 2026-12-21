@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { createMediaUrl } from "@/lib/chat";
 import { formatPresence, THEME_COLORS, STATUS_PRESETS } from "@/lib/profileHelpers";
@@ -27,7 +28,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .select(PROFILE_COLUMNS)
     .eq("user_id", userId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return (data as Profile | null) ?? null;
 }
 
@@ -38,7 +39,7 @@ export async function getProfiles(userIds: string[]): Promise<Record<string, Pro
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .in("user_id", unique);
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   const map: Record<string, Profile> = {};
   for (const row of (data ?? []) as Profile[]) map[row.user_id] = row;
   return map;
@@ -112,7 +113,7 @@ export async function saveProfile(input: {
       .eq("user_id", input.userId)
       .select(PROFILE_COLUMNS)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     return data as Profile;
   }
 
@@ -121,12 +122,12 @@ export async function saveProfile(input: {
     .insert({ user_id: input.userId, ...patch })
     .select(PROFILE_COLUMNS)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data as Profile;
 }
 
 /** Pings the server to update the user's last-seen timestamp. */
 export async function updatePresence(): Promise<void> {
   const { error } = await supabase.rpc("update_presence");
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
 }

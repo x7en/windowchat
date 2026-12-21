@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -24,7 +25,7 @@ export const siteAdminRooms = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SiteAdminRoomRow[]> => {
     const { data, error } = await context.supabase.rpc("site_admin_list_rooms");
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     return (data ?? []).map((row) => ({
       roomId: row.room_id,
       roomCode: row.room_code ?? "",
@@ -43,12 +44,12 @@ export const siteAdminRemoveRoom = createServerFn({ method: "POST" })
     if (allowed !== true) throw new Error("Not authorized");
     // Storage first, then the rows — same order as every other purge path.
     const { purgeMediaFor } = await import("@/lib/admin.server");
-    await purgeMediaFor([data.roomId]);
+    const purge = await purgeMediaFor([data.roomId]);
     const { error } = await context.supabase.rpc("site_admin_delete_room", {
       p_room_id: data.roomId,
     });
-    if (error) throw new Error(error.message);
-    return { ok: true as const };
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
+    return { ok: true as const, mediaFailures: purge.failedPaths };
   });
 
 export const siteAdminMetrics = createServerFn({ method: "POST" })
@@ -74,7 +75,7 @@ export const siteAdminInactiveCount = createServerFn({ method: "POST" })
     const { data: result, error } = await context.supabase.rpc("get_inactive_user_count", {
       p_days: data.days,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     const row = (result ?? [])[0] ?? {};
     return {
       inactiveProfiles: Number(row.inactive_profiles ?? 0),
@@ -102,7 +103,7 @@ export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
       p_days: data.days,
       p_dry_run: data.dryRun,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     const row = (result ?? [])[0] ?? {};
     return {
       deletedCount: Number(row.deleted_count ?? 0),

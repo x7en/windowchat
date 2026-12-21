@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/errors";
 import { supabase } from "@/integrations/supabase/client";
 import type { RoomSummary } from "@/types";
 
@@ -12,7 +13,7 @@ export async function ensureAnonSession(): Promise<string | null> {
       if (data.session?.user?.id) return data.session.user.id;
 
       const { data: signed, error } = await supabase.auth.signInAnonymously();
-      if (error) throw new Error(error.message);
+      if (error) throw friendlyError(error, "Something went wrong. Please try again.");
       return signed.user?.id ?? null;
     })(),
     timeout,
@@ -33,7 +34,7 @@ export async function createRoom(
     p_recovery_phrase: recoveryPhrase,
     p_encryption_enabled: encryptionEnabled,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   if (!data) throw new Error("The room could not be created.");
   return { id: data.id as string, roomCode: data.room_code as string };
 }
@@ -48,7 +49,7 @@ export async function joinRoom(
     p_password: password,
     p_totp_code: totpCode ?? null,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data as string | null;
 }
 
@@ -62,7 +63,7 @@ export async function reclaimAdmin(
     p_recovery_phrase: recoveryPhrase,
     p_totp_code: totpCode ?? null,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data as string | null;
 }
 
@@ -86,7 +87,7 @@ export async function enableRoomTotp(
     p_secret_hex: secretHex,
     p_code: code,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -96,7 +97,7 @@ export async function disableRoomTotp(roomId: string, code: string): Promise<boo
     p_room_id: roomId,
     p_code: code,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -126,7 +127,7 @@ export async function enableIdentityTotp(
     p_secret_hex: secretHex,
     p_code: code,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -136,7 +137,7 @@ export async function disableIdentityTotp(roomId: string, code: string): Promise
     p_room_id: roomId,
     p_code: code,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -153,7 +154,7 @@ export async function listMyRooms(): Promise<RoomSummary[]> {
     .eq("user_id", myId)
     .order("joined_at", { ascending: true });
 
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
 
   const rows = (data ?? [])
     .map((row) => {
@@ -196,7 +197,7 @@ export async function getRoom(roomId: string): Promise<RoomSummary | null> {
     .eq("id", roomId)
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   if (!data?.id) return null;
   return {
     id: data.id,
@@ -282,7 +283,7 @@ export async function changeRoomPassword(roomId: string, newPassword: string): P
     p_room_id: roomId,
     p_new_password: newPassword,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -295,7 +296,7 @@ export async function setRoomRecoveryPhrase(
     p_room_id: roomId,
     p_recovery_phrase: recoveryPhrase,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }
 
@@ -331,7 +332,7 @@ export async function listRoomMembers(roomId: string): Promise<RoomMember[]> {
     .select("user_id, joined_at")
     .eq("room_id", roomId)
     .order("joined_at", { ascending: true });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return (data ?? []) as RoomMember[];
 }
 
@@ -345,6 +346,6 @@ export async function kickMember(roomId: string, userId: string): Promise<boolea
     p_room_id: roomId,
     p_user_id: userId,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   return data === true;
 }

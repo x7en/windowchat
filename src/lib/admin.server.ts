@@ -23,40 +23,97 @@ async function listRoomFiles(roomId: string): Promise<{ paths: string[]; bytes: 
   return { paths, bytes };
 }
 
-export async function purgeMediaFor(roomIds: string[]): Promise<void> {
+// L-4: Track storage deletion failures so callers can report them.
+export interface PurgeResult {
+  deletedPaths: number;
+  failedPaths: string[];
+}
+
+export async function purgeMediaFor(roomIds: string[]): Promise<PurgeResult> {
+  const failedPaths: string[] = [];
+  let deletedPaths = 0;
   for (const roomId of roomIds) {
     const { paths } = await listRoomFiles(roomId);
     for (let i = 0; i < paths.length; i += 100) {
-      await bucket().remove(paths.slice(i, i + 100));
+      const batch = paths.slice(i, i + 100);
+      const { error } = await bucket().remove(batch);
+      if (error) {
+        // L-4: Retry once, then record failures.
+        const retry = await bucket().remove(batch);
+        if (retry.error) {
+          failedPaths.push(...batch);
+        } else {
+          deletedPaths += batch.length;
+        }
+      } else {
+        deletedPaths += batch.length;
+      }
     }
   }
+  return { deletedPaths, failedPaths };
 }
 
 /** Deletes specific storage objects (used after key rotation to remove
  *  the old encrypted media files once their replacements are uploaded). */
-export async function purgeMediaPaths(paths: string[]): Promise<void> {
+export async function purgeMediaPaths(paths: string[]): Promise<PurgeResult> {
+  const failedPaths: string[] = [];
+  let deletedPaths = 0;
   for (let i = 0; i < paths.length; i += 100) {
-    await bucket().remove(paths.slice(i, i + 100));
+    const batch = paths.slice(i, i + 100);
+    const { error } = await bucket().remove(batch);
+    if (error) {
+      const retry = await bucket().remove(batch);
+      if (retry.error) {
+        failedPaths.push(...batch);
+      } else {
+        deletedPaths += batch.length;
+      }
+    } else {
+      deletedPaths += batch.length;
+    }
   }
+  return { deletedPaths, failedPaths };
 }
 
-export async function deleteRooms(roomIds: string[]): Promise<{ rooms: number }> {
-  if (roomIds.length === 0) return { rooms: 0 };
-  await purgeMediaFor(roomIds);
-  await supabaseAdmin.from("messages").delete().in("room_id", roomIds);
-  await supabaseAdmin.from("room_members").delete().in("room_id", roomIds);
-  await supabaseAdmin.from("rooms").delete().in("id", roomIds);
-  return { rooms: roomIds.length };
+export async function deleteRooms(
+  roomIds: string[],
+): Promise<{ rooms: number; mediaFailures: string[] }> {
+  if (roomIds.length === 0) return { rooms: 0, mediaFailures: [] };
+  // L-4: Delete storage objects BEFORE the room row, so orphaned files
+  // can still be listed by room id. If the room row is deleted first,
+  // listRoomFiles can't find the folder.
+  const purge = await purgeMediaFor(roomIds);
+  // Delete the room row and dependent rows. Even if some media files
+  // failed to delete, proceed with the database cleanup — the orphaned
+  // files are reported in mediaFailures for manual follow-up.
+  const msgRes = await supabaseAdmin.from("messages").delete().in("room_id", roomIds);
+  const memberRes = await supabaseAdmin.from("room_members").delete().in("room_id", roomIds);
+  const roomRes = await supabaseAdmin.from("rooms").delete().in("id", roomIds);
+  // Log any database errors but don't throw — partial cleanup is better
+  // than no cleanup. The caller sees the room count.
+  if (msgRes.error || memberRes.error || roomRes.error) {
+    console.error("[deleteRooms] database errors:", {
+      messages: msgRes.error?.message,
+      members: memberRes.error?.message,
+      rooms: roomRes.error?.message,
+    });
+  }
+  return { rooms: roomIds.length, mediaFailures: purge.failedPaths };
 }
 
-export async function clearMessagesFor(roomId: string): Promise<{ messages: number }> {
-  await purgeMediaFor([roomId]);
+export async function clearMessagesFor(
+  roomId: string,
+): Promise<{ messages: number; mediaFailures: string[] }> {
+  const purge = await purgeMediaFor([roomId]);
   const { count } = await supabaseAdmin
     .from("messages")
     .select("id", { count: "exact", head: true })
     .eq("room_id", roomId);
-  await supabaseAdmin.from("messages").delete().eq("room_id", roomId);
-  return { messages: count ?? 0 };
+  const { error } = await supabaseAdmin.from("messages").delete().eq("room_id", roomId);
+  if (error) {
+    console.error("[clearMessagesFor] database error:", error.message);
+  }
+  return { messages: count ?? 0, mediaFailures: purge.failedPaths };
 }
 
 /**
