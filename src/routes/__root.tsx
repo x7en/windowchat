@@ -135,14 +135,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "/98/ms_sans_serif.woff2",
         as: "font",
         type: "font/woff2",
-        crossorigin: "",
+        crossOrigin: "anonymous",
       },
       {
         rel: "preload",
         href: "/98/ms_sans_serif_bold.woff2",
         as: "font",
         type: "font/woff2",
-        crossorigin: "",
+        crossOrigin: "anonymous",
       },
       { rel: "stylesheet", href: "/98/98.css" },
       {

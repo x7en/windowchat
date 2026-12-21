@@ -505,7 +505,6 @@ export function AudioVisualizer({
         blobUrlRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // mount once — reads active/paused/analyser from refs
 
   return (

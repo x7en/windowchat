@@ -15,19 +15,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      # security-events: write grants both read and write access to the
+      # code scanning API. Required for uploading CodeQL results.
       actions: read
       contents: read
       security-events: write
 
     steps:
-      - uses: actions/checkout@v4
+      # v5 uses the Node.js 24 runtime (v4 used Node.js 20, deprecated Sep 2025)
+      - uses: actions/checkout@v5
 
+      # v4 is the current major version (v3 is deprecated since Dec 2026)
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           # Use the built-in security-extended query suite for deeper analysis
           queries: security-extended
 
+      # Run the analysis and generate a SARIF file, but do NOT upload here.
+      # The upload is a separate step below so that a failed upload (caused
+      # by code scanning not being enabled on a private repo without GitHub
+      # Advanced Security) does not mask analysis failures or fail the job.
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+
+      # Upload the SARIF results to GitHub code scanning.
+      # continue-on-error: if code scanning is not enabled (private repo
+      # without GHAS), the upload is rejected with 403 but the analysis
+      # still ran and the SARIF file is available as a workflow artifact.
+      # To enable code scanning: Settings → Code security & analysis →
+      # Enable code scanning (requires GHAS for private repos, or make the
+      # repo public where code scanning is free).
+      - name: Upload SARIF results
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ../results
+        continue-on-error: true
+
+      # Always save the SARIF file as a workflow artifact so results are
+      # available even when code scanning is not enabled on the repo.
+      - name: Archive SARIF results
+        uses: actions/upload-artifact@v6
+        with:
+          name: codeql-sarif
+          path: ../results
+          retention-days: 14
+        if: always()
