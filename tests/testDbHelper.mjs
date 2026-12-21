@@ -34,6 +34,7 @@ const MIGRATIONS = [
   "20270101000000_batch7_join_room_timing.sql",
   "20270102000000_batch5_m3_announcements_links.sql",
   "20270103000000_batch7_polaris_hardening.sql",
+  "20270104000000_batch7_recovery_sessions.sql",
 ];
 
 export async function createTestDb() {
