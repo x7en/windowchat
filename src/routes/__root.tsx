@@ -68,64 +68,18 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   );
 }
 
-/**
- * Build the Content-Security-Policy header value with a per-request nonce.
- *
- * The nonce replaces 'unsafe-inline' for scripts — only inline scripts that
- * carry the matching nonce attribute execute. TanStack Router's <Scripts>,
- * <HeadContent>, and <Asset> components automatically add the nonce from
- * router.options.ssr.nonce.
- *
- * Styles still need 'unsafe-inline' because the Windows 98 UI components
- * inject inline styles. This is the one remaining relaxation.
- */
-function buildCsp(nonce: string | undefined): string {
-  // No 'unsafe-inline' fallback — if there's no nonce, scripts are blocked.
-  // The nonce is always generated server-side per request, so this is the
-  // normal path. The undefined case only happens in edge cases where it's
-  // better to block all scripts than to allow arbitrary inline execution.
-  const scriptSrc = nonce
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-    : "script-src 'self'";
-
-  // M-9: Use the exact Supabase host instead of the wildcard *.supabase.co.
-  // Derived from VITE_SUPABASE_URL (build-time) or SUPABASE_URL (runtime SSR).
-  // Falls back to *.supabase.co only when the env var is absent.
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
-  let supabaseHost = "*.supabase.co";
-  let supabaseWsHost = "*.supabase.co";
-  try {
-    const parsed = new URL(supabaseUrl);
-    if (parsed.hostname) {
-      supabaseHost = parsed.hostname;
-      const parts = parsed.hostname.split(".");
-      supabaseWsHost = parts.length > 2 ? `*.${parts.slice(1).join(".")}` : parsed.hostname;
-    }
-  } catch {
-    // Invalid or empty URL — keep the wildcard fallback.
-  }
-
-  return [
-    "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: https://${supabaseHost}`,
-    `media-src 'self' blob: https://${supabaseHost}`,
-    `connect-src 'self' https://${supabaseHost} wss://${supabaseWsHost}`,
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-}
+// CSP builder extracted to src/lib/csp.ts (B-3: so tests can call it).
+import { buildCsp } from "../lib/csp";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Security + meta headers applied to every SSR response.
   headers: (ctx) => {
     const nonce = ctx.ssr?.nonce;
     const headers: Record<string, string> = {
-      "Content-Security-Policy": buildCsp(nonce),
+      "Content-Security-Policy": buildCsp(
+        nonce,
+        import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "",
+      ),
       "X-Frame-Options": "DENY",
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "Referrer-Policy": "strict-origin-when-cross-origin",

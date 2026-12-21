@@ -92,6 +92,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   const [passwordTotpEnabled, setPasswordTotpEnabled] = useState(false);
   const [identityTotpEnabled, setIdentityTotpEnabled] = useState(false);
   const [totpLoading, setTotpLoading] = useState(true);
+  const [totpError, setTotpError] = useState<string | null>(null);
 
   // TOTP setup dialog
   const [totpSetup, setTotpSetup] = useState<TotpSetupState | null>(null);
@@ -202,12 +203,14 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
 
   async function loadTotpStatus() {
     setTotpLoading(true);
+    setTotpError(null);
     try {
       const [hasPw, hasId] = await Promise.all([roomHasTotp(roomId), roomHasIdentityTotp(roomId)]);
       setPasswordTotpEnabled(hasPw);
       setIdentityTotpEnabled(hasId);
     } catch {
-      // ignore
+      // B-3: Don't silently show OFF — the lookup may have failed.
+      setTotpError("Could not load TOTP status. Refresh to try again.");
     } finally {
       setTotpLoading(false);
     }
@@ -405,6 +408,12 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               Two independently configurable dynamic authentication mechanisms. Each has its own
               secret and enrollment. Enroll both for maximum security, or either one independently.
             </p>
+
+            {totpError ? (
+              <p className="win-hint" style={{ color: "var(--win-clr-hot)" }}>
+                <AlertIcon size={12} /> {totpError}
+              </p>
+            ) : null}
 
             {/* ① Dynamic Room Identity (5-digit TOTP) */}
             <div className="polaris-mechanism">
