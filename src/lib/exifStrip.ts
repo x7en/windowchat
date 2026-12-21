@@ -461,11 +461,12 @@ async function stripImageViaCanvas(
  * layer still protects the bytes — only the embedded metadata would survive.
  *
  * @param maxDurationSeconds Hard cap to prevent runaway processing.
+ * P-9: Lowered from 300s to 120s to reduce wait time on phones.
  */
 export async function stripVideoMetadata(
   blob: Blob,
   _detectedMime: string,
-  maxDurationSeconds = 300,
+  maxDurationSeconds = 120,
 ): Promise<{ blob: Blob; mimeType: string }> {
   // Guard: MediaRecorder with canvas support is required.
   if (typeof MediaRecorder === "undefined") {

@@ -1,4 +1,7 @@
 import {
+  lazy,
+  memo,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -12,7 +15,11 @@ import { AudioPlayer } from "@/components/AudioPlayer";
 import { CameraModal } from "@/components/CameraModal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AnnouncementCard } from "@/components/AnnouncementCard";
-import { EmojiPicker } from "@/components/EmojiPicker";
+// P-7: Lazy-load EmojiPicker — the msnEmoticons data (175 KB) is only
+// needed when the picker is opened, not on every chat render.
+const EmojiPicker = lazy(() =>
+  import("@/components/EmojiPicker").then((m) => ({ default: m.EmojiPicker })),
+);
 import { ToolbarIcon } from "@/components/ToolbarIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
@@ -22,8 +29,9 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
   MESSAGE_PAGE_SIZE,
-  countMessages,
+  countMessagesEstimated,
   fetchMessages,
+  fetchMessagesAfter,
   formatFileSize,
   formatTimestamp,
   removeChatMedia,
@@ -119,7 +127,9 @@ function useMediaUrl(message: ChatMessage, roomKeys: CryptoKey[]) {
   return url;
 }
 
-function MessageBody({
+// P-4: Memoize MessageBody so typing in the composer doesn't re-render
+// and re-parse every visible message.
+const MessageBody = memo(function MessageBody({
   message,
   text,
   roomKeys,
@@ -185,10 +195,17 @@ function MessageBody({
       ) : null}
     </>
   );
-}
+});
 
 export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }: ChatRoomProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // P-5: Ref mirror of messages so incremental fetch callbacks can read
+  // current state without adding it to the useCallback dependency array.
+  const messagesRef = useRef<ChatMessage[]>([]);
+  // Keep the ref in sync with the state.
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   const [totalCount, setTotalCount] = useState(0);
   const [plainText, setPlainText] = useState<Record<string, string>>({});
   const [roomKey, setRoomKey] = useState<CryptoKey | null>(null);
@@ -305,17 +322,29 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     };
   }, [roomId, userId]);
 
-  // Decrypt message bodies for rendering; legacy plaintext passes through.
+  // P-2: Decrypt only new messages — keep a ref cache of id→plaintext so
+  // previously decrypted messages are not re-processed. Clear when keys change.
+  const plainCacheRef = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (plainCacheRef.current.size > 0) plainCacheRef.current = new Map();
+    setPlainText({});
+  }, [decryptKeys]);
+
   useEffect(() => {
     let active = true;
+    const cache = plainCacheRef.current;
+    const newIds = messages.filter((m) => !cache.has(m.id));
+    if (newIds.length === 0) return;
     (async () => {
       const entries = await Promise.all(
-        messages.map(async (message) => {
+        newIds.map(async (message) => {
           const value = message.content ? await decryptText(decryptKeys, message.content) : "";
+          cache.set(message.id, value);
           return [message.id, value] as const;
         }),
       );
-      if (active) setPlainText(Object.fromEntries(entries));
+      if (!active) return;
+      setPlainText((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
     })();
     return () => {
       active = false;
@@ -376,8 +405,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       const rows = await fetchMessages(roomId);
       setMessages(rows);
       setHasOlder(rows.length >= MESSAGE_PAGE_SIZE);
-      // Real total, independent of what's paginated in.
-      countMessages(roomId)
+      // P-5: Use estimated count (faster than exact on large tables).
+      countMessagesEstimated(roomId)
         .then(setTotalCount)
         .catch(() => undefined);
       if (pinnedRef.current) {
@@ -389,6 +418,31 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       setWarning("Could not load messages. Check your connection.");
     }
   }, [roomId, scrollToBottom]);
+
+  // P-5: Incremental reload on tab focus — fetch only rows newer than the
+  // newest known message and merge by id, instead of replacing the list.
+  const loadIncremental = useCallback(async () => {
+    if (document.hidden) return;
+    const newest = messagesRef.current[0]?.created_at;
+    if (!newest) {
+      void load();
+      return;
+    }
+    try {
+      const fresh = await fetchMessagesAfter(roomId, newest);
+      if (fresh.length === 0) return;
+      const seen = new Set(messagesRef.current.map((m) => m.id));
+      const merged = [...fresh.filter((m) => !seen.has(m.id)), ...messagesRef.current];
+      setMessages(merged);
+      if (pinnedRef.current) {
+        requestAnimationFrame(scrollToBottom);
+      } else if (fresh.length > 0) {
+        setUnread(true);
+      }
+    } catch {
+      // Ignore — don't disrupt the user on a failed incremental fetch.
+    }
+  }, [roomId, load, scrollToBottom]);
 
   // Backward pagination: prepend the previous page and keep the viewport still.
   const loadOlder = useCallback(async () => {
@@ -496,23 +550,46 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     });
   }
 
-  // Read receipts: keep my own last_read_at fresh, and poll other members'.
+  // P-1: Read receipts — no more 5-second polling. Mark room read only when
+  // a new message arrives while the tab is visible, throttled to 15 seconds.
+  // Fetch other members' last_read only when the tab becomes visible.
+  const lastReadRef = useRef(0);
   useEffect(() => {
-    let active = true;
+    if (!userId) return;
+    // Initial mark read + fetch others.
+    void markRoomRead(roomId, userId).catch(() => undefined);
+    void fetchOtherMembersLastRead(roomId, userId)
+      .then((v) => setOthersLastRead(v))
+      .catch(() => undefined);
 
-    async function tick() {
-      await markRoomRead(roomId);
-      const value = await fetchOtherMembersLastRead(roomId);
-      if (active) setOthersLastRead(value);
+    // Mark read when a new message arrives while visible (throttled).
+    async function onNewMessage() {
+      if (document.hidden) return;
+      const now = Date.now();
+      if (now - lastReadRef.current < 15_000) return;
+      lastReadRef.current = now;
+      await markRoomRead(roomId, userId).catch(() => undefined);
+      const v = await fetchOtherMembersLastRead(roomId, userId).catch(() => null);
+      setOthersLastRead(v);
     }
 
-    tick();
-    const timer = window.setInterval(tick, 5000);
+    // Re-fetch others' last_read when the tab becomes visible.
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        void fetchOtherMembersLastRead(roomId, userId)
+          .then((v) => setOthersLastRead(v))
+          .catch(() => undefined);
+      }
+    }
+
+    document.addEventListener("visibilitychange", onVisible);
+    // Listen for custom event from the realtime INSERT handler.
+    window.addEventListener("chatroom:new-message", onNewMessage);
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("chatroom:new-message", onNewMessage);
     };
-  }, [roomId]);
+  }, [roomId, userId]);
 
   async function handleDeleteRoom() {
     setConfirmAction(null);
@@ -552,16 +629,43 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
         (payload) => {
           const incoming = payload.new as ChatMessage;
+          let isNew = false;
           setMessages((current) => {
             if (current.some((message) => message.id === incoming.id)) return current;
-            setTotalCount((count) => count + 1);
+            isNew = true;
             return [...current, incoming];
           });
+          // P-6: Side effects moved outside the updater.
+          if (isNew) {
+            setTotalCount((count) => count + 1);
+            // P-1: Dispatch event so the read-receipt effect can mark read.
+            window.dispatchEvent(new Event("chatroom:new-message"));
+          }
           if (pinnedRef.current) {
             requestAnimationFrame(scrollToBottom);
           } else {
             setUnread(true);
           }
+        },
+      )
+      // P-6: Handle UPDATE (key-rotation rewrites) and DELETE (cleared messages).
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
+        (payload) => {
+          const updated = payload.new as ChatMessage;
+          setMessages((current) =>
+            current.map((message) => (message.id === updated.id ? updated : message)),
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
+        (payload) => {
+          const deleted = payload.old as { id: string };
+          setMessages((current) => current.filter((message) => message.id !== deleted.id));
+          setTotalCount((count) => Math.max(0, count - 1));
         },
       )
       .subscribe();
@@ -573,15 +677,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
   useEffect(() => {
     function handleVisibility() {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") loadIncremental();
     }
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("online", load);
+    window.addEventListener("online", loadIncremental);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("online", load);
+      window.removeEventListener("online", loadIncremental);
     };
-  }, [load]);
+  }, [loadIncremental]);
 
   function handleScroll() {
     const node = listRef.current;
@@ -1211,7 +1315,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         </div>
       </div>
 
-      {emojiOpen ? <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
+      {emojiOpen ? (
+        <Suspense fallback={null}>
+          <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />
+        </Suspense>
+      ) : null}
 
       {cameraOpen ? (
         <CameraModal onCapture={handleCapture} onClose={() => setCameraOpen(false)} />

@@ -230,9 +230,13 @@ export async function isRoomMember(roomId: string): Promise<boolean> {
   return data?.room_id === roomId;
 }
 
-export async function markRoomRead(roomId: string): Promise<void> {
-  const { data: session } = await supabase.auth.getSession();
-  const myId = session.session?.user?.id;
+export async function markRoomRead(roomId: string, userId?: string | null): Promise<void> {
+  // P-1/P-10: Accept userId as a param to avoid calling getSession() on every tick.
+  let myId = userId ?? undefined;
+  if (!myId) {
+    const { data: session } = await supabase.auth.getSession();
+    myId = session.session?.user?.id;
+  }
   if (!myId) return;
   await supabase
     .from("room_members")
@@ -241,9 +245,15 @@ export async function markRoomRead(roomId: string): Promise<void> {
     .eq("user_id", myId);
 }
 
-export async function fetchOtherMembersLastRead(roomId: string): Promise<string | null> {
-  const { data: session } = await supabase.auth.getSession();
-  const myId = session.session?.user?.id ?? null;
+export async function fetchOtherMembersLastRead(
+  roomId: string,
+  userId?: string | null,
+): Promise<string | null> {
+  let myId = userId ?? undefined;
+  if (!myId) {
+    const { data: session } = await supabase.auth.getSession();
+    myId = session.session?.user?.id ?? undefined;
+  }
 
   const { data, error } = await supabase
     .from("room_members")

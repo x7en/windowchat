@@ -27,6 +27,30 @@ export function formatTimestamp(iso: string): string {
 export const MESSAGE_PAGE_SIZE = 100;
 
 // Real room total, independent of what's currently paginated into state.
+// P-5: Fetch only messages newer than a given timestamp (for incremental
+// reload on tab focus, instead of replacing the whole list).
+export async function fetchMessagesAfter(roomId: string, after: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .eq("room_id", roomId)
+    .gt("created_at", after)
+    .order("created_at", { ascending: true })
+    .limit(MESSAGE_PAGE_SIZE);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
+  return (data ?? []) as ChatMessage[];
+}
+
+// P-5: Estimated count (faster than exact on large tables).
+export async function countMessagesEstimated(roomId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("messages")
+    .select("*", { count: "estimated", head: true })
+    .eq("room_id", roomId);
+  if (error) throw friendlyError(error, "Something went wrong. Please try again.");
+  return count ?? 0;
+}
+
 export async function countMessages(roomId: string): Promise<number> {
   const { count, error } = await supabase
     .from("messages")

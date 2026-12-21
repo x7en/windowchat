@@ -77,7 +77,6 @@ export async function saveProfile(input: {
   themeColor?: string | null;
   preventDeletion?: boolean;
 }): Promise<Profile> {
-  const existing = await getProfile(input.userId);
   const patch: {
     display_name: string;
     bio: string | null;
@@ -106,20 +105,10 @@ export async function saveProfile(input: {
     patch.prevent_deletion = input.preventDeletion;
   }
 
-  if (existing) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .update(patch)
-      .eq("user_id", input.userId)
-      .select(PROFILE_COLUMNS)
-      .single();
-    if (error) throw friendlyError(error, "Something went wrong. Please try again.");
-    return data as Profile;
-  }
-
+  // P-10: Use upsert instead of read-then-write to avoid a redundant SELECT.
   const { data, error } = await supabase
     .from("profiles")
-    .insert({ user_id: input.userId, ...patch })
+    .upsert({ user_id: input.userId, ...patch })
     .select(PROFILE_COLUMNS)
     .single();
   if (error) throw friendlyError(error, "Something went wrong. Please try again.");
