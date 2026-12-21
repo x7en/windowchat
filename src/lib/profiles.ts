@@ -77,28 +77,23 @@ export async function saveProfile(input: {
   preventDeletion?: boolean;
 }): Promise<Profile> {
   const existing = await getProfile(input.userId);
-  const now = new Date().toISOString();
   const patch: {
     display_name: string;
     bio: string | null;
-    updated_at: string;
     avatar_path?: string | null;
     status?: string | null;
-    status_set_at?: string | null;
     hide_presence?: boolean | null;
     theme_color?: string | null;
     prevent_deletion?: boolean;
   } = {
     display_name: input.displayName,
     bio: input.bio,
-    updated_at: now,
   };
   if (input.avatarPath !== undefined && input.avatarPath !== null) {
     patch.avatar_path = input.avatarPath;
   }
   if (input.status !== undefined) {
     patch.status = input.status || null;
-    patch.status_set_at = input.status ? now : null;
   }
   if (input.hidePresence !== undefined) {
     patch.hide_presence = input.hidePresence;

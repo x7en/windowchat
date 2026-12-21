@@ -38,7 +38,7 @@ export interface PackageStatus {
  */
 export async function distributeKey(
   roomId: string,
-  adminUserId: string,
+  _adminUserId: string,
   recipientUserIds: string[],
   message: string,
 ): Promise<string | null> {
@@ -190,18 +190,4 @@ export async function importKeyFromPackage(
   if (error) throw new Error(`Key saved, but could not mark as imported: ${error.message}`);
 
   return true;
-}
-
-// ---- Admin: view distribution status ----
-
-export async function fetchPackageStatus(
-  roomId: string,
-  keyVersion: string,
-): Promise<PackageStatus[]> {
-  const { data, error } = await supabase.rpc("admin_key_package_status", {
-    p_room_id: roomId,
-    p_key_version: keyVersion,
-  });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as PackageStatus[];
 }

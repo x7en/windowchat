@@ -56,9 +56,6 @@ export default defineConfig(({ command }) => ({
           : undefined,
     },
   },
-  server: {
-    allowedHosts: [".e2b.app"],
-  },
   plugins: [
     tailwindcss(),
     tanstackStart({ server: { entry: "server" }, importProtection: { behavior: "error" } }),

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { avatarUrl, getProfile, saveProfile, uploadAvatar, THEME_COLORS } from "@/lib/profiles";
 import { STATUS_PRESETS } from "@/lib/profileHelpers";
-import { sanitizeAttachment, AttachmentError } from "@/lib/exifStrip";
 
 interface ScreenNameDialogProps {
   userId: string | null;

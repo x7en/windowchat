@@ -119,7 +119,6 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   // Inactive user cleanup
   const [inactiveCount, setInactiveCount] = useState<{
     inactiveProfiles: number;
-    orphanedUsers: number;
     recycledTagsAvailable: number;
   } | null>(null);
   const [cleanupBusy, setCleanupBusy] = useState(false);
@@ -160,9 +159,38 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
     setCleanupBusy(true);
     setCleanupResult(null);
     try {
-      const result = await siteAdminCleanupInactive({ data: { days: 90 } });
+      // H-1: Always dry-run first. Shows how many would be marked/deleted
+      // without actually deleting anything.
+      const dryResult = await siteAdminCleanupInactive({
+        data: { days: 90, dryRun: true },
+      });
+      if (dryResult.markedCount === 0) {
+        setCleanupResult("No inactive users to clean up.");
+        setCleanupBusy(false);
+        return;
+      }
       setCleanupResult(
-        `Deleted ${result.deletedCount} user${result.deletedCount === 1 ? "" : "s"}, recycled ${result.recycledTags} tag${result.recycledTags === 1 ? "" : "s"}.`,
+        `Dry run: ${dryResult.markedCount} user${dryResult.markedCount === 1 ? "" : "s"} would be marked for deletion (14-day quarantine, then deletion). No users were deleted.`,
+      );
+      // The admin must click again to confirm. This two-step flow prevents
+      // accidental deletion. The actual deletion is triggered by the
+      // "Confirm Deletion" button which calls handleCleanupConfirm().
+    } catch (e) {
+      setCleanupResult(e instanceof Error ? e.message : "Cleanup failed.");
+    } finally {
+      setCleanupBusy(false);
+    }
+  }
+
+  async function handleCleanupConfirm() {
+    setCleanupBusy(true);
+    setCleanupResult(null);
+    try {
+      const result = await siteAdminCleanupInactive({
+        data: { days: 90, dryRun: false },
+      });
+      setCleanupResult(
+        `Deleted ${result.deletedCount} user${result.deletedCount === 1 ? "" : "s"}, recycled ${result.recycledTags} tag${result.recycledTags === 1 ? "" : "s"}. ${result.markedCount} additional user${result.markedCount === 1 ? "" : "s"} marked for quarantine.`,
       );
       void loadInactiveCount();
     } catch (e) {
@@ -692,10 +720,6 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                   <p className="polaris-metric-value">{inactiveCount.inactiveProfiles}</p>
                 </div>
                 <div className="polaris-metric">
-                  <p className="polaris-metric-label">Orphaned Users</p>
-                  <p className="polaris-metric-value">{inactiveCount.orphanedUsers}</p>
-                </div>
-                <div className="polaris-metric">
                   <p className="polaris-metric-label">Tags to Recycle</p>
                   <p className="polaris-metric-value">{inactiveCount.recycledTagsAvailable}</p>
                 </div>
@@ -713,7 +737,15 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
                 onClick={() => void handleCleanup()}
                 disabled={cleanupBusy}
               >
-                <TrashIcon size={12} /> {cleanupBusy ? "Cleaning up…" : "Run Cleanup Now"}
+                <TrashIcon size={12} /> {cleanupBusy ? "Checking…" : "Preview Cleanup (Dry Run)"}
+              </button>
+              <button
+                type="button"
+                className="polaris-btn"
+                onClick={() => void handleCleanupConfirm()}
+                disabled={cleanupBusy}
+              >
+                <TrashIcon size={12} /> Confirm Deletion
               </button>
               <button
                 type="button"
@@ -728,8 +760,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
               className="win-hint"
               style={{ marginTop: 4, display: "flex", alignItems: "flex-start", gap: 4 }}
             >
-              <AlertIcon size={12} /> Runs automatically daily at 3 AM UTC if pg_cron is installed.
-              On the Free tier, use this button or set up an external cron job.
+              <AlertIcon size={12} /> Manual only. Click "Preview Cleanup" first — it marks inactive
+              users without deleting. "Confirm Deletion" deletes users marked for 14+ days. Each
+              action is recorded in the audit log.
             </p>
           </div>
 

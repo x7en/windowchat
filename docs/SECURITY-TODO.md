@@ -2,7 +2,7 @@
 
 Written 2026-12-13, before the merge to `main`. Every finding below was checked
 against the code in this repository and the live database
-`qliizdkndighyquddoqk`, not against a description of it.
+`[REDACTED-PROJECT-REF]`, not against a description of it.
 
 Reason for writing this down: a security fix without a recorded rationale gets
 "cleaned up" later by someone who does not know why it exists. Each entry states

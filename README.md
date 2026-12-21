@@ -26,10 +26,10 @@ A nostalgic Windows 98-style retro chat application with modern real-time featur
 
 ### Security & Privacy
 
-- **End-to-End Encryption** — Optional per-room encryption with shared cryptographic keys
+- **End-to-End Encryption** — Optional per-room encryption (locked at creation — cannot be turned off once enabled)
 - **Anonymous Sessions** — Join without creating an account
 - **Password-Protected Rooms** — Optional shared room password, separate from the encryption key
-- **Admin Controls** — Room administrators can manage encryption, passwords, and room content
+- **Admin Controls** — Room administrators can manage passwords, rotate keys, and room content
 
 ### Windows 98 Aesthetic
 
@@ -193,7 +193,7 @@ functions.
 
 Only room administrators can:
 
-- Toggle end-to-end encryption on/off
+- Enable end-to-end encryption (locked once enabled)
 - Change or remove room password
 - View and share the encryption key with new members
 - Clear all messages in the room

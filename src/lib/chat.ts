@@ -23,13 +23,6 @@ export function formatTimestamp(iso: string): string {
   });
 }
 
-export function mediaTypeForFile(file: File): MediaType {
-  if (file.type.startsWith("image/")) return "image";
-  if (file.type.startsWith("video/")) return "video";
-  if (file.type.startsWith("audio/")) return "audio";
-  return "document";
-}
-
 export const MESSAGE_PAGE_SIZE = 100;
 
 // Real room total, independent of what's currently paginated into state.

@@ -36,7 +36,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [totpCode, setTotpCode] = useState("");
   const [hasTotp, setHasTotp] = useState(false);
   const [hasIdentityTotp, setHasIdentityTotp] = useState(false);
-  const [checkingTotp, setCheckingTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
@@ -100,7 +99,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       setHasIdentityTotp(false);
       return;
     }
-    setCheckingTotp(true);
     try {
       const [pw, ident] = await Promise.all([roomHasTotp(trimmed), roomHasIdentityTotp(trimmed)]);
       setHasTotp(pw);
@@ -108,8 +106,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     } catch {
       setHasTotp(false);
       setHasIdentityTotp(false);
-    } finally {
-      setCheckingTotp(false);
     }
   }
 
@@ -148,7 +144,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       } else {
         setError(
           hasIdentityTotp && !id.match(/-\d{5}$/)
-            ? "This room uses a dynamic identity. Enter the room name with its current 5-digit suffix (e.g. polaris-12345)."
+            ? "This room uses a dynamic identity. Enter the room name with its current 5-digit suffix (e.g. polaris-72943)."
             : hasTotp && !code
               ? "This room requires an authenticator code."
               : recovering
@@ -260,7 +256,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
           </div>
           <div className="status-bar">
             <p className="status-bar-field">Dial-Up Networking</p>
-            <p className="status-bar-field">End-to-end encrypted</p>
+            <p className="status-bar-field">
+              {encryptionOn ? "End-to-end encrypted" : "Not encrypted"}
+            </p>
           </div>
         </div>
       </div>
@@ -349,7 +347,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                   {hasIdentityTotp ? (
                     <p className="win-hint" style={{ margin: "4px 0", fontStyle: "italic" }}>
                       🔒 This room uses a dynamic identity. Enter the room name with its current
-                      5-digit suffix from your authenticator (e.g. polaris-12345678).
+                      5-digit suffix from your authenticator (e.g. polaris-72943).
                     </p>
                   ) : null}
                   {recovering ? (

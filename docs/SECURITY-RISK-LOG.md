@@ -197,7 +197,7 @@ calls.
 
 ---
 
-## S12. Exposed encryption key `rYrTdFn8…`
+## S12. Exposed encryption key `[REDACTED]`
 
 **Severity:** HIGH (for that room only) · **Status:** DEFERRED
 

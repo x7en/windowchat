@@ -433,14 +433,18 @@ export type Database = {
       shares_room_with: { Args: { _user_id: string }; Returns: boolean }
       update_presence: { Args: Record<string, never>; Returns: undefined }
       cleanup_inactive_users: {
-        Args: { p_days: number }
-        Returns: { deleted_count: number; recycled_tags: number }[]
+        Args: { p_days: number; p_dry_run?: boolean }
+        Returns: {
+          deleted_count: number
+          recycled_tags: number
+          marked_count: number
+          dry_run: boolean
+        }[]
       }
       get_inactive_user_count: {
         Args: { p_days: number }
         Returns: {
           inactive_profiles: number
-          orphaned_users: number
           recycled_tags_available: number
         }[]
       }

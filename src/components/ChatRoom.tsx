@@ -42,7 +42,6 @@ import {
   importRoomKey,
   loadPrevRoomKey,
   loadRoomKey,
-  readPrevRoomKey,
   readRoomKey,
   storePrevRoomKey,
   storeRoomKey,

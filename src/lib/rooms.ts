@@ -277,15 +277,6 @@ export async function isSiteAdminRoom(roomId: string): Promise<boolean> {
   return data?.is_site_admin === true;
 }
 
-export async function setRoomEncryption(roomId: string, enabled: boolean): Promise<boolean> {
-  const { data, error } = await supabase.rpc("set_room_encryption", {
-    p_room_id: roomId,
-    p_enabled: enabled,
-  });
-  if (error) throw new Error(error.message);
-  return data === true;
-}
-
 export async function changeRoomPassword(roomId: string, newPassword: string): Promise<boolean> {
   const { data, error } = await supabase.rpc("change_room_password", {
     p_room_id: roomId,

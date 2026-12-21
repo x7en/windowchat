@@ -16,7 +16,8 @@ const MIGRATIONS = [
   "20261215000000_rotate_message_content.sql",
   "20261216000000_room_bans_and_kick_update.sql",
   "20261217000000_key_distribution_system.sql",
-  // 20261218000000_security_hardening.sql — skipped: nested $$ breaks PGlite
+  // 20261218000000_security_hardening.sql — skipped: nested $$ breaks PGlite.
+  // Its statements are re-issued in 20261231000000_batch6_fix_nested_dollar_quotes.sql.
   "20261219000000_totp_auth.sql",
   "20261220000000_polaris_dual_totp.sql",
   "20261221000000_polaris_digit_swap.sql",
@@ -25,6 +26,12 @@ const MIGRATIONS = [
   "20261224000000_strict_attachment_policies.sql",
   "20261225000000_profile_features.sql",
   "20261226000000_auto_delete_inactive.sql",
+  "20261227000000_batch1_stop_the_bleeding.sql",
+  "20261228000000_batch2_safe_auto_delete.sql",
+  "20261229000000_batch3_encryption_lock.sql",
+  "20261230000000_batch4_drop_old_functions.sql",
+  "20261231000000_batch6_fix_nested_dollar_quotes.sql",
+  "20270101000000_batch7_join_room_timing.sql",
 ];
 
 export async function createTestDb() {
@@ -52,6 +59,7 @@ export async function createTestDb() {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       bucket_id text NOT NULL REFERENCES storage.buckets(id),
       name text NOT NULL,
+      owner_id text,
       metadata jsonb,
       created_at timestamptz NOT NULL DEFAULT now()
     );
@@ -65,7 +73,7 @@ export async function createTestDb() {
     GRANT SELECT ON auth.current_user TO authenticated, service_role;
     GRANT SELECT, INSERT, DELETE ON auth.users TO authenticated, service_role;
     GRANT SELECT ON storage.buckets TO authenticated;
-    GRANT SELECT, INSERT ON storage.objects TO authenticated;
+    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), storage.foldername(text) TO authenticated, service_role;
   `);
 

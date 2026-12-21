@@ -12,6 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "audit": "npm audit --omit=dev --audit-level=high",
     "start": "node --env-file-if-exists=.env.local .output/server/index.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "prepare": "husky",

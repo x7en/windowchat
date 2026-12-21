@@ -78,28 +78,37 @@ export const siteAdminInactiveCount = createServerFn({ method: "POST" })
     const row = (result ?? [])[0] ?? {};
     return {
       inactiveProfiles: Number(row.inactive_profiles ?? 0),
-      orphanedUsers: Number(row.orphaned_users ?? 0),
       recycledTagsAvailable: Number(row.recycled_tags_available ?? 0),
     };
   });
 
 // Manually trigger the auto-deletion cleanup.
+// H-1: dry-run is the default — the dashboard shows the count first,
+// then the admin must confirm before any deletion happens.
 export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { days?: number }) =>
-    z.object({ days: z.number().int().min(1).max(3650).default(90) }).parse(data),
+  .validator((data: { days?: number; dryRun?: boolean }) =>
+    z
+      .object({
+        days: z.number().int().min(30).max(3650).default(90),
+        dryRun: z.boolean().default(true),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("is_site_admin_user", {});
     if (allowed !== true) throw new Error("Not authorized");
     const { data: result, error } = await context.supabase.rpc("cleanup_inactive_users", {
       p_days: data.days,
+      p_dry_run: data.dryRun,
     });
     if (error) throw new Error(error.message);
     const row = (result ?? [])[0] ?? {};
     return {
       deletedCount: Number(row.deleted_count ?? 0),
       recycledTags: Number(row.recycled_tags ?? 0),
+      markedCount: Number(row.marked_count ?? 0),
+      dryRun: Boolean(row.dry_run ?? true),
     };
   });
 
@@ -132,7 +141,8 @@ export const adminClearRoomMessages = createServerFn({ method: "POST" })
 
 // Removes old encrypted media files left behind after a key rotation. The new
 // files are already uploaded by the client; this cleans up the orphans using
-// the service role because the client has no storage DELETE grant.
+// the service role because the client's storage DELETE policy only allows
+// the uploader or room admin to delete (see H-2 fix in migration 20261227).
 export const adminPurgeMediaPaths = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { roomId: string; paths: string[] }) =>

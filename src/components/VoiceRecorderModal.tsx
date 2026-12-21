@@ -41,7 +41,6 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
   // Whether MediaRecorder supports pause()/resume().
   const canPauseRef = useRef(false);
 
-  const recording = state === "recording";
   const paused = state === "paused";
 
   function elapsed(): number {
