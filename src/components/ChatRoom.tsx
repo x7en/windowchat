@@ -54,12 +54,7 @@ import {
   importKeyFromPackage,
   type KeyPackage,
 } from "@/lib/keyDistribution";
-import {
-  ensureUserKeyPair,
-  ensureUserSigningKey,
-  fetchSigningPublicKeys,
-  verifyMessageSignature,
-} from "@/lib/userKeys";
+import { ensureUserKeyPair, ensureUserSigningKey } from "@/lib/userKeys";
 import {
   changeRoomPassword,
   fetchOtherMembersLastRead,
@@ -186,12 +181,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   // Ensure the current user has an ECDH key pair (for receiving distributed keys)
   // and an ECDSA signing key pair (for message integrity — M-7).
   const [signingKey, setSigningKey] = useState<CryptoKey | null>(null);
-  // M-7: Signing public keys for other room members (for signature verification).
-  const [signingPubKeys, setSigningPubKeys] = useState<Record<string, string>>({});
-  // M-7: Message signature verification results: id → "verified" | "unverified" | "unknown".
-  const [sigStatus, setSigStatus] = useState<Record<string, "verified" | "unverified" | "unknown">>(
-    {},
-  );
   useEffect(() => {
     if (!userId) return;
     ensureUserKeyPair(userId).catch(() => undefined);
@@ -292,74 +281,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       active = false;
     };
   }, [profiles, avatarUrls]);
-
-  // M-7: Fetch signing public keys for all message senders, then verify
-  // signatures on messages that have one.
-  useEffect(() => {
-    let active = true;
-    const senderIds = new Set<string>();
-    for (const message of messages) {
-      if (message.sender_user_id) senderIds.add(message.sender_user_id);
-    }
-    const missing = Array.from(senderIds).filter((id) => !signingPubKeys[id]);
-    if (missing.length === 0) {
-      // All keys already fetched — verify any unverified messages.
-      void verifySignatures();
-      return;
-    }
-    fetchSigningPublicKeys(missing)
-      .then((keys) => {
-        if (!active) return;
-        setSigningPubKeys((current) => ({ ...current, ...keys }));
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages]);
-
-  // M-7: Verify message signatures using the fetched signing public keys.
-  async function verifySignatures() {
-    const toVerify = messages.filter(
-      (m) => m.sender_signature && m.sender_user_id && sigStatus[m.id] === undefined,
-    );
-    if (toVerify.length === 0) return;
-    const results: Record<string, "verified" | "unverified" | "unknown"> = {};
-    await Promise.all(
-      toVerify.map(async (message) => {
-        if (!message.sender_signature || !message.sender_user_id || !message.content) {
-          results[message.id] = "unknown";
-          return;
-        }
-        const pubKey = signingPubKeys[message.sender_user_id];
-        if (!pubKey) {
-          results[message.id] = "unknown";
-          return;
-        }
-        try {
-          const ok = await verifyMessageSignature(
-            pubKey,
-            message.content,
-            message.sender_signature,
-          );
-          results[message.id] = ok ? "verified" : "unverified";
-        } catch {
-          results[message.id] = "unknown";
-        }
-      }),
-    );
-    if (Object.keys(results).length > 0) {
-      setSigStatus((current) => ({ ...current, ...results }));
-    }
-  }
-
-  // Run verification when signing keys or messages change.
-  useEffect(() => {
-    if (Object.keys(signingPubKeys).length === 0) return;
-    void verifySignatures();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signingPubKeys, messages]);
 
   const scrollToBottom = useCallback(() => {
     const node = listRef.current;
@@ -1197,18 +1118,6 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                           ) : null}
                         </button>
                         <span>{formatTimestamp(message.created_at)}</span>
-                        {sigStatus[message.id] === "verified" ? (
-                          <span className="win-sig-verified" title="Signature verified">
-                            ✓
-                          </span>
-                        ) : sigStatus[message.id] === "unverified" ? (
-                          <span
-                            className="win-sig-unverified"
-                            title="Signature could not be verified"
-                          >
-                            ⚠
-                          </span>
-                        ) : null}
                       </div>
                       <div className="win-bubble">
                         <MessageBody

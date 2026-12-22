@@ -41,11 +41,7 @@ export function SettingsDialog({
           {/* Room Code — admin tracking identifier, not for joining */}
           <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
             <strong>Room Code</strong>
-            <p className="win-hint" style={{ margin: "2px 0 4px" }}>
-              A short reference code for this room (e.g. for admin dashboard setup). To invite
-              others, use the Invite button — they join with the Room ID, not this code.
-            </p>
-            <div className="field-row" style={{ alignItems: "center", gap: 8 }}>
+            <div className="field-row" style={{ alignItems: "center", gap: 8, marginTop: 4 }}>
               <strong style={{ fontSize: 15, letterSpacing: 1 }}>{room?.room_code ?? "—"}</strong>
               {room?.room_code ? (
                 <button
