@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -166,6 +167,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const lastTypingSentRef = useRef(0);
   const typingTimeoutRef = useRef<number | null>(null);
   const loadingOlderRef = useRef(false);
+  // Track the message count so we can auto-scroll when new messages arrive.
+  const prevMsgCountRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -366,6 +369,30 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     setPinned(true);
     setUnread(false);
   }, []);
+
+  // Auto-scroll when new messages are added and the user is at the bottom.
+  // Uses useLayoutEffect so the scroll happens before the browser paints,
+  // preventing the user from seeing the old scroll position even briefly.
+  useLayoutEffect(() => {
+    const count = messages.length;
+    if (count > prevMsgCountRef.current && pinnedRef.current) {
+      const node = listRef.current;
+      if (node) {
+        node.scrollTop = node.scrollHeight;
+      }
+    }
+    prevMsgCountRef.current = count;
+  }, [messages]);
+
+  // Also scroll when plaintext updates (decryption changes content height).
+  useLayoutEffect(() => {
+    if (pinnedRef.current) {
+      const node = listRef.current;
+      if (node) {
+        node.scrollTop = node.scrollHeight;
+      }
+    }
+  }, [plainText]);
 
   const load = useCallback(async () => {
     try {
@@ -698,16 +725,13 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
       // Optimistic insert: add the message to local state immediately
       // so it appears without waiting for the realtime event.
+      // The useLayoutEffect on [messages] handles scrolling to bottom.
       if (sent) {
         setMessages((current) => {
           if (current.some((m) => m.id === sent.id)) return current;
           return [...current, sent];
         });
         setTotalCount((count) => count + 1);
-        // Defer scroll to after React has rendered the new message.
-        // Calling scrollToBottom synchronously here scrolls before the
-        // DOM updates, so the view stays at the old position.
-        requestAnimationFrame(() => requestAnimationFrame(scrollToBottom));
       }
     } catch (error) {
       setDraft(text);
@@ -747,7 +771,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       // Each step surfaces its own error so failures are identifiable.
       const { path, encrypted } = await uploadChatMedia(roomId, blob, fileName, key);
       uploadedPath = path;
-      await sendMessage({
+      const sent = await sendMessage({
         roomId,
         senderName: screenName,
         senderUserId: userId,
@@ -763,7 +787,14 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         signingKey: encryptionOn ? signingKey : null,
       });
       uploadedPath = null; // message sent — no cleanup needed
-      scrollToBottom();
+      // Optimistic insert — the useLayoutEffect handles scrolling.
+      if (sent) {
+        setMessages((current) => {
+          if (current.some((m) => m.id === sent.id)) return current;
+          return [...current, sent];
+        });
+        setTotalCount((count) => count + 1);
+      }
     } catch (error) {
       // If the upload succeeded but the message send failed, clean up the
       // orphaned storage object so bytes don't accumulate.
