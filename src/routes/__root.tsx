@@ -126,6 +126,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "csp-nonce", content: ctx.ssr?.nonce ?? "" },
     ],
     links: [
+      // Favicon — PNG for modern/retina browsers, ICO fallback for legacy.
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
+      { rel: "shortcut icon", type: "image/x-icon", href: "/favicon.ico" },
       // Item 222-224 — Preload critical fonts with font-display: swap to
       // avoid FOIT (flash of invisible text). The woff2 format is served
       // first; browsers that don't support woff2 fall back to woff via
