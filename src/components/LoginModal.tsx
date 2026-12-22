@@ -20,8 +20,6 @@ interface LoginModalProps {
 
 interface Invite {
   roomId: string;
-  roomCode: string;
-  roomName: string;
   password: string;
   encryptionKey: string | null;
 }
@@ -72,6 +70,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
   function applyInvitePaste(raw: string) {
     setInviteText(raw);
+    // Match "Room ID:" (current format) or "Room:" (legacy format).
     const idMatch = /room(?:\s*id)?\s*:\s*(.+)/i.exec(raw);
     const passMatch = /password\s*:\s*(.*)/i.exec(raw);
     const keyMatch = /(?:encryption\s*key|key)\s*:\s*(.+)/i.exec(raw);
@@ -169,7 +168,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     setBusy(true);
     try {
       const exported = encryptionOn ? (await generateRoomKey()).exported : null;
-      const { id, roomCode } = await createRoom(
+      const { id } = await createRoom(
         roomName.trim(),
         newPassword,
         newRecoveryPhrase.trim(),
@@ -178,8 +177,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       if (exported) storeRoomKey(id, exported);
       setInvite({
         roomId: id,
-        roomCode,
-        roomName: roomName.trim(),
         password: newPassword,
         encryptionKey: exported,
       });
@@ -192,8 +189,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
   if (invite) {
     const inviteBlock = [
-      `Room: ${invite.roomId}`,
-      `Room ID: ${invite.roomCode}`,
+      `Room ID: ${invite.roomId}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
       invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : null,
     ]
@@ -215,14 +211,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
             </p>
             <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
               <p style={{ margin: 0 }}>
-                <strong>Room:</strong> {invite.roomId}
-              </p>
-
-              <p style={{ margin: 0 }}>
-                <strong>Room ID:</strong>{" "}
-                <span style={{ fontFamily: "monospace", fontWeight: "bold" }}>
-                  {invite.roomCode}
-                </span>
+                <strong>Room ID:</strong> {invite.roomId}
               </p>
 
               <p style={{ margin: 0 }}>

@@ -38,16 +38,15 @@ export function SettingsDialog({
           </div>
         </div>
         <div className="window-body">
-          {/* Room ID — always visible at the top of settings */}
+          {/* Room Code — admin tracking identifier, not for joining */}
           <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
-            <strong>Room ID</strong>
+            <strong>Room Code</strong>
             <p className="win-hint" style={{ margin: "2px 0 4px" }}>
-              Use this code to identify your room (e.g. for admin dashboard setup).
+              A short reference code for this room (e.g. for admin dashboard setup). To invite
+              others, use the Invite button — they join with the Room ID, not this code.
             </p>
             <div className="field-row" style={{ alignItems: "center", gap: 8 }}>
-              <code style={{ fontSize: 15, fontWeight: "bold", letterSpacing: 1 }}>
-                {room?.room_code ?? "—"}
-              </code>
+              <strong style={{ fontSize: 15, letterSpacing: 1 }}>{room?.room_code ?? "—"}</strong>
               {room?.room_code ? (
                 <button
                   type="button"
