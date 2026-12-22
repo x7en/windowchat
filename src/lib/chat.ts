@@ -100,6 +100,7 @@ export async function uploadChatMedia(
   const { error: uploadError } = await supabase.storage.from("chat-media").upload(path, payload, {
     contentType: key ? "application/octet-stream" : blob.type || "application/octet-stream",
     upsert: false,
+    cacheControl: "3600",
   });
 
   if (uploadError) {
