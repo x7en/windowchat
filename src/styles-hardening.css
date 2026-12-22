@@ -251,19 +251,17 @@ h3 {
 }
 
 /* Item 248 — Classic Windows 98 gradient title bars (active). */
+/* Default: all title bars get the blue gradient unless explicitly inactive. */
+.title-bar,
 .win-title-bar-active,
-.window.active .title-bar {
-  background: linear-gradient(
-    90deg,
-    var(--win-title-active) 0%,
-    var(--win-navy) 50%,
-    var(--win-title-active) 100%
-  );
+.window .title-bar {
+  background: linear-gradient(90deg, navy, #1084d0);
 }
 
-/* Inactive title bar — greyed gradient */
+/* Inactive title bar — greyed gradient (only when .inactive class is set) */
+.title-bar.inactive,
 .win-title-bar-inactive,
-.window:not(.active) .title-bar {
+.window.inactive .title-bar {
   background: linear-gradient(90deg, var(--win-title-inactive) 0%, var(--win-face-dark) 100%);
 }
 

@@ -191,7 +191,7 @@ export async function sendMessage(input: {
    * content (ciphertext) is signed so recipients can verify the sender.
    */
   signingKey?: CryptoKey | null;
-}): Promise<void> {
+}): Promise<ChatMessage | null> {
   assertSendable({
     encrypted: input.encrypted,
     hasKey: Boolean(input.key),
@@ -213,21 +213,26 @@ export async function sendMessage(input: {
     }
   }
 
-  const { error } = await supabase.from("messages").insert({
-    room_id: input.roomId,
-    sender_name: input.senderName,
-    sender_user_id: input.senderUserId ?? null,
-    content,
-    media_path: input.mediaPath ?? null,
-    media_type: input.mediaType ?? "text",
-    media_encrypted: input.mediaEncrypted ?? null,
-    duration_seconds: input.durationSeconds ?? null,
-    file_name: input.fileName ?? null,
-    file_size: input.fileSize ?? null,
-    sender_signature: senderSignature,
-  });
+  const { data, error } = await supabase
+    .from("messages")
+    .insert({
+      room_id: input.roomId,
+      sender_name: input.senderName,
+      sender_user_id: input.senderUserId ?? null,
+      content,
+      media_path: input.mediaPath ?? null,
+      media_type: input.mediaType ?? "text",
+      media_encrypted: input.mediaEncrypted ?? null,
+      duration_seconds: input.durationSeconds ?? null,
+      file_name: input.fileName ?? null,
+      file_size: input.fileSize ?? null,
+      sender_signature: senderSignature,
+    })
+    .select("*")
+    .single();
 
   if (error) throw friendlyError(error, "Could not send the message. Please try again.");
+  return (data as ChatMessage) ?? null;
 }
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
