@@ -12,20 +12,10 @@ export async function ensureAnonSession(): Promise<string | null> {
       const { data } = await supabase.auth.getSession();
       if (data.session?.user?.id) return data.session.user.id;
 
-      // M-10: Check IP-based rate limit before creating a new anonymous session.
-      try {
-        const { data: allowed, error: rpcError } = await supabase.rpc("can_create_anon_session");
-        if (!rpcError && allowed === false) {
-          throw new Error(
-            "Too many sessions from this network. Please wait a few minutes and try again.",
-          );
-        }
-      } catch (err) {
-        // If the RPC explicitly returned false (rate limited), re-throw.
-        // Other failures (e.g. function not deployed yet) fall through.
-        if (err instanceof Error && err.message.includes("Too many")) throw err;
-      }
-
+      // Supabase Auth has its own built-in rate limiting for anonymous
+      // sign-ins (rate_limit_anonymous_users config). We rely on that
+      // instead of a custom pre-check RPC, which was adding latency and
+      // a failure point to every signup.
       const { data: signed, error } = await supabase.auth.signInAnonymously();
       if (error) throw friendlyError(error, "Something went wrong. Please try again.");
       return signed.user?.id ?? null;
