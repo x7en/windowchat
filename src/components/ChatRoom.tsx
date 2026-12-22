@@ -934,7 +934,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     setInvitePwDraft("");
 
     const lines = [
-      `Room: ${roomId}`,
+      `Room ID: ${roomId}`,
       pw ? `Password: ${pw}` : "Password: (none)",
       key ? `Encryption Key: ${key}` : null,
     ].filter((line): line is string => line !== null);
