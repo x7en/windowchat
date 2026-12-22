@@ -704,8 +704,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           return [...current, sent];
         });
         setTotalCount((count) => count + 1);
+        // Defer scroll to after React has rendered the new message.
+        // Calling scrollToBottom synchronously here scrolls before the
+        // DOM updates, so the view stays at the old position.
+        requestAnimationFrame(() => requestAnimationFrame(scrollToBottom));
       }
-      scrollToBottom();
     } catch (error) {
       setDraft(text);
       setWarning(

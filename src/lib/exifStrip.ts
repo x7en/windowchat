@@ -199,7 +199,9 @@ export function validateAttachment(head: Uint8Array, opts: SanitizeOptions): str
   // Cross-check: if the declared type is specific and disagrees with the
   // detected type in a meaningful way, reject. We allow octet-stream as a
   // generic fallback (browsers use it for unfamiliar types).
-  const declared = opts.declaredType.toLowerCase();
+  // Strip codec parameters (e.g. "audio/webm;codecs=opus" → "audio/webm")
+  // because MediaRecorder.mimeType includes them but detectMimeType doesn't.
+  const declared = opts.declaredType.toLowerCase().split(";")[0].trim();
   if (declared && declared !== "application/octet-stream" && declared !== detected) {
     // Allow JPEG/JPG aliasing and WAV/WebP RIFF overlap.
     const aliases: Record<string, string[]> = {
