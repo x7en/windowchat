@@ -16,9 +16,30 @@ const MIME_BY_TYPE: Record<string, string> = {
   audio: "audio/webm",
 };
 
-/** Downloads + decrypts an attachment into a temporary object URL. */
+/**
+ * Cache of media_path → object URL for locally-available blobs (sender's own
+ * uploads). When the sender sends an attachment, the original blob is cached
+ * here so playback is instant — no round-trip to download from storage.
+ */
+const localMediaCache = new Map<string, string>();
+
+/** Cache a local blob URL for a media path (called by ChatRoom after upload). */
+export function cacheLocalMediaUrl(path: string, blob: Blob): void {
+  // Revoke any existing entry for this path.
+  const existing = localMediaCache.get(path);
+  if (existing) URL.revokeObjectURL(existing);
+  localMediaCache.set(path, URL.createObjectURL(blob));
+}
+
+/**
+ * Downloads + decrypts an attachment into a temporary object URL.
+ * Uses the local cache first (sender's own uploads), then falls back to
+ * downloading from storage. Retries once on failure so transient storage
+ * consistency delays don't leave attachments stuck on "Loading…".
+ */
 function useMediaUrl(message: ChatMessage, roomKeys: CryptoKey[]) {
   const [url, setUrl] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -26,22 +47,46 @@ function useMediaUrl(message: ChatMessage, roomKeys: CryptoKey[]) {
     const path = message.media_path;
     if (!path) return;
 
-    resolveMediaUrl(path, roomKeys, MIME_BY_TYPE[message.media_type], message.media_encrypted)
-      .then((result) => {
+    // Check the local cache first (sender's own upload — instant playback).
+    const cached = localMediaCache.get(path);
+    if (cached) {
+      setUrl(cached);
+      return;
+    }
+
+    const mediaPath = path;
+    async function load() {
+      try {
+        const result = await resolveMediaUrl(
+          mediaPath,
+          roomKeys,
+          MIME_BY_TYPE[message.media_type],
+          message.media_encrypted,
+        );
         if (!active) {
           if (result.revoke) URL.revokeObjectURL(result.url);
           return;
         }
         if (result.revoke) objectUrl = result.url;
         setUrl(result.url);
-      })
-      .catch(() => undefined);
+      } catch {
+        // Transient failure (storage not yet consistent, network blip).
+        // Retry once after a short delay so the user doesn't have to rejoin.
+        if (active && retryCount === 0) {
+          setTimeout(() => {
+            if (active) setRetryCount(1);
+          }, 1500);
+        }
+      }
+    }
+
+    void load();
 
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [message.media_path, message.media_type, message.media_encrypted, roomKeys]);
+  }, [message.media_path, message.media_type, message.media_encrypted, roomKeys, retryCount]);
 
   return url;
 }
@@ -84,7 +129,11 @@ export const MessageBody = memo(function MessageBody({
         </p>
       ) : null}
 
-      {message.media_path && !mediaUrl ? <p className="win-hint">Loading attachment…</p> : null}
+      {message.media_path && !mediaUrl ? (
+        <p className="win-hint">
+          <span className="win-loading-dots">Loading attachment</span>
+        </p>
+      ) : null}
 
       {mediaUrl && message.media_type === "image" ? (
         <button type="button" className="win-thumb" onClick={() => onOpenImage(message, mediaUrl)}>

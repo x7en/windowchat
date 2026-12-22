@@ -75,7 +75,7 @@ import { avatarUrl, getProfiles, updatePresence, type Profile } from "@/lib/prof
 import type { ChatMessage, RoomSummary } from "@/types";
 
 // B-4: extracted components
-import { MessageBody } from "@/components/chat/MessageBody";
+import { MessageBody, cacheLocalMediaUrl } from "@/components/chat/MessageBody";
 import { SettingsDialog } from "@/components/chat/SettingsDialog";
 import { RotateProgressDialog, RotateResultDialog } from "@/components/chat/RotateKeyDialogs";
 import { MembersDialog } from "@/components/chat/MembersDialog";
@@ -771,6 +771,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       // Each step surfaces its own error so failures are identifiable.
       const { path, encrypted } = await uploadChatMedia(roomId, blob, fileName, key);
       uploadedPath = path;
+      // Cache the local blob so the sender sees their own attachment instantly
+      // without downloading it back from storage.
+      cacheLocalMediaUrl(path, blob);
       const sent = await sendMessage({
         roomId,
         senderName: screenName,
@@ -1302,9 +1305,14 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   className="win-tool-btn"
                 >
                   <ToolbarIcon name="send.png" size={18} />
-                  <span>Send</span>
+                  <span>{sending ? "Sending…" : "Send"}</span>
                 </button>
               </div>
+              {sending ? (
+                <div className="win-sending-bar">
+                  <span className="win-loading-dots">Sending</span>
+                </div>
+              ) : null}
               <input
                 ref={fileInputRef}
                 type="file"
