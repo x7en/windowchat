@@ -686,7 +686,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     setSending(true);
     setDraft("");
     try {
-      await sendMessage({
+      const sent = await sendMessage({
         roomId,
         senderName: screenName,
         senderUserId: userId,
@@ -696,6 +696,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         encrypted: encryptionOn,
         signingKey: encryptionOn ? signingKey : null,
       });
+      // Optimistic insert: add the message to local state immediately
+      // so it appears without waiting for the realtime event.
+      if (sent) {
+        setMessages((current) => {
+          if (current.some((m) => m.id === sent.id)) return current;
+          return [...current, sent];
+        });
+        setTotalCount((count) => count + 1);
+      }
       scrollToBottom();
     } catch (error) {
       setDraft(text);

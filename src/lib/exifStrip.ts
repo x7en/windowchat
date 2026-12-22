@@ -207,6 +207,10 @@ export function validateAttachment(head: Uint8Array, opts: SanitizeOptions): str
       "audio/wav": ["audio/x-wav", "audio/wave"],
       "audio/mpeg": ["audio/mp3"],
       "video/mp4": ["audio/mp4", "video/quicktime"],
+      // Chrome's MediaRecorder produces "video/webm" even for audio-only
+      // recordings. Allow the declared "audio/webm" to match detected
+      // "video/webm" content.
+      "video/webm": ["audio/webm"],
       // Office docs are ZIP-based — detectMimeType returns "application/zip"
       // for them. The declared type is specific but valid.
       "application/zip": [
@@ -581,6 +585,9 @@ export interface SanitizedAttachment {
 
 function mimeToMediaType(mime: string): "image" | "video" | "audio" | "document" {
   if (mime.startsWith("image/")) return "image";
+  // Chrome's MediaRecorder produces "video/webm" for audio-only recordings.
+  // Treat webm audio as audio, not video.
+  if (mime === "video/webm" || mime.startsWith("video/webm;")) return "audio";
   if (mime.startsWith("video/")) return "video";
   if (mime.startsWith("audio/")) return "audio";
   return "document";

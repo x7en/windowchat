@@ -116,7 +116,11 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
         stopTracks();
         startedAtRef.current = 0;
         secondsRef.current = Math.round(measured);
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        // Use the recorder's actual MIME type — Chrome produces "video/webm"
+        // even for audio-only recordings. Forcing "audio/webm" causes a
+        // content-type mismatch error on upload.
+        const actualMime = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: actualMime });
         blobRef.current = blob;
         setRecordedSeconds(secondsRef.current);
         setPreviewUrl(URL.createObjectURL(blob));
