@@ -19,6 +19,7 @@ interface LoginModalProps {
 }
 
 interface Invite {
+  roomName: string;
   roomId: string;
   password: string;
   encryptionKey: string | null;
@@ -70,10 +71,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
   function applyInvitePaste(raw: string) {
     setInviteText(raw);
-    // Match "Room ID:" (current format) or "Room:" (legacy format).
-    const idMatch = /room(?:\s*id)?\s*:\s*(.+)/i.exec(raw);
+    // Parse invite fields in order: Room Name, Room ID, Password, Encryption.
+    // "Room ID:" is the join identifier; legacy invites used "Room:" for the same.
+    const idMatch = /room\s*id\s*:\s*(.+)/i.exec(raw) ?? /room\s*:\s*(.+)/i.exec(raw);
     const passMatch = /password\s*:\s*(.*)/i.exec(raw);
-    const keyMatch = /(?:encryption\s*key|key)\s*:\s*(.+)/i.exec(raw);
+    const keyMatch = /encryption\s*key\s*:\s*(.+)/i.exec(raw);
 
     if (idMatch) {
       const value = idMatch[1].trim().replace(/\s*\(.*\)\s*$/, "");
@@ -176,6 +178,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       );
       if (exported) storeRoomKey(id, exported);
       setInvite({
+        roomName: roomName.trim(),
         roomId: id,
         password: newPassword,
         encryptionKey: exported,
@@ -189,12 +192,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
   if (invite) {
     const inviteBlock = [
+      `Room Name: ${invite.roomName}`,
       `Room ID: ${invite.roomId}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
-      invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : null,
-    ]
-      .filter((line): line is string => line !== null)
-      .join("\n");
+      invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : "Encryption: Off",
+    ].join("\n");
 
     return (
       <div className="desktop">
@@ -211,9 +213,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
             </p>
             <div className="sunken-panel" style={{ padding: 8, wordBreak: "break-all" }}>
               <p style={{ margin: 0 }}>
+                <strong>Room Name:</strong> {invite.roomName}
+              </p>
+              <p style={{ margin: 0 }}>
                 <strong>Room ID:</strong> {invite.roomId}
               </p>
-
               <p style={{ margin: 0 }}>
                 <strong>Password:</strong> {invite.password || "(none)"}
               </p>
@@ -221,7 +225,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                 <p style={{ margin: 0 }}>
                   <strong>Encryption Key:</strong> {invite.encryptionKey}
                 </p>
-              ) : null}
+              ) : (
+                <p style={{ margin: 0 }}>
+                  <strong>Encryption:</strong> Off
+                </p>
+              )}
             </div>
             <p className="win-hint">
               {invite.encryptionKey
