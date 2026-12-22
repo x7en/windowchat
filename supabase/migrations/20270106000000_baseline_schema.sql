@@ -1675,8 +1675,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_room(text, text, text, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_room(text, text, text, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_room(text, text, text, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_room(text, text, text, boolean, text) TO authenticated;
 
 -- ── 5. Recreate rooms_public view to include room_code ─────────────
 -- CREATE OR REPLACE VIEW can only append new columns at the end (it

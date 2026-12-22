@@ -168,7 +168,7 @@ test("enable_identity_totp stores the secret after code verification", async () 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
-  await db.query("SELECT public.create_room('polaris', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('polaris', 'pass123', 'recovery-pass', true, NULL::text)");
   const secretHex = crypto.randomBytes(20).toString("hex");
   const code = computeIdentityTotp(secretHex);
 
@@ -193,7 +193,7 @@ test("enable_identity_totp rejects a wrong code", async () => {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
-  await db.query("SELECT public.create_room('badcode', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('badcode', 'pass123', 'recovery-pass', true, NULL::text)");
   const secretHex = crypto.randomBytes(20).toString("hex");
 
   const { rows } = await db.query(
@@ -213,7 +213,7 @@ test("a non-admin cannot enable identity TOTP", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('admin-only', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('admin-only', 'pass123', 'recovery-pass', true, NULL::text)");
   await db.query("RESET ROLE");
 
   await setCurrentUser(db, otherId);
@@ -235,7 +235,7 @@ test("disable_identity_totp removes the secret after code verification", async (
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
-  await db.query("SELECT public.create_room('reset-room', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('reset-room', 'pass123', 'recovery-pass', true, NULL::text)");
   const secretHex = crypto.randomBytes(20).toString("hex");
   const code = computeIdentityTotp(secretHex);
   await db.query("SELECT public.enable_identity_totp('reset-room', $1, $2)", [secretHex, code]);
@@ -264,7 +264,7 @@ test("join_room with identity TOTP requires the 5-digit suffix", async () => {
   // Admin creates room and enables identity TOTP
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('polaris', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('polaris', 'pass123', 'recovery-pass', true, NULL::text)");
   const idSecret = crypto.randomBytes(20).toString("hex");
   const idCode = computeIdentityTotp(idSecret);
   await db.query("SELECT public.enable_identity_totp('polaris', $1, $2)", [idSecret, idCode]);
@@ -301,7 +301,7 @@ test("join_room with identity TOTP rejects a wrong suffix", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('guarded', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('guarded', 'pass123', 'recovery-pass', true, NULL::text)");
   const idSecret = crypto.randomBytes(20).toString("hex");
   const idCode = computeIdentityTotp(idSecret);
   await db.query("SELECT public.enable_identity_totp('guarded', $1, $2)", [idSecret, idCode]);
@@ -328,7 +328,7 @@ test("join_room with BOTH identity TOTP and password TOTP requires both", async 
   // Admin creates room, enables BOTH identity TOTP and password TOTP
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('dual', 'pass123', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('dual', 'pass123', 'recovery-pass', true, NULL::text)");
 
   const idSecret = crypto.randomBytes(20).toString("hex");
   const idCode = computeIdentityTotp(idSecret);
@@ -386,7 +386,7 @@ test("reclaim_admin bypasses BOTH TOTP mechanisms (recovery safety valve)", asyn
   // Admin creates room with recovery phrase, enables BOTH TOTP
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('locked', 'pass123', 'my-recovery-phrase', true)");
+  await db.query("SELECT public.create_room('locked', 'pass123', 'my-recovery-phrase', true, NULL::text)");
 
   const idSecret = crypto.randomBytes(20).toString("hex");
   await db.query("SELECT public.enable_identity_totp('locked', $1, $2)",
@@ -426,7 +426,7 @@ test("reclaim_admin also works with the 5-digit suffix stripped", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('suffix-test', 'pass', 'recover-me', true)");
+  await db.query("SELECT public.create_room('suffix-test', 'pass', 'recover-me', true, NULL::text)");
   const idSecret = crypto.randomBytes(20).toString("hex");
   await db.query("SELECT public.enable_identity_totp('suffix-test', $1, $2)",
     [idSecret, computeIdentityTotp(idSecret)]);
@@ -450,7 +450,7 @@ test("room_has_identity_totp accepts both base name and name with suffix", async
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
-  await db.query("SELECT public.create_room('checkroom', 'pass', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('checkroom', 'pass', 'recovery-pass', true, NULL::text)");
   const idSecret = crypto.randomBytes(20).toString("hex");
   await db.query("SELECT public.enable_identity_totp('checkroom', $1, $2)",
     [idSecret, computeIdentityTotp(idSecret)]);
@@ -470,7 +470,7 @@ test("room_has_identity_totp accepts both base name and name with suffix", async
   assert.equal(suff[0].ok, true, "room_has_identity_totp should accept name with suffix");
 
   // Check a room that doesn't have identity TOTP
-  await db.query("SELECT public.create_room('plain', 'pass', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('plain', 'pass', 'recovery-pass', true, NULL::text)");
   const { rows: plain } = await db.query(
     "SELECT public.room_has_identity_totp('plain') as ok",
   );
@@ -486,7 +486,7 @@ test("room_has_totp (password) handles base + suffix for identity rooms", async 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
-  await db.query("SELECT public.create_room('dualcheck', 'pass', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('dualcheck', 'pass', 'recovery-pass', true, NULL::text)");
 
   // Enable both identity and password TOTP
   const idSecret = crypto.randomBytes(20).toString("hex");
@@ -516,7 +516,7 @@ test("join_room backward compatible: regular rooms without identity TOTP still w
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('regular-room', 'secret', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('regular-room', 'secret', 'recovery-pass', true, NULL::text)");
   await db.query("RESET ROLE");
 
   // Regular join — should return the room ID
@@ -544,7 +544,7 @@ test("join_room rate-limits after 10 failed identity suffix attempts", async () 
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('ratelimit', 'pass', 'recovery-pass', true)");
+  await db.query("SELECT public.create_room('ratelimit', 'pass', 'recovery-pass', true, NULL::text)");
   const idSecret = crypto.randomBytes(20).toString("hex");
   await db.query("SELECT public.enable_identity_totp('ratelimit', $1, $2)",
     [idSecret, computeIdentityTotp(idSecret)]);

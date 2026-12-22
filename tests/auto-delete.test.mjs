@@ -40,7 +40,7 @@ async function setupAdmin(db, adminId, roomName) {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room($1, 'pass', 'test-phrase', true)",
+    "SELECT public.create_room($1, 'pass', 'test-phrase', true, NULL::text)",
     [roomName],
   );
   await db.query("RESET ROLE");
