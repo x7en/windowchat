@@ -27,6 +27,7 @@ interface Invite {
 
 export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [mode, setMode] = useState<"join" | "create">("join");
+  const [joinRoomName, setJoinRoomName] = useState("");
   const [roomId, setRoomId] = useState("");
   const [password, setPassword] = useState("");
   const [recovering, setRecovering] = useState(false);
@@ -36,6 +37,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [hasTotp, setHasTotp] = useState(false);
   const [hasIdentityTotp, setHasIdentityTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
+  const [newRoomId, setNewRoomId] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
   const [encryptionOn, setEncryptionOn] = useState(true);
@@ -73,10 +75,15 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     setInviteText(raw);
     // Parse invite fields in order: Room Name, Room ID, Password, Encryption.
     // "Room ID:" is the join identifier; legacy invites used "Room:" for the same.
+    const nameMatch = /room\s*name\s*:\s*(.+)/i.exec(raw);
     const idMatch = /room\s*id\s*:\s*(.+)/i.exec(raw) ?? /room\s*:\s*(.+)/i.exec(raw);
     const passMatch = /password\s*:\s*(.*)/i.exec(raw);
     const keyMatch = /encryption\s*key\s*:\s*(.+)/i.exec(raw);
 
+    if (nameMatch) {
+      const value = nameMatch[1].trim();
+      if (value) setJoinRoomName(value);
+    }
     if (idMatch) {
       const value = idMatch[1].trim().replace(/\s*\(.*\)\s*$/, "");
       if (value) setRoomId(value);
@@ -175,6 +182,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         newPassword,
         newRecoveryPhrase.trim(),
         encryptionOn,
+        newRoomId.trim() || undefined,
       );
       if (exported) storeRoomKey(id, exported);
       setInvite({
@@ -315,7 +323,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
             <div className="window-body">
               {mode === "join" ? (
                 <form onSubmit={handleJoin}>
-                  <p style={{ marginTop: 0 }}>Type a room ID and password to join the chatroom.</p>
+                  <p style={{ marginTop: 0 }}>Enter the room details to join the chatroom.</p>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="paste-invite">Paste Invite (optional):</label>
                     <textarea
@@ -324,6 +332,18 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       value={inviteText}
                       placeholder="Paste the whole invite block here"
                       onChange={(event) => applyInvitePaste(event.target.value)}
+                    />
+                  </div>
+
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="join-room-name">Room Name:</label>
+                    <input
+                      id="join-room-name"
+                      type="text"
+                      value={joinRoomName}
+                      autoComplete="off"
+                      onChange={(event) => setJoinRoomName(event.target.value)}
+                      placeholder="For reference only (auto-filled from invite)"
                     />
                   </div>
 
@@ -429,6 +449,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        setJoinRoomName("");
                         setPassword("");
                         setRecoveryPhrase("");
                         setJoinKey("");
@@ -443,7 +464,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
               ) : (
                 <form onSubmit={handleCreate}>
                   <p style={{ marginTop: 0 }}>
-                    Name your room. Leave the password blank for an open room.
+                    Create a new room. Leave the password blank for an open room.
                   </p>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-name">Room Name:</label>
@@ -455,6 +476,21 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       onChange={(event) => setRoomName(event.target.value)}
                       required
                     />
+                  </div>
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="new-room-id">Room ID:</label>
+                    <input
+                      id="new-room-id"
+                      type="text"
+                      value={newRoomId}
+                      autoComplete="off"
+                      onChange={(event) => setNewRoomId(event.target.value)}
+                      placeholder="Auto-generated from name if left blank"
+                    />
+                    <p className="win-hint" style={{ margin: "2px 0 0" }}>
+                      The ID others use to join (e.g. game-night). Leave blank to auto-derive from
+                      the room name.
+                    </p>
                   </div>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="new-room-password">Password (optional):</label>

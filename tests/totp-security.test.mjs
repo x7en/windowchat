@@ -163,7 +163,7 @@ test("room_has_totp returns false for a room without TOTP", async () => {
   // Create a room without TOTP
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('test-room', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('test-room', 'pass123', 'recovery-pass', true, NULL::text)",
   );
   const { rows } = await db.query(
     "SELECT public.room_has_totp('test-room') as has_totp",
@@ -179,7 +179,7 @@ test("enable_room_totp stores the secret after code verification", async () => {
 
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('totp-room', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('totp-room', 'pass123', 'recovery-pass', true, NULL::text)",
   );
 
   const secretHex = crypto.randomBytes(20).toString("hex");
@@ -207,7 +207,7 @@ test("enable_room_totp rejects an invalid code", async () => {
 
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('totp-room2', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('totp-room2', 'pass123', 'recovery-pass', true, NULL::text)",
   );
 
   const secretHex = crypto.randomBytes(20).toString("hex");
@@ -234,7 +234,7 @@ test("join_room with TOTP enabled requires a valid code", async () => {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('secure-room', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('secure-room', 'pass123', 'recovery-pass', true, NULL::text)",
   );
   const secretHex = crypto.randomBytes(20).toString("hex");
   const code = computeTotp(secretHex);
@@ -270,7 +270,7 @@ test("disable_room_totp removes the secret after code verification", async () =>
 
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('disable-room', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('disable-room', 'pass123', 'recovery-pass', true, NULL::text)",
   );
   const secretHex = crypto.randomBytes(20).toString("hex");
   const code = computeTotp(secretHex);
@@ -304,7 +304,7 @@ test("a non-admin cannot enable TOTP on a room", async () => {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
   await db.query(
-    "SELECT public.create_room('admin-room', 'pass123', 'recovery-pass', true)",
+    "SELECT public.create_room('admin-room', 'pass123', 'recovery-pass', true, NULL::text)",
   );
   await db.query("RESET ROLE");
 
