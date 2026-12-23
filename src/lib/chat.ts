@@ -214,23 +214,24 @@ export async function sendMessage(input: {
     }
   }
 
-  const { data, error } = await supabase
-    .from("messages")
-    .insert({
-      room_id: input.roomId,
-      sender_name: input.senderName,
-      sender_user_id: input.senderUserId ?? null,
-      content,
-      media_path: input.mediaPath ?? null,
-      media_type: input.mediaType ?? "text",
-      media_encrypted: input.mediaEncrypted ?? null,
-      duration_seconds: input.durationSeconds ?? null,
-      file_name: input.fileName ?? null,
-      file_size: input.fileSize ?? null,
-      sender_signature: senderSignature,
-    })
-    .select("*")
-    .single();
+  // Build the insert row. sender_signature is only included when present
+  // so the insert works even if the column doesn't exist yet (batch 9
+  // not applied) or the column-level grant is missing.
+  const row = {
+    room_id: input.roomId,
+    sender_name: input.senderName,
+    sender_user_id: input.senderUserId ?? null,
+    content,
+    media_path: input.mediaPath ?? null,
+    media_type: input.mediaType ?? "text",
+    media_encrypted: input.mediaEncrypted ?? null,
+    duration_seconds: input.durationSeconds ?? null,
+    file_name: input.fileName ?? null,
+    file_size: input.fileSize ?? null,
+    ...(senderSignature ? { sender_signature: senderSignature } : {}),
+  };
+
+  const { data, error } = await supabase.from("messages").insert(row).select("*").single();
 
   if (error) throw friendlyError(error, "Could not send the message. Please try again.");
   return (data as ChatMessage) ?? null;
