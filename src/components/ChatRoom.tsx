@@ -62,6 +62,7 @@ import {
   kickMember,
   listRoomMembers,
   markRoomRead,
+  verifyRoomPassword,
   type RoomMember,
 } from "@/lib/rooms";
 
@@ -848,9 +849,23 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
     setInvitePwOpen(true);
   }
 
-  function generateInvite() {
+  async function generateInvite() {
     const key = readRoomKey(roomId);
     const pw = invitePwDraft;
+
+    // Verify the password before generating the invite. This prevents
+    // leaking the encryption key in an invite with the wrong password.
+    const roomCode = room?.room_code ?? roomId;
+    const ok = await verifyRoomPassword(roomCode, pw);
+    if (!ok) {
+      setInvitePwOpen(false);
+      setInvitePwDraft("");
+      setWarning(
+        "Incorrect password. The invite was not generated — enter the correct room password to share the encryption key.",
+      );
+      return;
+    }
+
     setInvitePwOpen(false);
     setInvitePwDraft("");
 
