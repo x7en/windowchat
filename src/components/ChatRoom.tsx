@@ -856,7 +856,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
     const lines = [
       `Room Name: ${room?.name ?? roomId}`,
-      `Room ID: ${roomId}`,
+      `Room ID: ${room?.room_code ?? roomId}`,
       pw ? `Password: ${pw}` : "Password: (none)",
       key ? `Encryption Key: ${key}` : "Encryption: Off",
     ];
