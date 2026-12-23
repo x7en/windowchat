@@ -1,3 +1,17 @@
+-- ============================================================================
+-- WARNING: DO NOT REPLAY THIS MIGRATION.
+-- ============================================================================
+-- This legacy migration installs TOTP functions with WRONG digit counts:
+--   verify_totp_code (Key B) uses 6 digits instead of 8.
+--   verify_identity_totp (Key A) uses 8 digits instead of 5.
+--
+-- The correct versions are in the baseline schema
+-- (20270106000000_baseline_schema.sql) and in the fix migration
+-- (20270115000000_fix_totp_digit_counts.sql). If you need to fix a
+-- database that went through this old migration, run the fix migration
+-- instead — never replay this file.
+-- ============================================================================
+--
 -- Batch 7: O-4, O-7, O-8 — POLARIS hardening (no owner decision needed).
 --
 -- O-4: Destructive server functions must refuse to operate on rooms

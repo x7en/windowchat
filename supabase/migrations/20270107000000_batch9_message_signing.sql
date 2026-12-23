@@ -10,6 +10,12 @@
 -- M-7: Message sender signature (ECDSA P-256, SHA-256, base64).
 ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS sender_signature text;
 
+-- Grant INSERT on the new column so authenticated room members can send
+-- signed messages. The baseline's table-level grant covers this, but if a
+-- database has column-level grants (from older migrations), the column
+-- needs its own grant. Safe to run twice.
+GRANT INSERT (sender_signature) ON public.messages TO authenticated;
+
 -- M-8 item 32: Key package distribution signature (admin signs ephemeral
 -- public key + recipient ID so the recipient can verify origin).
 ALTER TABLE public.key_packages ADD COLUMN IF NOT EXISTS distribution_signature text;
