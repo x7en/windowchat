@@ -37,7 +37,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [hasTotp, setHasTotp] = useState(false);
   const [hasIdentityTotp, setHasIdentityTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
-  const [newRoomId, setNewRoomId] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
   const [encryptionOn, setEncryptionOn] = useState(true);
@@ -182,7 +181,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         newPassword,
         newRecoveryPhrase.trim(),
         encryptionOn,
-        newRoomId.trim() || undefined,
       );
       if (exported) storeRoomKey(id, exported);
       setInvite({
@@ -476,20 +474,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       onChange={(event) => setRoomName(event.target.value)}
                       required
                     />
-                  </div>
-                  <div className="field-row-stacked" style={{ width: "100%" }}>
-                    <label htmlFor="new-room-id">Room ID:</label>
-                    <input
-                      id="new-room-id"
-                      type="text"
-                      value={newRoomId}
-                      autoComplete="off"
-                      onChange={(event) => setNewRoomId(event.target.value)}
-                      placeholder="Auto-generated from name if left blank"
-                    />
                     <p className="win-hint" style={{ margin: "2px 0 0" }}>
-                      The ID others use to join (e.g. game-night). Leave blank to auto-derive from
-                      the room name.
+                      The Room ID is generated automatically from this name and shown after
+                      creation.
                     </p>
                   </div>
                   <div className="field-row-stacked" style={{ width: "100%" }}>

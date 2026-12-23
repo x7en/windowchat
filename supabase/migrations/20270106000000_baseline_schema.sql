@@ -1635,11 +1635,10 @@ ALTER TABLE public.rooms ALTER COLUMN room_code SET NOT NULL;
 -- immediately after creation without a second query.
 DROP FUNCTION IF EXISTS public.create_room(text, text, text, boolean);
 CREATE FUNCTION public.create_room(p_name text, p_password text, p_recovery_phrase text,
-  p_encryption_enabled boolean DEFAULT true, p_room_id text DEFAULT NULL) RETURNS jsonb
+  p_encryption_enabled boolean DEFAULT true) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
-  v_raw text := COALESCE(NULLIF(trim(p_room_id), ''), trim(p_name));
-  v_id text := trim(both '-' from lower(regexp_replace(trim(v_raw), '[^a-zA-Z0-9]+', '-', 'g')));
+  v_id text := trim(both '-' from lower(regexp_replace(trim(p_name), '[^a-zA-Z0-9]+', '-', 'g')));
   v_code text;
   attempt integer;
   i integer;
@@ -1675,8 +1674,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_room(text, text, text, boolean, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_room(text, text, text, boolean, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_room(text, text, text, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_room(text, text, text, boolean) TO authenticated;
 
 -- ── 5. Recreate rooms_public view to include room_code ─────────────
 -- CREATE OR REPLACE VIEW can only append new columns at the end (it
