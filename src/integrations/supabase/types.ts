@@ -579,6 +579,14 @@ export type Database = {
           banned_at: string
         }[]
       }
+      resolve_room_by_code: {
+        Args: { p_code: string }
+        Returns: string
+      }
+      verify_room_password: {
+        Args: { p_room_id: string; p_password: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

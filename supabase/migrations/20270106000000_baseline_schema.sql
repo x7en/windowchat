@@ -3702,6 +3702,26 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.resolve_room_by_code(text) TO anon, authenticated;
 
+-- ── verify_room_password: lightweight password check (no side effects) ─
+CREATE OR REPLACE FUNCTION public.verify_room_password(p_room_id text, p_password text)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_actual_id text;
+  v_hash text;
+BEGIN
+  v_actual_id := public.resolve_room_by_code(p_room_id);
+  IF v_actual_id IS NULL THEN
+    v_actual_id := trim(both '-' from lower(regexp_replace(trim(p_room_id), '[^a-zA-Z0-9]+', '-', 'g')));
+  END IF;
+  SELECT password_hash INTO v_hash FROM public.rooms WHERE id = v_actual_id;
+  IF NOT FOUND THEN RETURN false; END IF;
+  IF v_hash IS NULL THEN RETURN true; END IF;
+  RETURN extensions.crypt(p_password, v_hash) = v_hash;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.verify_room_password(text, text) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.reclaim_admin(p_room_id text, p_recovery_phrase text, p_totp_code text DEFAULT NULL)
 RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

@@ -57,6 +57,15 @@ export async function joinRoom(
   return data as string | null;
 }
 
+export async function verifyRoomPassword(roomId: string, password: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("verify_room_password", {
+    p_room_id: roomId,
+    p_password: password,
+  });
+  if (error) return false;
+  return Boolean(data);
+}
+
 export async function reclaimAdmin(
   roomId: string,
   recoveryPhrase: string,
