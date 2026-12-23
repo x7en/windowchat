@@ -534,9 +534,12 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
               {myRooms.length > 0 ? (
                 <>
                   <p style={{ marginBottom: 4 }}>My Rooms:</p>
-                  <ul className="tree-view" style={{ maxHeight: 120, overflowY: "auto" }}>
+                  <ul
+                    className="tree-view"
+                    style={{ maxHeight: 120, overflowY: "auto", padding: 4 }}
+                  >
                     {myRooms.map((room) => (
-                      <li key={room.id}>
+                      <li key={room.id} style={{ padding: "2px 4px" }}>
                         <button
                           type="button"
                           className="win-link"
