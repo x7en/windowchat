@@ -355,27 +355,6 @@ export type Database = {
         }
         Relationships: []
       }
-      captcha_verifications: {
-        Row: {
-          token_hash: string
-          verified_at: string
-          ip_address: string | null
-          used: boolean
-        }
-        Insert: {
-          token_hash: string
-          verified_at?: string
-          ip_address?: string | null
-          used?: boolean
-        }
-        Update: {
-          token_hash?: string
-          verified_at?: string
-          ip_address?: string | null
-          used?: boolean
-        }
-        Relationships: []
-      }
     }
     Views: {
       rooms_public: {

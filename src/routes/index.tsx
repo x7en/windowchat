@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { CaptchaGate } from "@/components/CaptchaGate";
 import { ChatRoom } from "@/components/ChatRoom";
 import { LoginModal } from "@/components/LoginModal";
 import { PolarisDashboard } from "@/components/PolarisDashboard";
 import { ScreenNameDialog } from "@/components/ScreenNameDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { isCaptchaEnabled } from "@/lib/captcha";
 import { ensureAnonSession, getRoom, isRoomMember, isSiteAdminRoom } from "@/lib/rooms";
 
 const ROOM_KEY = "retro-chat-room";
@@ -43,9 +41,6 @@ function Index() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [siteAdmin, setSiteAdmin] = useState(false);
   const [roomDisplayName, setRoomDisplayName] = useState("");
-  // M-4: CAPTCHA gate before anonymous session creation.
-  const [captchaPending, setCaptchaPending] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
   // Start a session, then trust a remembered room only if this session is
   // still a member of it. A replaced anonymous session keeps the handle but
@@ -54,8 +49,7 @@ function Index() {
     let active = true;
 
     async function restore() {
-      // Check for an existing session first — if we already have one,
-      // skip the CAPTCHA gate entirely.
+      // Check for an existing session first.
       const { data: existing } = await supabase.auth.getSession();
       if (existing.session?.user?.id) {
         if (!active) return;
@@ -63,13 +57,7 @@ function Index() {
         return;
       }
 
-      // No existing session — check if CAPTCHA is required.
-      if (isCaptchaEnabled() && !captchaToken) {
-        if (active) setCaptchaPending(true);
-        return; // Wait for CAPTCHA completion before creating session.
-      }
-
-      // CAPTCHA verified (or not required) — create the anonymous session.
+      // No existing session — create an anonymous session.
       let id: string | null = null;
       try {
         id = await ensureAnonSession();
@@ -117,20 +105,7 @@ function Index() {
     return () => {
       active = false;
     };
-  }, [captchaToken]);
-
-  if (captchaPending && !captchaToken) {
-    return (
-      <div className="desktop">
-        <CaptchaGate
-          onVerified={() => {
-            setCaptchaPending(false);
-            setCaptchaToken("verified");
-          }}
-        />
-      </div>
-    );
-  }
+  }, []);
 
   if (!ready) {
     return <div className="desktop" />;

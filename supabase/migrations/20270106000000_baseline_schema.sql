@@ -3658,17 +3658,6 @@ $$;
 REVOKE ALL ON FUNCTION public.can_create_anon_session() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_create_anon_session() TO authenticated;
 
--- ── CAPTCHA verification table (M-4) ─────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.captcha_verifications (
-  token_hash text PRIMARY KEY,
-  verified_at timestamptz NOT NULL DEFAULT now(),
-  ip_address inet,
-  used boolean NOT NULL DEFAULT false
-);
-ALTER TABLE public.captcha_verifications ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.captcha_verifications FROM PUBLIC, anon, authenticated;
-GRANT ALL ON public.captcha_verifications TO service_role;
-
 -- ── Update kick_room_member to also ban IP (item 33) ─────────────────
 CREATE OR REPLACE FUNCTION public.kick_room_member(p_room_id text, p_user_id uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
