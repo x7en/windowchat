@@ -21,6 +21,7 @@ interface LoginModalProps {
 interface Invite {
   roomName: string;
   roomId: string;
+  roomCode: string;
   password: string;
   encryptionKey: string | null;
 }
@@ -176,7 +177,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     setBusy(true);
     try {
       const exported = encryptionOn ? (await generateRoomKey()).exported : null;
-      const { id } = await createRoom(
+      const { id, roomCode } = await createRoom(
         roomName.trim(),
         newPassword,
         newRecoveryPhrase.trim(),
@@ -186,6 +187,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       setInvite({
         roomName: roomName.trim(),
         roomId: id,
+        roomCode,
         password: newPassword,
         encryptionKey: exported,
       });
@@ -199,7 +201,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   if (invite) {
     const inviteBlock = [
       `Room Name: ${invite.roomName}`,
-      `Room ID: ${invite.roomId}`,
+      `Room ID: ${invite.roomCode}`,
       invite.password ? `Password: ${invite.password}` : "Password: (none)",
       invite.encryptionKey ? `Encryption Key: ${invite.encryptionKey}` : "Encryption: Off",
     ].join("\n");
@@ -222,7 +224,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                 <strong>Room Name:</strong> {invite.roomName}
               </p>
               <p style={{ margin: 0 }}>
-                <strong>Room ID:</strong> {invite.roomId}
+                <strong>Room ID:</strong> {invite.roomCode}
               </p>
               <p style={{ margin: 0 }}>
                 <strong>Password:</strong> {invite.password || "(none)"}

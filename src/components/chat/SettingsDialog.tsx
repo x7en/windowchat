@@ -38,9 +38,9 @@ export function SettingsDialog({
           </div>
         </div>
         <div className="window-body">
-          {/* Room Code — admin tracking identifier, not for joining */}
+          {/* Room ID — the server-generated code used to join this room */}
           <div className="sunken-panel" style={{ padding: 8, marginBottom: 8 }}>
-            <strong>Room Code</strong>
+            <strong>Room ID</strong>
             <div className="field-row" style={{ alignItems: "center", gap: 8, marginTop: 4 }}>
               <strong style={{ fontSize: 15, letterSpacing: 1 }}>{room?.room_code ?? "—"}</strong>
               {room?.room_code ? (
@@ -56,7 +56,7 @@ export function SettingsDialog({
             </div>
             {!room?.room_code ? (
               <p className="win-hint" style={{ margin: "4px 0 0", fontStyle: "italic" }}>
-                Room code not available. If you created this room before the latest update, run the
+                Room ID not available. If you created this room before the latest update, run the
                 room_code migration in your Supabase SQL editor to backfill it.
               </p>
             ) : null}
