@@ -542,7 +542,8 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                           className="win-link"
                           onClick={() => openRoom(room.id)}
                         >
-                          {room.name} ({room.id}){room.unread ? ` [${room.unread} new]` : ""}
+                          {room.name}
+                          {room.unread ? ` [${room.unread} new]` : ""}
                         </button>
                       </li>
                     ))}
