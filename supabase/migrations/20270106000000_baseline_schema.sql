@@ -6,11 +6,11 @@
 -- B-4 refactor. It replaces the 25 individual migration files that have
 -- been moved to supabase/legacy-migrations/.
 --
--- SAFETY: This migration only runs on FRESH databases (empty DBs). The
--- live database already has all these objects — applying this baseline
--- to the live DB would be a no-op because every statement is idempotent
--- (CREATE TABLE IF NOT EXISTS, CREATE OR REPLACE FUNCTION, etc.) or
--- guarded by existence checks.
+-- SAFETY: This migration is for FRESH databases (empty DBs) only. Do NOT
+-- run it on the live database — it contains CREATE TABLE statements that
+-- will fail with "relation already exists" if the objects are already there.
+-- To change the live database, add a new dated migration in
+-- supabase/migrations/ instead.
 --
 -- The original migrations are preserved in supabase/legacy-migrations/
 -- for audit/history purposes.
