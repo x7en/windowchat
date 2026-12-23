@@ -31,14 +31,12 @@ export async function createRoom(
   password: string,
   recoveryPhrase: string,
   encryptionEnabled: boolean,
-  roomId?: string,
 ): Promise<{ id: string; roomCode: string }> {
   const { data, error } = await supabase.rpc("create_room", {
     p_name: name,
     p_password: password,
     p_recovery_phrase: recoveryPhrase,
     p_encryption_enabled: encryptionEnabled,
-    p_room_id: roomId ?? null,
   });
   if (error) throw friendlyError(error, "Something went wrong. Please try again.");
   if (!data) throw new Error("The room could not be created.");

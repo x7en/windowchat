@@ -83,7 +83,7 @@ test("create_room returns jsonb with id and room_code", async () => {
   await db.query("SET ROLE authenticated");
 
   const { rows } = await db.query(
-    "SELECT public.create_room('Test Room', 'secret', 'recovery-phrase', true, NULL::text) AS result",
+    "SELECT public.create_room('Test Room', 'secret', 'recovery-phrase', true) AS result",
   );
   const result = rows[0].result;
   assert.equal(result.id, "test-room", "create_room should return the slugified id");
@@ -101,7 +101,7 @@ test("room_code is stored in the rooms table", async () => {
   await db.query("SET ROLE authenticated");
 
   const { rows } = await db.query(
-    "SELECT public.create_room('My Room', 'pass', 'recovery-phrase', true, NULL::text) AS result",
+    "SELECT public.create_room('My Room', 'pass', 'recovery-phrase', true) AS result",
   );
   const code = rows[0].result.room_code;
 
@@ -124,7 +124,7 @@ test("room_code is unique across rooms", async () => {
   const codes = [];
   for (let i = 0; i < 10; i++) {
     const { rows } = await db.query(
-      `SELECT public.create_room('Room ${i}', 'pass', 'recovery-phrase', true, NULL::text) AS result`,
+      `SELECT public.create_room('Room ${i}', 'pass', 'recovery-phrase', true) AS result`,
     );
     codes.push(rows[0].result.room_code);
   }
@@ -145,7 +145,7 @@ test("room_code uses only unambiguous characters (no I, O, 0, 1)", async () => {
   const validChars = /^[A-HJ-NP-Z2-9]+$/;
   for (let i = 0; i < 20; i++) {
     const { rows } = await db.query(
-      `SELECT public.create_room('Ambig ${i}', 'pass', 'recovery-phrase', true, NULL::text) AS result`,
+      `SELECT public.create_room('Ambig ${i}', 'pass', 'recovery-phrase', true) AS result`,
     );
     const code = rows[0].result.room_code;
     assert.match(
@@ -166,7 +166,7 @@ test("rooms_public view includes room_code", async () => {
   await db.query("SET ROLE authenticated");
 
   const { rows } = await db.query(
-    "SELECT public.create_room('View Test', 'pass', 'recovery-phrase', true, NULL::text) AS result",
+    "SELECT public.create_room('View Test', 'pass', 'recovery-phrase', true) AS result",
   );
   const expectedCode = rows[0].result.room_code;
 
@@ -187,7 +187,7 @@ test("site_admin_list_rooms includes room_code", async () => {
   // Admin creates and joins the admin room
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('ops', 'admin-pass', 'admin-recovery', true, NULL::text)");
+  await db.query("SELECT public.create_room('ops', 'admin-pass', 'admin-recovery', true)");
   await db.query("RESET ROLE");
 
   // Flag the room as site admin (database owner only — like the baseline test)
@@ -197,7 +197,7 @@ test("site_admin_list_rooms includes room_code", async () => {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
   const { rows } = await db.query(
-    "SELECT public.create_room('Regular Room', 'pass', 'recovery-phrase', true, NULL::text) AS result",
+    "SELECT public.create_room('Regular Room', 'pass', 'recovery-phrase', true) AS result",
   );
   const expectedCode = rows[0].result.room_code;
   await db.query("RESET ROLE");
@@ -223,7 +223,7 @@ test("room_code can be used to flag a room as admin", async () => {
   await db.query("SET ROLE authenticated");
 
   const { rows } = await db.query(
-    "SELECT public.create_room('Polaris', 'pass', 'recovery-phrase', true, NULL::text) AS result",
+    "SELECT public.create_room('Polaris', 'pass', 'recovery-phrase', true) AS result",
   );
   const code = rows[0].result.room_code;
   await db.query("RESET ROLE");
@@ -248,7 +248,7 @@ test("set_room_recovery_phrase lets admin set a new recovery phrase", async () =
   // Admin creates a room
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('recovery-test', 'pass', 'original-phrase', true, NULL::text)");
+  await db.query("SELECT public.create_room('recovery-test', 'pass', 'original-phrase', true)");
   await db.query("RESET ROLE");
 
   // Admin sets a new recovery phrase
@@ -284,7 +284,7 @@ test("set_room_recovery_phrase rejects short phrases", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('short-test', 'pass', 'original-phrase', true, NULL::text)");
+  await db.query("SELECT public.create_room('short-test', 'pass', 'original-phrase', true)");
 
   const { rows } = await db.query(
     "SELECT public.set_room_recovery_phrase('short-test', 'short') as ok",
@@ -302,7 +302,7 @@ test("set_room_recovery_phrase rejects non-admins", async () => {
 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
-  await db.query("SELECT public.create_room('nonadmin-test', 'pass', 'original-phrase', true, NULL::text)");
+  await db.query("SELECT public.create_room('nonadmin-test', 'pass', 'original-phrase', true)");
   await db.query("RESET ROLE");
 
   await setCurrentUser(db, otherId);
