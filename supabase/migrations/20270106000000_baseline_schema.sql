@@ -2268,7 +2268,7 @@ CREATE TABLE IF NOT EXISTS public.site_admin_audit (
 ALTER TABLE public.site_admin_audit ENABLE ROW LEVEL SECURITY;
 CREATE POLICY site_admin_audit_select ON public.site_admin_audit
   FOR SELECT TO authenticated USING (public.is_site_admin_user());
-REVOKE ALL ON public.site_admin_audit FROM PUBLIC, anon;
+REVOKE ALL ON public.site_admin_audit FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.site_admin_audit TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -2996,7 +2996,7 @@ CREATE POLICY recovery_codes_admin_delete ON public.polaris_recovery_codes
   FOR DELETE TO authenticated USING (
     EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = room_id AND r.admin_user_id = auth.uid())
   );
-REVOKE ALL ON public.polaris_recovery_codes FROM PUBLIC, anon;
+REVOKE ALL ON public.polaris_recovery_codes FROM PUBLIC, anon, authenticated;
 GRANT SELECT, DELETE ON public.polaris_recovery_codes TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -3016,7 +3016,7 @@ CREATE POLICY recovery_alerts_admin_select ON public.polaris_recovery_alerts
   FOR SELECT TO authenticated USING (
     EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = room_id AND r.admin_user_id = auth.uid())
   );
-REVOKE ALL ON public.polaris_recovery_alerts FROM PUBLIC, anon;
+REVOKE ALL ON public.polaris_recovery_alerts FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.polaris_recovery_alerts TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
@@ -3041,7 +3041,7 @@ CREATE TABLE IF NOT EXISTS public.polaris_admin_sessions (
 ALTER TABLE public.polaris_admin_sessions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY admin_sessions_self ON public.polaris_admin_sessions
   FOR ALL TO authenticated USING (user_id = auth.uid());
-REVOKE ALL ON public.polaris_admin_sessions FROM PUBLIC, anon;
+REVOKE ALL ON public.polaris_admin_sessions FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.polaris_admin_sessions TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
