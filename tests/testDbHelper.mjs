@@ -59,6 +59,19 @@ export async function createTestDb() {
     GRANT SELECT ON storage.buckets TO authenticated;
     GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), storage.foldername(text) TO authenticated, service_role;
+
+    -- D3: Simulate Supabase's default privileges so tests can catch grant
+    -- mistakes. In a real Supabase project, these defaults give ALL
+    -- privileges to anon/authenticated/service_role on every new table,
+    -- function and sequence. The baseline's explicit REVOKE/GRANT statements
+    -- then strip the excess. Without this, tests run as the table owner and
+    -- cannot see missing REVOKEs (that is how F2 got through).
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON TABLES TO anon, authenticated, service_role;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
   `);
 
   for (const file of MIGRATIONS) {
