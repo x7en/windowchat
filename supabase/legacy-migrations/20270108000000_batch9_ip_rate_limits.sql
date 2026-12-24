@@ -1,3 +1,17 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- ⚠️  DO NOT REPLAY — LEGACY MIGRATION (already in baseline_schema.sql)
+-- ════════════════════════════════════════════════════════════════════════════
+-- Everything in this file (tables, indexes, policies, functions, the join_room
+-- rewrite) is already present in supabase/migrations/20270106000000_baseline_schema.sql.
+--
+-- Additionally, this file creates a captcha_verifications table that was
+-- removed in migration 20270116 (CAPTCHA removal). Running this on a fresh
+-- database would recreate an unwanted table and fail on duplicate indexes.
+--
+-- Running this on a fresh database built from the baseline is unnecessary.
+-- Running it on the live database is unnecessary (already applied).
+-- ════════════════════════════════════════════════════════════════════════════
+--
 -- Batch 9: M-4 / M-10 — IP-based rate limiting, IP bans, CAPTCHA support.
 --
 -- Autopsy items addressed:

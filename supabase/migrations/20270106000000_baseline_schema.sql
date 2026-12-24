@@ -2733,6 +2733,11 @@ GRANT INSERT (
   duration_seconds
 ) ON public.messages TO authenticated;
 
+-- A5: Grant INSERT on sender_signature so authenticated room members can
+-- send signed messages (M-7). This MUST come after the main INSERT grant
+-- above, because the REVOKE INSERT just above it wipes earlier column grants.
+GRANT INSERT (sender_signature) ON public.messages TO authenticated;
+
 -- Keep SELECT on all columns (members need to read announcements).
 GRANT SELECT ON public.messages TO authenticated;
 
