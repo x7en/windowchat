@@ -181,13 +181,22 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
 
   // Ensure the current user has an ECDH key pair (for receiving distributed keys)
   // and an ECDSA signing key pair (for message integrity — M-7).
+  // A6 fix: surface key-setup errors on screen instead of silently swallowing
+  // them. A swallowed error from the legacy ECDH migration leaves the user
+  // unable to chat with no visible explanation.
   const [signingKey, setSigningKey] = useState<CryptoKey | null>(null);
+  const [keySetupError, setKeySetupError] = useState<string | null>(null);
   useEffect(() => {
     if (!userId) return;
-    ensureUserKeyPair(userId).catch(() => undefined);
+    setKeySetupError(null);
+    ensureUserKeyPair(userId).catch((err) => {
+      setKeySetupError(err instanceof Error ? err.message : "Could not set up encryption keys.");
+    });
     ensureUserSigningKey(userId)
       .then((key) => setSigningKey(key))
-      .catch(() => undefined);
+      .catch((err) => {
+        setKeySetupError(err instanceof Error ? err.message : "Could not set up signing keys.");
+      });
   }, [userId]);
 
   // Presence ping — update last_seen_at every 30 seconds while the chat is open.
@@ -1068,6 +1077,20 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
         {minimized ? null : (
           <div className="window-body win-chat-body">
             <div className="win-msg-wrap">
+              {keySetupError ? (
+                <p
+                  className="win-hint"
+                  style={{
+                    color: "#a00",
+                    background: "#fff0f0",
+                    border: "1px solid #e8c8c8",
+                    padding: "4px 8px",
+                    margin: "0 0 4px",
+                  }}
+                >
+                  {keySetupError}
+                </p>
+              ) : null}
               <div className="win-msg-list sunken-panel" ref={listRef} onScroll={handleScroll}>
                 {hasOlder ? (
                   <p className="win-hint" style={{ textAlign: "center" }}>

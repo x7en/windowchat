@@ -1,3 +1,17 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- ⚠️  DO NOT REPLAY — LEGACY MIGRATION (already in baseline_schema.sql)
+-- ════════════════════════════════════════════════════════════════════════════
+-- Everything in this file (columns, grants, the distribute_key_packages function)
+-- is already present in supabase/migrations/20270106000000_baseline_schema.sql.
+--
+-- The only exception was the GRANT INSERT (sender_signature), which was missing
+-- from the baseline. That grant has now been added to the baseline directly
+-- (A5 fix), so this file is fully superseded.
+--
+-- Running this on a fresh database built from the baseline is unnecessary.
+-- Running it on the live database is unnecessary (already applied).
+-- ════════════════════════════════════════════════════════════════════════════
+--
 -- Batch 9: M-7 message signing + M-8 key verification.
 --
 -- M-7: Add sender_signature column to messages so recipients can verify

@@ -125,10 +125,13 @@ export async function ensureUserKeyPair(userId: string): Promise<CryptoKey> {
       return privateKey;
     } catch (err) {
       // A6 fix: never silently create a new identity on error.
+      // A6 fix: do NOT instruct users to wipe browser storage — that would
+      // also erase room encryption keys kept in localStorage. The ECDH
+      // key is the user's identity; regenerating it requires the owner's OK.
       throw new Error(
         `Failed to migrate legacy ECDH key to IndexedDB: ${
           err instanceof Error ? err.message : "unknown error"
-        }. Clear browser data and reload to generate a new key pair.`,
+        }. Please reload the page to retry. If the error persists, contact support.`,
       );
     }
   }
@@ -189,12 +192,18 @@ export async function ensureUserSigningKey(userId: string): Promise<CryptoKey> {
   }
 
   if (stored && !storedPub) {
-    // Private key exists but public key was lost from localStorage.
-    // Can't recover the public key from a non-extractable private key.
-    throw new Error(
-      "Signing private key exists but the public key is missing. " +
-        "Clear browser data and reload to generate a new key pair.",
-    );
+    // A6 fix: The private signing key exists but the public key was lost from
+    // localStorage. The private key is non-extractable, so we cannot recover
+    // the public key from it. Instead of throwing (which blocks admin key
+    // distribution in keyDistribution.ts), generate a NEW signing pair and
+    // upload it. This is safe because:
+    //   - Signing protects nothing today (signature tick marks were removed
+    //     in PR #71, so nothing checks signatures).
+    //   - A new signing key only means old messages can't be verified — but
+    //     nothing verifies them anyway.
+    //   - This unblocks the admin key distribution flow.
+    // We do NOT touch the ECDH identity key — that requires the owner's OK.
+    // Fall through to the generation path below.
   }
 
   // Generate a new P-256 ECDSA key pair (non-extractable).
@@ -210,19 +219,15 @@ export async function ensureUserSigningKey(userId: string): Promise<CryptoKey> {
   await putKey(`${PRIV_ECDSA_PREFIX}${userId}`, privateKey);
   localStorage.setItem(`${PUB_ECDSA_PREFIX}${userId}`, pubBase64);
 
-  // A6 fix: use update (the row should exist — ECDH key is set up first).
-  // If no row exists, ensureUserKeyPair must be called first.
-  const { error, count } = await supabase
+  // A6 fix: removed the dead `count === 0` check. No `{ count: 'exact' }`
+  // is requested in the options, so `count` is always null and the check
+  // can never fire. The error from Supabase is still surfaced if the update
+  // fails.
+  const { error } = await supabase
     .from("user_public_keys")
     .update({ signing_public_key: pubBase64 })
     .eq("user_id", userId);
   if (error) throw new Error(`Could not store signing key: ${error.message}`);
-  if (count === 0) {
-    throw new Error(
-      "Could not store signing key: no public key row found. " +
-        "Ensure your ECDH key is set up first.",
-    );
-  }
 
   return privateKey;
 }
