@@ -153,7 +153,6 @@ export type Database = {
           last_read_at: string
           room_id: string
           user_id: string
-          join_ip: string | null
         }
         Insert: {
           id?: string
@@ -161,7 +160,6 @@ export type Database = {
           last_read_at?: string
           room_id: string
           user_id: string
-          join_ip?: string | null
         }
         Update: {
           id?: string
@@ -169,7 +167,6 @@ export type Database = {
           last_read_at?: string
           room_id?: string
           user_id?: string
-          join_ip?: string | null
         }
         Relationships: [
           {
@@ -319,37 +316,40 @@ export type Database = {
       room_ip_bans: {
         Row: {
           room_id: string
-          ip_address: string
+          ip_hash: string
           banned_at: string
+          expires_at: string
         }
         Insert: {
           room_id: string
-          ip_address: string
+          ip_hash: string
           banned_at?: string
+          expires_at?: string
         }
         Update: {
           room_id?: string
-          ip_address?: string
+          ip_hash?: string
           banned_at?: string
+          expires_at?: string
         }
         Relationships: []
       }
       ip_rate_limits: {
         Row: {
           id: string
-          ip_address: string
+          ip_hash: string
           action: string
           attempted_at: string
         }
         Insert: {
           id?: string
-          ip_address: string
+          ip_hash: string
           action: string
           attempted_at?: string
         }
         Update: {
           id?: string
-          ip_address?: string
+          ip_hash?: string
           action?: string
           attempted_at?: string
         }
@@ -548,14 +548,15 @@ export type Database = {
         Returns: string
       }
       unban_room_ip: {
-        Args: { p_room_id: string; p_ip_address: string }
+        Args: { p_room_id: string; p_ip_hash: string }
         Returns: boolean
       }
       admin_list_ip_bans: {
         Args: { p_room_id: string }
         Returns: {
-          ip_address: string
+          ip_hash: string
           banned_at: string
+          expires_at: string
         }[]
       }
       resolve_room_by_code: {
