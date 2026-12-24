@@ -1,4 +1,3 @@
-import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { isServer } from "@tanstack/router-core/isServer";
 import { routeTree } from "./routeTree.gen";
@@ -28,11 +27,8 @@ function getNonce(): string | undefined {
 }
 
 export const getRouter = () => {
-  const queryClient = new QueryClient();
-
   const router = createRouter({
     routeTree,
-    context: { queryClient },
     ssr: { nonce: getNonce() },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
