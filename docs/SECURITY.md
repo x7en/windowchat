@@ -1,6 +1,6 @@
 # Security Overview
 
-Last updated: 2026-12-31. This document supersedes the older
+Last updated: 2026-12-12 (PR #85). This document supersedes the older
 `SECURITY-TODO.md` and `SECURITY-RISK-LOG.md` (now deleted). For
 historical audit context, see `docs/AUTOPSY-500.md`.
 
@@ -83,27 +83,41 @@ and Permissions-Policy headers on every SSR response.
 
 ## Realtime
 
-- Presence and broadcast channels are marked `private: true` (M-6).
-  **Action needed:** enable Realtime Authorization in the Supabase
-  dashboard so the `private` flag is enforced. Until then, the channel
-  is still public — the flag is a no-op without dashboard-side RLS on
-  the `realtime.messages` table.
+- Presence and broadcast channels do **not** use `private: true`.
+  The flag was removed (D5) because no RLS policies exist on
+  `realtime.messages`. With the flag set and no policies, enabling
+  Realtime Authorization in the Supabase dashboard would block live
+  updates. **Do not enable Realtime Authorization** until policies are
+  written and tested. Re-add `private: true` at that point.
 
-## Remaining items (deferred)
+## Enforcement status
 
-These require owner decisions or are in later batches:
+Each protection is one of: **enforced by server**, **on screen only**, or
+**not done**. Items marked "on screen only" have UI that promises the
+protection, but the server does not enforce it.
 
-- **H-4** — POLARIS recovery codes (Part F decision 4: delay, notification, offline codes).
-- **O-2** — POLARIS authority after Log Off (server-side session timeout).
-- **O-3** — Step-up auth for destructive actions (Part F decision 5).
-- **L-2** — Live DB has functions not in any migration (needs `db dump`).
-- **L-10** — EXIF stripping for PDF/Office files.
+| Protection | Status | Notes |
+| --- | --- | --- |
+| Encryption lock (H-3) | Enforced by server | DB trigger + revoked RPC |
+| Storage DELETE (H-2) | Enforced by server | RLS policy |
+| Announcement forgery (M-3) | Enforced by server | Column-level INSERT grant |
+| One-time code replay (O-8) | Enforced by server | `verify_totp_code` records accepted step |
+| IP privacy (F5) | Enforced by server | C1: no `join_ip` column, salted hashes only |
+| Room code + Key A (F14) | Enforced by server | E1: room code requires suffix for Key A rooms |
+| Password guessing (F15) | Enforced by server | E2: `verify_room_password` member-only, rate-limited |
+| Step-up auth (O-3) | On screen only | Server does not enforce. Batch B. |
+| Log Off / timeouts (O-2) | On screen only | `end_admin_session` does not revoke access. Batch B. |
+| Recovery codes (H-4) | Not done | Codes burn but recover nothing. Batch B. |
+| Message signatures (M-7) | Sent but unchecked | Tick marks removed in PR #71. Owner decision. |
+| Realtime authorization (M-6) | Not done | `private: true` removed (D5). Needs RLS policies first. |
 
-### Batch 9 — COMPLETED (M-4, M-7, M-8, M-10)
+### Batch 9 — message signing, IP rate limits (partly revised)
 
-- **M-7** — Message sender authentication: ECDSA P-256 signatures on every
-  encrypted message. The `sender_signature` column stores a signature over the
-  ciphertext, verifiable against the sender's `signing_public_key`.
+- **M-7** — Message sender authentication: ECDSA P-256 signatures are
+  **still sent** on every encrypted message. However, the signature
+  verification tick marks were removed in PR #71, so **nothing checks
+  signatures today**. Signing without checking adds code and risk but
+  no protection. The owner's separate decision (A2): keep or remove.
 - **M-8** — Key verification: (a) Private keys stored as non-extractable
   `CryptoKey` objects in IndexedDB (not extractable base64 in localStorage).
   (b) Each user has an ECDSA signing key pair alongside their ECDH key pair.
@@ -114,12 +128,12 @@ These require owner decisions or are in later batches:
 - **M-10** — IP-based rate limiting: `get_client_ip()` extracts the client IP
   from Supabase request headers; `check_ip_rate_limit()` enforces per-IP
   limits on `join_room` (15/10min) and anonymous session creation (5/15min).
-  Addresses item 14 (per-UUID limits bypassed by new anonymous sessions).
-- **M-4** — CAPTCHA gate: Cloudflare Turnstile integration with server-side
-  verification via `verify-captcha` Edge Function. The `captcha_verifications`
-  table prevents token replay. Fail-open when `VITE_TURNSTILE_SITE_KEY` is not
-  set (development); set the env var to enable in production.
-- **Item 33** — Ban bypass: `room_ip_bans` table records banned IPs.
-  `kick_room_member` now also bans the user's last known join IP.
-  `join_room` checks IP bans alongside user_id bans. `room_members.join_ip`
-  records the IP used at join time.
+  **C1 revision:** IPs are now stored only as salted SHA-256 hashes, not
+  plaintext. The `join_ip` column on `room_members` has been dropped. Rate-
+  limit rows are deleted after 15 minutes. IP ban hashes expire after 7 days.
+  `check_ip_rate_limit` is not callable by browsers (only internally by
+  `join_room`). Addresses item 14 (per-UUID limits bypassed by new anonymous
+  sessions).
+- **M-4** — CAPTCHA: **removed** in PR #81. The owner does not want a
+  third-party CAPTCHA. The Edge Function, client components, CSS, and
+  `captcha_verifications` table are all gone.
