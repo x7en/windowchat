@@ -88,11 +88,12 @@ export const siteAdminInactiveCount = createServerFn({ method: "POST" })
 // then the admin must confirm before any deletion happens.
 export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { days?: number; dryRun?: boolean }) =>
+  .validator((data: { days?: number; dryRun?: boolean; sessionId?: string }) =>
     z
       .object({
         days: z.number().int().min(30).max(3650).default(90),
         dryRun: z.boolean().default(true),
+        sessionId: z.string().uuid().optional(),
       })
       .parse(data),
   )
@@ -102,6 +103,7 @@ export const siteAdminCleanupInactive = createServerFn({ method: "POST" })
     const { data: result, error } = await context.supabase.rpc("cleanup_inactive_users", {
       p_days: data.days,
       p_dry_run: data.dryRun,
+      p_session_id: data.sessionId ?? null,
     });
     if (error) throw friendlyError(error, "Something went wrong. Please try again.");
     const row = (result ?? [])[0] ?? {};
