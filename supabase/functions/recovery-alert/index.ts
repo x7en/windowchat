@@ -49,10 +49,9 @@ Deno.serve(async (req: Request) => {
     payload = await req.json();
   } catch {
     // Not JSON — might be a direct invocation for testing.
-    return new Response(
-      JSON.stringify({ ok: true, message: "recovery-alert function is live" }),
-      { headers: { "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ ok: true, message: "recovery-alert function is live" }), {
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   const alert = payload.record;
@@ -72,7 +71,7 @@ Deno.serve(async (req: Request) => {
   const completesAt = alert.completes_at;
   const createdAt = alert.created_at;
 
-  let subject = `[WindowChat] ${method} used on room ${roomId}`;
+  const subject = `[WindowChat] ${method} used on room ${roomId}`;
   let body = `A recovery attempt was made on room "${roomId}".\n\n`;
   body += `Method: ${method}\n`;
   body += `Status: ${status}\n`;
@@ -93,10 +92,9 @@ Deno.serve(async (req: Request) => {
     console.log(`  Status: ${status}`);
     console.log(`  Time: ${createdAt}`);
     console.log(`  Completes at: ${completesAt ?? "N/A"}`);
-    return new Response(
-      JSON.stringify({ ok: true, message: "alert logged (no email secrets)" }),
-      { headers: { "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ ok: true, message: "alert logged (no email secrets)" }), {
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   // Send the email via Resend.
@@ -118,21 +116,20 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error("[recovery-alert] Resend API error:", errorText);
-      return new Response(
-        JSON.stringify({ ok: false, error: "email send failed" }),
-        { status: 500, headers: { "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ ok: false, error: "email send failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
-    return new Response(
-      JSON.stringify({ ok: true, message: "alert email sent" }),
-      { headers: { "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ ok: true, message: "alert email sent" }), {
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (err) {
     console.error("[recovery-alert] Failed to send email:", err);
-    return new Response(
-      JSON.stringify({ ok: false, error: "email send failed" }),
-      { status: 500, headers: { "Content-Type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ ok: false, error: "email send failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 });
