@@ -110,8 +110,13 @@ export function VoiceRecorderModal({ onSend, onClose }: VoiceRecorderModalProps)
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
-        // Freeze the measurement before anything else can overwrite it.
-        const measured = startedAtRef.current ? elapsed() : secondsRef.current;
+        // G11: Freeze the measurement before anything else can overwrite it.
+        // When paused, startedAtRef is 0, so elapsed() returns just
+        // pausedAccumRef.current — the correct accumulated duration.
+        // When recording, elapsed() returns pausedAccum + wall-clock delta.
+        const measured = startedAtRef.current
+          ? elapsed()
+          : pausedAccumRef.current || secondsRef.current;
         stopTimer();
         stopTracks();
         startedAtRef.current = 0;
