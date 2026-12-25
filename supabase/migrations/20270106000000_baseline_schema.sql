@@ -488,7 +488,7 @@ DECLARE
   v_update jsonb;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN 0; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN 0;
   END IF;
   FOR v_update IN SELECT * FROM jsonb_array_elements(p_updates) LOOP
@@ -674,7 +674,7 @@ DECLARE
   v_sig text;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN NULL; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN NULL;
   END IF;
   INSERT INTO public.messages (room_id, sender_name, content, media_type, is_announcement, announcement_data)
@@ -3319,16 +3319,36 @@ REVOKE ALL ON FUNCTION public.end_admin_session(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.end_admin_session(uuid) TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
--- O-3: record_step_up(p_session_id, p_tier)
+-- O-3: record_step_up(p_session_id, p_tier, p_code)
 -- Records that Key B was verified for this session. 'sensitive' sets
--- step_up_at; 'critical' sets critical_step_up_at. Both require a
--- valid TOTP code, verified by the caller before calling this.
+-- step_up_at; 'critical' sets critical_step_up_at. The TOTP code is
+-- verified inside this function (replay-protected) — the caller does
+-- NOT verify separately.
 -- ═══════════════════════════════════════════════════════════════════
-CREATE OR REPLACE FUNCTION public.record_step_up(p_session_id uuid, p_tier text)
+CREATE OR REPLACE FUNCTION public.record_step_up(p_session_id uuid, p_tier text, p_code text)
 RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_room_id text;
+  v_secret text;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
+  IF p_code IS NULL OR length(p_code) = 0 THEN RETURN false; END IF;
+
+  -- Look up the session (must belong to the caller and be active).
+  SELECT room_id INTO v_room_id FROM public.polaris_admin_sessions
+    WHERE id = p_session_id AND user_id = auth.uid() AND ended_at IS NULL;
+  IF v_room_id IS NULL THEN RETURN false; END IF;
+
+  -- Get the room's TOTP secret.
+  SELECT totp_secret INTO v_secret FROM public.rooms WHERE id = v_room_id;
+  IF v_secret IS NULL THEN RETURN false; END IF;
+
+  -- Verify the code inside SQL (replay-protected).
+  IF NOT public.verify_totp_code(v_secret, p_code) THEN
+    RETURN false;
+  END IF;
+
   IF p_tier = 'sensitive' THEN
     UPDATE public.polaris_admin_sessions
       SET step_up_at = now(), last_active_at = now()
@@ -3343,8 +3363,8 @@ BEGIN
   RETURN FOUND;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.record_step_up(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.record_step_up(uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.record_step_up(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_step_up(uuid, text, text) TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- O-3: check_step_up(p_session_id, p_tier)
@@ -3670,7 +3690,7 @@ DECLARE
   v_ip inet;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN false;
   END IF;
   IF p_user_id = auth.uid() THEN RETURN false; END IF;
@@ -3901,7 +3921,7 @@ CREATE OR REPLACE FUNCTION public.unban_room_ip(p_room_id text, p_ip_address ine
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN false;
   END IF;
   DELETE FROM public.room_ip_bans WHERE room_id = p_room_id AND ip_address = p_ip_address;

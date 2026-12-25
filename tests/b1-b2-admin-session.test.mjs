@@ -6,6 +6,23 @@ import { readFile } from "node:fs/promises";
 
 // B1+B2: Verify admin session and step-up enforcement behind flags.
 
+// G1: record_step_up now verifies the TOTP code inside SQL (3-arg).
+// Tests must enable TOTP and pass a valid code.
+function computeTotp(secretHex, digits = 8) {
+  const key = Buffer.from(secretHex, "hex");
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeBigInt64BE(BigInt(counter), 0);
+  const hash = crypto.createHmac("sha1", key).update(buf).digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  const binary =
+    ((hash[offset] & 0x7f) << 24) |
+    ((hash[offset + 1] & 0xff) << 16) |
+    ((hash[offset + 2] & 0xff) << 8) |
+    (hash[offset + 3] & 0xff);
+  return String(binary % (digits === 8 ? 100000000 : 100000)).padStart(digits, "0");
+}
+
 async function createB1B2Db() {
   const db = await createTestDb();
   // Load B0 (security flags).
@@ -132,10 +149,14 @@ test("B2 (flag ON): change_room_password works with admin session + step-up", as
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp('polaris', $1, $2)", [totpSecret, computeTotp(totpSecret)]);
+
   // Start a session and record critical step-up.
   const { rows: sessRows } = await db.query("SELECT public.start_admin_session('polaris') as sid");
   const sessionId = sessRows[0].sid;
-  await db.query("SELECT public.record_step_up($1, 'critical')", [sessionId]);
+  await db.query("SELECT public.record_step_up($1, 'critical', $2)", [sessionId, computeTotp(totpSecret)]);
 
   // Now change_password should work.
   const { rows } = await db.query(
@@ -159,10 +180,14 @@ test("B2 (flag ON): end_admin_session makes sensitive functions fail", async () 
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp('polaris', $1, $2)", [totpSecret, computeTotp(totpSecret)]);
+
   // Start session + step-up.
   const { rows: sessRows } = await db.query("SELECT public.start_admin_session('polaris') as sid");
   const sessionId = sessRows[0].sid;
-  await db.query("SELECT public.record_step_up($1, 'critical')", [sessionId]);
+  await db.query("SELECT public.record_step_up($1, 'critical', $2)", [sessionId, computeTotp(totpSecret)]);
 
   // End the session (Log Off).
   await db.query("SELECT public.end_admin_session($1)", [sessionId]);
@@ -255,9 +280,13 @@ test("B1+B2: has_step_up returns false for wrong tier", async () => {
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
 
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp('polaris', $1, $2)", [totpSecret, computeTotp(totpSecret)]);
+
   // Start session + sensitive step-up (not critical).
   const { rows: sessRows } = await db.query("SELECT public.start_admin_session('polaris') as sid");
-  await db.query("SELECT public.record_step_up($1, 'sensitive')", [sessRows[0].sid]);
+  await db.query("SELECT public.record_step_up($1, 'sensitive', $2)", [sessRows[0].sid, computeTotp(totpSecret)]);
 
   // Sensitive step-up should be valid.
   const { rows: sensRows } = await db.query("SELECT public.has_step_up('polaris', 'sensitive') as ok");
