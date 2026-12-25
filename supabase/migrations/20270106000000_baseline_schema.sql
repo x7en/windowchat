@@ -2807,6 +2807,10 @@ GRANT EXECUTE ON FUNCTION public.change_room_password(text, text) TO authenticat
 CREATE OR REPLACE FUNCTION public.set_recovery_phrase(p_room_id text, p_recovery_phrase text) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
+  IF auth.uid() IS NULL THEN RETURN false; END IF;
+  IF p_recovery_phrase IS NULL OR length(p_recovery_phrase) < 8 THEN
+    RETURN false;
+  END IF;
   UPDATE public.rooms SET admin_recovery_hash = extensions.crypt(p_recovery_phrase, extensions.gen_salt('bf', 10))
     WHERE id = p_room_id AND admin_user_id = auth.uid();
   RETURN FOUND;

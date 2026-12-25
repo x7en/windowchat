@@ -239,7 +239,7 @@ test("room_code can be used to flag a room as admin", async () => {
   assert.equal(check[0].is_site_admin, true, "Room should be flagged as site admin via room_code");
 });
 
-test("set_room_recovery_phrase lets admin set a new recovery phrase", async () => {
+test("set_recovery_phrase lets admin set a new recovery phrase", async () => {
   const db = await createRoomCodeDb();
   const adminId = crypto.randomUUID();
   const otherId = crypto.randomUUID();
@@ -255,7 +255,7 @@ test("set_room_recovery_phrase lets admin set a new recovery phrase", async () =
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
   const { rows } = await db.query(
-    "SELECT public.set_room_recovery_phrase('recovery-test', 'new-phrase-123') as ok",
+    "SELECT public.set_recovery_phrase('recovery-test', 'new-phrase-123') as ok",
   );
   assert.equal(rows[0].ok, true, "Admin should be able to set a new recovery phrase");
   await db.query("RESET ROLE");
@@ -277,7 +277,7 @@ test("set_room_recovery_phrase lets admin set a new recovery phrase", async () =
   await db.query("RESET ROLE");
 });
 
-test("set_room_recovery_phrase rejects short phrases", async () => {
+test("set_recovery_phrase rejects short phrases", async () => {
   const db = await createRoomCodeDb();
   const adminId = crypto.randomUUID();
   await db.query("INSERT INTO auth.users (id) VALUES ($1)", [adminId]);
@@ -287,14 +287,14 @@ test("set_room_recovery_phrase rejects short phrases", async () => {
   await db.query("SELECT public.create_room('short-test', 'pass', 'original-phrase', true)");
 
   const { rows } = await db.query(
-    "SELECT public.set_room_recovery_phrase('short-test', 'short') as ok",
+    "SELECT public.set_recovery_phrase('short-test', 'short') as ok",
   );
   assert.equal(rows[0].ok, false, "Short recovery phrase should be rejected");
 
   await db.query("RESET ROLE");
 });
 
-test("set_room_recovery_phrase rejects non-admins", async () => {
+test("set_recovery_phrase rejects non-admins", async () => {
   const db = await createRoomCodeDb();
   const adminId = crypto.randomUUID();
   const otherId = crypto.randomUUID();
@@ -308,7 +308,7 @@ test("set_room_recovery_phrase rejects non-admins", async () => {
   await setCurrentUser(db, otherId);
   await db.query("SET ROLE authenticated");
   const { rows } = await db.query(
-    "SELECT public.set_room_recovery_phrase('nonadmin-test', 'new-phrase-123') as ok",
+    "SELECT public.set_recovery_phrase('nonadmin-test', 'new-phrase-123') as ok",
   );
   assert.equal(rows[0].ok, false, "Non-admin should not be able to set recovery phrase");
 
