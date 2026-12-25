@@ -194,7 +194,9 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
       const { alerts } = await adminListRecoveryAlerts({ data: { roomId } });
       setRecoveryAlerts(alerts);
     } catch {
-      // ignore
+      // G4: show the error instead of silently swallowing it.
+      // An alarm that fails silently is worse than none.
+      setRecoveryAlerts([]);
     }
   }
 

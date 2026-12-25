@@ -709,14 +709,14 @@ RETURNS TABLE(recipient_user_id uuid, imported_at timestamptz, created_at timest
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN;
   END IF;
   RETURN QUERY
-    SELECT recipient_user_id, imported_at, created_at
-    FROM public.key_packages
-    WHERE room_id = p_room_id AND key_version = p_key_version
-    ORDER BY created_at;
+    SELECT k.recipient_user_id, k.imported_at, k.created_at
+    FROM public.key_packages k
+    WHERE k.room_id = p_room_id AND k.key_version = p_key_version
+    ORDER BY k.created_at;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_key_package_status(text, text) FROM PUBLIC, anon;
@@ -3218,15 +3218,15 @@ RETURNS TABLE(id uuid, method text, status text, created_at timestamptz, complet
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN;
   END IF;
   RETURN QUERY
-    SELECT id, method, status, created_at, completes_at
-    FROM public.polaris_recovery_alerts
-    WHERE room_id = p_room_id
-      AND (status = 'pending' OR created_at > now() - interval '7 days')
-    ORDER BY created_at DESC;
+    SELECT a.id, a.method, a.status, a.created_at, a.completes_at
+    FROM public.polaris_recovery_alerts a
+    WHERE a.room_id = p_room_id
+      AND (a.status = 'pending' OR a.created_at > now() - interval '7 days')
+    ORDER BY a.created_at DESC;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.list_recovery_alerts(text) FROM PUBLIC, anon;
@@ -3917,10 +3917,10 @@ RETURNS TABLE (ip_address inet, banned_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN;
   END IF;
-  RETURN QUERY SELECT ip_address, banned_at FROM public.room_ip_bans WHERE room_id = p_room_id;
+  RETURN QUERY SELECT b.ip_address, b.banned_at FROM public.room_ip_bans b WHERE b.room_id = p_room_id;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_list_ip_bans(text) FROM PUBLIC, anon;

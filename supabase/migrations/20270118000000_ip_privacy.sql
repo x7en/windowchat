@@ -404,11 +404,11 @@ RETURNS TABLE (ip_hash text, banned_at timestamptz, expires_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid()) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
     RETURN;
   END IF;
-  RETURN QUERY SELECT ip_hash, banned_at, expires_at
-  FROM public.room_ip_bans WHERE room_id = p_room_id AND expires_at > now();
+  RETURN QUERY SELECT b.ip_hash, b.banned_at, b.expires_at
+  FROM public.room_ip_bans b WHERE b.room_id = p_room_id AND b.expires_at > now();
 END;
 $$;
 REVOKE ALL ON FUNCTION public.admin_list_ip_bans(text) FROM PUBLIC, anon;
