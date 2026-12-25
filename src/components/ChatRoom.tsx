@@ -348,7 +348,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   // newest known message and merge by id, instead of replacing the list.
   const loadIncremental = useCallback(async () => {
     if (document.hidden) return;
-    const newest = messagesRef.current[0]?.created_at;
+    // G10: messages are stored oldest-first (index 0 = oldest, last = newest).
+    // Use the LAST element's created_at as the cursor for fetchMessagesAfter.
+    const newest = messagesRef.current[messagesRef.current.length - 1]?.created_at;
     if (!newest) {
       void load();
       return;
@@ -357,7 +359,9 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       const fresh = await fetchMessagesAfter(roomId, newest);
       if (fresh.length === 0) return;
       const seen = new Set(messagesRef.current.map((m) => m.id));
-      const merged = [...fresh.filter((m) => !seen.has(m.id)), ...messagesRef.current];
+      // fetchMessagesAfter returns ascending order (oldest first), so
+      // append fresh messages to the END of the existing array.
+      const merged = [...messagesRef.current, ...fresh.filter((m) => !seen.has(m.id))];
       setMessages(merged);
       if (pinnedRef.current) {
         requestAnimationFrame(scrollToBottom);
