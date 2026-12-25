@@ -500,7 +500,7 @@ export type Database = {
         Args: { p_enabled: boolean; p_room_id: string }
         Returns: boolean
       }
-      set_room_recovery_phrase: {
+      set_recovery_phrase: {
         Args: { p_recovery_phrase: string; p_room_id: string }
         Returns: boolean
       }
