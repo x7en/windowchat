@@ -31,9 +31,12 @@ export const MESSAGE_PAGE_SIZE = 100;
 // P-5: Fetch only messages newer than a given timestamp (for incremental
 // reload on tab focus, instead of replacing the whole list).
 export async function fetchMessagesAfter(roomId: string, after: string): Promise<ChatMessage[]> {
+  // G12: select only the columns we need instead of "*" to reduce payload.
   const { data, error } = await supabase
     .from("messages")
-    .select("*")
+    .select(
+      "id,room_id,sender_name,sender_user_id,content,media_path,media_type,media_encrypted,duration_seconds,file_name,file_size,created_at,is_announcement,announcement_data,sender_signature",
+    )
     .eq("room_id", roomId)
     .gt("created_at", after)
     .order("created_at", { ascending: true })
@@ -63,9 +66,12 @@ export async function countMessages(roomId: string): Promise<number> {
 
 // Newest page first; pass `before` (an ISO created_at) to walk backwards.
 export async function fetchMessages(roomId: string, before?: string): Promise<ChatMessage[]> {
+  // G12: select only the columns we need instead of "*" to reduce payload.
   let query = supabase
     .from("messages")
-    .select("*")
+    .select(
+      "id,room_id,sender_name,sender_user_id,content,media_path,media_type,media_encrypted,duration_seconds,file_name,file_size,created_at,is_announcement,announcement_data,sender_signature",
+    )
     .eq("room_id", roomId)
     .order("created_at", { ascending: false })
     .limit(MESSAGE_PAGE_SIZE);
