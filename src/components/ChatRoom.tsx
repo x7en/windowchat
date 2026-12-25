@@ -1211,7 +1211,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   aria-label="Emoticons"
                   className="win-tool-btn"
                 >
-                  <ToolbarIcon name="emoji.png" size={18} />
+                  <ToolbarIcon name="emoji.png" size={18} fallback="☺" />
                 </button>
                 <button
                   type="button"
@@ -1219,7 +1219,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <ToolbarIcon name="attach.png" size={18} />
+                  <ToolbarIcon name="attach.png" size={18} fallback="📎" />
                   <span>Attach</span>
                 </button>
                 <button
@@ -1228,7 +1228,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <ToolbarIcon name="snapshot.png" size={18} />
+                  <ToolbarIcon name="snapshot.png" size={18} fallback="📷" />
                   <span>Snap</span>
                 </button>
                 <button
@@ -1237,7 +1237,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading}
                   className="win-tool-btn"
                 >
-                  <ToolbarIcon name="record.png" size={18} />
+                  <ToolbarIcon name="record.png" size={18} fallback="🎤" />
                   <span>Voice message</span>
                 </button>
               </div>
@@ -1258,7 +1258,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
                   disabled={sending || settingsLoading || missingKey || !draft.trim()}
                   className="win-tool-btn"
                 >
-                  <ToolbarIcon name="send.png" size={18} />
+                  <ToolbarIcon name="send.png" size={18} fallback="➤" />
                   <span>{sending ? "Sending…" : "Send"}</span>
                 </button>
               </div>
