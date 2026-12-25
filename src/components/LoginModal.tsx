@@ -141,7 +141,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       const result = recovering
         ? await reclaimAdmin(id, recoveryPhrase, code || undefined)
         : await joinRoom(id, password, code || undefined);
-      if (result) {
+      if (result && result !== "PENDING") {
         const state = await getRoomEncryption(result);
         if (state?.enabled && !key && !readRoomKey(result)) {
           setError("This room needs an encryption key. Ask the room admin for it.");
@@ -149,6 +149,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         }
         if (key) storeRoomKey(result, key);
         onSuccess(result);
+      } else if (result === "PENDING") {
+        // G6: recovery was started but is delayed 24h (flag is ON).
+        setError(
+          "Recovery started. For security, you must wait 24 hours before the recovery completes. Try again tomorrow.",
+        );
       } else {
         setError(
           hasIdentityTotp && !id.match(/-\d{5}$/)
