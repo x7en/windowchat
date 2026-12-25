@@ -97,6 +97,8 @@ CREATE TABLE public.profiles (
 CREATE TABLE public.auth_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   room_id text NOT NULL,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
+  method text NOT NULL DEFAULT 'join',
   attempted_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX auth_attempts_room_time_idx ON public.auth_attempts (room_id, attempted_at);
@@ -357,10 +359,11 @@ COMMIT;
 ALTER TABLE public.auth_attempts
   ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE;
 
--- Replace the room-only index with one that covers the per-user lookup.
+-- Replace the room-only index with one that covers the per-user, per-method lookup.
 DROP INDEX IF EXISTS public.auth_attempts_room_time_idx;
+DROP INDEX IF EXISTS public.auth_attempts_user_room_time_idx;
 CREATE INDEX auth_attempts_user_room_time_idx
-  ON public.auth_attempts (user_id, room_id, attempted_at);
+  ON public.auth_attempts (user_id, room_id, method, attempted_at);
 
 -- Remove old rows that have no user_id (from the previous scheme).
 DELETE FROM public.auth_attempts WHERE user_id IS NULL;
@@ -3007,6 +3010,34 @@ REVOKE ALL ON public.polaris_recovery_alerts FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.polaris_recovery_alerts TO authenticated;
 
 -- ═══════════════════════════════════════════════════════════════════
+-- B4: send_recovery_alert — helper to insert a recovery alert row.
+-- Called by use_recovery_code and reclaim_admin.
+-- ═══════════════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION public.send_recovery_alert(
+  p_room_id text, p_method text, p_status text DEFAULT 'pending'
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_alert_id uuid;
+  v_completes_at timestamptz;
+BEGIN
+  IF p_method = 'phrase' AND p_status = 'pending' THEN
+    v_completes_at := now() + interval '24 hours';
+  END IF;
+  INSERT INTO public.polaris_recovery_alerts (room_id, method, status, completes_at)
+    VALUES (p_room_id, p_method, p_status, v_completes_at)
+    RETURNING id INTO v_alert_id;
+  RETURN v_alert_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.send_recovery_alert(text, text, text) FROM PUBLIC, anon, authenticated;
+
+-- G5: Partial unique index — one pending recovery request per room.
+CREATE UNIQUE INDEX IF NOT EXISTS polaris_recovery_alerts_one_pending_per_room
+  ON public.polaris_recovery_alerts (room_id)
+  WHERE status = 'pending';
+
+-- ═══════════════════════════════════════════════════════════════════
 -- H-4: Flag on rooms — recovery codes confirmed saved
 -- ═══════════════════════════════════════════════════════════════════
 ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS recovery_codes_confirmed boolean NOT NULL DEFAULT false;
@@ -3144,51 +3175,41 @@ REVOKE ALL ON FUNCTION public.use_recovery_code(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.use_recovery_code(text, text) TO authenticated, anon;
 
 -- ═══════════════════════════════════════════════════════════════════
--- H-4: start_phrase_recovery(p_room_id, p_phrase)
--- Verifies the recovery phrase. If it matches, creates a pending alert
--- with a 24h delay. The recovery completes only after the delay passes.
--- Returns the alert ID (for cancellation) or NULL on failure.
+-- G7: start_phrase_recovery dropped — replaced by reclaim_admin (which
+-- creates the same pending alert with 24h delay when the flag is ON).
 -- ═══════════════════════════════════════════════════════════════════
-CREATE OR REPLACE FUNCTION public.start_phrase_recovery(p_room_id text, p_phrase text)
-RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE
-  v_hash text;
-  v_alert uuid;
-BEGIN
-  IF p_phrase IS NULL OR length(p_phrase) = 0 THEN RETURN NULL; END IF;
-
-  SELECT admin_recovery_hash INTO v_hash FROM public.rooms WHERE id = p_room_id;
-  IF v_hash IS NULL THEN RETURN NULL; END IF;
-  IF extensions.crypt(p_phrase, v_hash) IS DISTINCT FROM v_hash THEN RETURN NULL; END IF;
-
-  -- Create a pending alert with 24h delay.
-  INSERT INTO public.polaris_recovery_alerts (room_id, method, status, completes_at)
-    VALUES (p_room_id, 'phrase', 'pending', now() + interval '24 hours')
-    RETURNING id INTO v_alert;
-
-  RETURN v_alert;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.start_phrase_recovery(text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.start_phrase_recovery(text, text) TO authenticated, anon;
 
 -- ═══════════════════════════════════════════════════════════════════
 -- H-4: cancel_recovery(p_alert_id)
--- Cancels a pending recovery attempt. Only the room admin can do this.
+-- G5: Cancels ALL pending recovery alerts for the room + burns the
+-- recovery phrase. Only the room admin can do this.
 -- ═══════════════════════════════════════════════════════════════════
 CREATE OR REPLACE FUNCTION public.cancel_recovery(p_alert_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_room_id text;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.polaris_recovery_alerts a
-    JOIN public.rooms r ON r.id = a.room_id
-    WHERE a.id = p_alert_id AND r.admin_user_id = auth.uid() AND a.status = 'pending'
-  ) THEN RETURN false; END IF;
 
-  UPDATE public.polaris_recovery_alerts SET status = 'cancelled' WHERE id = p_alert_id;
+  -- G5: Find the room for this alert and verify the caller is the admin.
+  SELECT a.room_id INTO v_room_id
+    FROM public.polaris_recovery_alerts a
+    JOIN public.rooms r ON r.id = a.room_id
+    WHERE a.id = p_alert_id AND r.admin_user_id = auth.uid();
+  IF v_room_id IS NULL THEN RETURN false; END IF;
+
+  -- G5: Cancel ALL pending alerts for this room (not just one).
+  UPDATE public.polaris_recovery_alerts
+    SET status = 'cancelled'
+    WHERE room_id = v_room_id AND status = 'pending';
+
+  -- G5: Burn the recovery phrase so the attacker can't try again.
+  -- Recovery codes are untouched (separate table).
+  UPDATE public.rooms
+    SET admin_recovery_hash = NULL
+    WHERE id = v_room_id AND admin_user_id = auth.uid();
+
   RETURN true;
 END;
 $$;

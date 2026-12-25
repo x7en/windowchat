@@ -452,7 +452,6 @@ export type Database = {
         Returns: boolean
       }
       use_recovery_code: { Args: { p_room_id: string; p_code: string }; Returns: string }
-      start_phrase_recovery: { Args: { p_room_id: string; p_phrase: string }; Returns: string }
       cancel_recovery: { Args: { p_alert_id: string }; Returns: boolean }
       list_recovery_alerts: {
         Args: { p_room_id: string }
