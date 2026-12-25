@@ -2832,6 +2832,10 @@ GRANT EXECUTE ON FUNCTION public.set_recovery_phrase(text, text) TO authenticate
 ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS last_totp_step bigint;
 ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS last_identity_step bigint;
 
+-- G3: Staging columns for staged TOTP replacement.
+ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS pending_totp_secret text;
+ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS pending_identity_totp_secret text;
+
 -- verify_totp_code: now records the accepted step and rejects replays.
 -- Must become VOLATILE (it writes). Clock skew stays ±1.
 CREATE OR REPLACE FUNCTION public.verify_totp_code(p_secret_hex text, p_code text)
@@ -2937,6 +2941,84 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.verify_identity_totp(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.verify_identity_totp(text, text) TO authenticated;
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- G3: Staged TOTP replacement — begin/confirm/cancel
+-- ════════════════════════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.begin_totp_replacement(
+  p_room_id text, p_new_secret_hex text, p_new_code text,
+  p_current_code text DEFAULT NULL, p_recovery_code text DEFAULT NULL
+) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_existing_secret text;
+  v_recovery_match uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN RETURN false; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
+    RETURN false;
+  END IF;
+  SELECT totp_secret INTO v_existing_secret
+    FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid();
+  IF v_existing_secret IS NULL THEN RETURN false; END IF;
+  IF NOT public.has_active_admin_session(p_room_id) THEN RETURN false; END IF;
+  IF NOT public.verify_totp_code(p_new_secret_hex, p_new_code) THEN
+    RETURN false;
+  END IF;
+  IF p_current_code IS NOT NULL AND public.verify_totp_code(v_existing_secret, p_current_code) THEN
+    NULL;
+  ELSIF p_recovery_code IS NOT NULL THEN
+    SELECT id INTO v_recovery_match FROM public.polaris_recovery_codes
+      WHERE room_id = p_room_id AND used_at IS NULL
+        AND extensions.crypt(p_recovery_code, code_hash) = code_hash LIMIT 1;
+    IF v_recovery_match IS NULL THEN RETURN false; END IF;
+    UPDATE public.polaris_recovery_codes SET used_at = now() WHERE id = v_recovery_match;
+  ELSE
+    RETURN false;
+  END IF;
+  UPDATE public.rooms SET pending_totp_secret = p_new_secret_hex
+    WHERE id = p_room_id AND admin_user_id = auth.uid();
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.begin_totp_replacement(text, text, text, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.begin_totp_replacement(text, text, text, text, text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.confirm_totp_replacement(p_room_id text, p_new_code text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_pending_secret text;
+BEGIN
+  IF auth.uid() IS NULL THEN RETURN false; END IF;
+  SELECT pending_totp_secret INTO v_pending_secret
+    FROM public.rooms WHERE id = p_room_id AND admin_user_id = auth.uid();
+  IF v_pending_secret IS NULL THEN RETURN false; END IF;
+  IF NOT public.verify_totp_code(v_pending_secret, p_new_code) THEN
+    RETURN false;
+  END IF;
+  UPDATE public.rooms SET totp_secret = v_pending_secret, pending_totp_secret = NULL
+    WHERE id = p_room_id AND admin_user_id = auth.uid();
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.confirm_totp_replacement(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.confirm_totp_replacement(text, text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.cancel_totp_replacement(p_room_id text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN RETURN false; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.rooms r WHERE r.id = p_room_id AND r.admin_user_id = auth.uid()) THEN
+    RETURN false;
+  END IF;
+  UPDATE public.rooms SET pending_totp_secret = NULL, pending_identity_totp_secret = NULL
+    WHERE id = p_room_id AND admin_user_id = auth.uid();
+  RETURN FOUND;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.cancel_totp_replacement(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cancel_totp_replacement(text) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;

@@ -415,6 +415,21 @@ export type Database = {
         Args: { p_room_id: string; p_code: string }
         Returns: boolean
       }
+      begin_totp_replacement: {
+        Args: {
+          p_room_id: string
+          p_new_secret_hex: string
+          p_new_code: string
+          p_current_code?: string | null
+          p_recovery_code?: string | null
+        }
+        Returns: boolean
+      }
+      confirm_totp_replacement: {
+        Args: { p_room_id: string; p_new_code: string }
+        Returns: boolean
+      }
+      cancel_totp_replacement: { Args: { p_room_id: string }; Returns: boolean }
       create_room: {
         Args: {
           p_encryption_enabled?: boolean
