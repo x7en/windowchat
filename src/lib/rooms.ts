@@ -310,12 +310,14 @@ export async function changeRoomPassword(roomId: string, newPassword: string): P
   return data === true;
 }
 
-/** Set or update the room's recovery phrase (admin only). */
+/** Set or update the room's recovery phrase (admin only).
+ * G2: calls the guarded set_recovery_phrase (requires session + critical
+ * step-up when flags are ON), not the old unguarded set_room_recovery_phrase. */
 export async function setRoomRecoveryPhrase(
   roomId: string,
   recoveryPhrase: string,
 ): Promise<boolean> {
-  const { data, error } = await supabase.rpc("set_room_recovery_phrase", {
+  const { data, error } = await supabase.rpc("set_recovery_phrase", {
     p_room_id: roomId,
     p_recovery_phrase: recoveryPhrase,
   });
