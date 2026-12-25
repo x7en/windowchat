@@ -77,6 +77,10 @@ export async function reclaimAdmin(
     p_totp_code: totpCode ?? null,
   });
   if (error) throw friendlyError(error, "Something went wrong. Please try again.");
+  // G6: reclaim_admin returns:
+  //   <room_id> — recovery complete (success)
+  //   'PENDING' — recovery started, must wait 24h
+  //   null     — wrong phrase, not found, or rate limited
   return data as string | null;
 }
 
