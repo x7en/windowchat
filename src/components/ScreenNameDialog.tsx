@@ -7,11 +7,15 @@ interface ScreenNameDialogProps {
   userId: string | null;
   onSubmit: (name: string) => void;
   onCancel?: () => void;
+  /** G13: When true (first run), hide advanced profile fields and show only
+   *  name + avatar + Continue. The user can edit the rest later from the
+   *  room screen. */
+  firstRun?: boolean;
 }
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
-export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialogProps) {
+export function ScreenNameDialog({ userId, onSubmit, onCancel, firstRun }: ScreenNameDialogProps) {
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -183,95 +187,107 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel }: ScreenNameDialo
               />
             </div>
 
-            <div className="field-row-stacked" style={{ width: "100%" }}>
-              <label htmlFor="screen-status">Status:</label>
-              <select
-                id="screen-status"
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-              >
-                {STATUS_PRESETS.map((s) => (
-                  <option key={s} value={s}>
-                    {s || "— None —"}
-                  </option>
-                ))}
-                <option value="__custom__">Custom…</option>
-              </select>
-              {status === "__custom__" ? (
-                <input
-                  type="text"
-                  className="win-status-custom"
-                  value={statusCustom}
-                  maxLength={40}
-                  placeholder="Type a custom status…"
-                  onChange={(event) => setStatusCustom(event.target.value)}
-                />
-              ) : null}
-            </div>
-
-            <div className="field-row-stacked" style={{ width: "100%" }}>
-              <label htmlFor="screen-bio">Bio:</label>
-              <textarea
-                id="screen-bio"
-                rows={3}
-                maxLength={300}
-                value={bio}
-                placeholder="Say something about yourself (optional)"
-                onChange={(event) => setBio(event.target.value)}
-              />
-            </div>
-
-            <div className="field-row-stacked" style={{ width: "100%" }}>
-              <label>Theme color:</label>
-              <div className="win-color-grid">
-                <button
-                  type="button"
-                  className={`win-color-swatch ${themeColor === null ? "win-color-active" : ""}`}
-                  title="No color"
-                  onClick={() => setThemeColor(null)}
+            {firstRun ? null : (
+              <div className="field-row-stacked" style={{ width: "100%" }}>
+                <label htmlFor="screen-status">Status:</label>
+                <select
+                  id="screen-status"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
                 >
-                  <span className="win-color-none" />
-                </button>
-                {THEME_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`win-color-swatch ${themeColor === c ? "win-color-active" : ""}`}
-                    style={{ background: c }}
-                    title={c}
-                    onClick={() => setThemeColor(c)}
+                  {STATUS_PRESETS.map((s) => (
+                    <option key={s} value={s}>
+                      {s || "— None —"}
+                    </option>
+                  ))}
+                  <option value="__custom__">Custom…</option>
+                </select>
+                {status === "__custom__" ? (
+                  <input
+                    type="text"
+                    className="win-status-custom"
+                    value={statusCustom}
+                    maxLength={40}
+                    placeholder="Type a custom status…"
+                    onChange={(event) => setStatusCustom(event.target.value)}
                   />
-                ))}
+                ) : null}
               </div>
-            </div>
+            )}
 
-            <div className="field-row" style={{ marginTop: 6 }}>
-              <input
-                id="hide-presence"
-                type="checkbox"
-                checked={hidePresence}
-                onChange={(event) => setHidePresence(event.target.checked)}
-              />
-              <label htmlFor="hide-presence" style={{ fontSize: 12 }}>
-                Hide my online status
-              </label>
-            </div>
+            {firstRun ? null : (
+              <div className="field-row-stacked" style={{ width: "100%" }}>
+                <label htmlFor="screen-bio">Bio:</label>
+                <textarea
+                  id="screen-bio"
+                  rows={3}
+                  maxLength={300}
+                  value={bio}
+                  placeholder="Say something about yourself (optional)"
+                  onChange={(event) => setBio(event.target.value)}
+                />
+              </div>
+            )}
 
-            <div className="field-row" style={{ marginTop: 4 }}>
-              <input
-                id="prevent-deletion"
-                type="checkbox"
-                checked={preventDeletion}
-                onChange={(event) => setPreventDeletion(event.target.checked)}
-              />
-              <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
-                Keep my account — don&apos;t auto-delete after inactivity
-              </label>
-            </div>
-            <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
-              Accounts inactive for 90 days are automatically deleted and their #tag recycled. Check
-              this to keep yours.
-            </p>
+            {firstRun ? null : (
+              <div className="field-row-stacked" style={{ width: "100%" }}>
+                <label>Theme color:</label>
+                <div className="win-color-grid">
+                  <button
+                    type="button"
+                    className={`win-color-swatch ${themeColor === null ? "win-color-active" : ""}`}
+                    title="No color"
+                    onClick={() => setThemeColor(null)}
+                  >
+                    <span className="win-color-none" />
+                  </button>
+                  {THEME_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className={`win-color-swatch ${themeColor === c ? "win-color-active" : ""}`}
+                      style={{ background: c }}
+                      title={c}
+                      onClick={() => setThemeColor(c)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {firstRun ? null : (
+              <div className="field-row" style={{ marginTop: 6 }}>
+                <input
+                  id="hide-presence"
+                  type="checkbox"
+                  checked={hidePresence}
+                  onChange={(event) => setHidePresence(event.target.checked)}
+                />
+                <label htmlFor="hide-presence" style={{ fontSize: 12 }}>
+                  Hide my online status
+                </label>
+              </div>
+            )}
+
+            {firstRun ? null : (
+              <>
+                <div className="field-row" style={{ marginTop: 4 }}>
+                  <input
+                    id="prevent-deletion"
+                    type="checkbox"
+                    checked={preventDeletion}
+                    onChange={(event) => setPreventDeletion(event.target.checked)}
+                  />
+                  <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
+                    Keep my account — don&apos;t auto-delete after inactivity
+                  </label>
+                </div>
+                <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
+                  Accounts inactive for 90 days are automatically deleted and their #tag recycled.
+                  Check this to keep yours.
+                </p>
+              </>
+            )}
 
             {error ? (
               <p role="alert" className="win-error">
