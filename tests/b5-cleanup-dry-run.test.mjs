@@ -7,6 +7,22 @@ import { readFile } from "node:fs/promises";
 // B5: Verify that the enforce_cleanup_dry_run flag forces dry_run = true
 // when no critical step-up is provided.
 
+// G1: record_step_up now verifies the TOTP code inside SQL (3-arg).
+function computeTotp(secretHex, digits = 8) {
+  const key = Buffer.from(secretHex, "hex");
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeBigInt64BE(BigInt(counter), 0);
+  const hash = crypto.createHmac("sha1", key).update(buf).digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  const binary =
+    ((hash[offset] & 0x7f) << 24) |
+    ((hash[offset + 1] & 0xff) << 16) |
+    ((hash[offset + 2] & 0xff) << 8) |
+    (hash[offset + 3] & 0xff);
+  return String(binary % (digits === 8 ? 100000000 : 100000)).padStart(digits, "0");
+}
+
 async function createB5Db() {
   const db = await createTestDb();
   // Load B0 (security flags).
@@ -106,10 +122,13 @@ test("B5 (flag ON): cleanup with dry_run=false and valid critical step-up works"
   // Start an admin session and record critical step-up.
   await setCurrentUser(db, adminId);
   await db.query("SET ROLE authenticated");
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp('polaris', $1, $2)", [totpSecret, computeTotp(totpSecret)]);
   const { rows: sessionRows } = await db.query("SELECT public.start_admin_session('polaris') as sid");
   const sessionId = sessionRows[0].sid;
-  // Record critical step-up directly (simulating that the code was verified).
-  await db.query("SELECT public.record_step_up($1, 'critical')", [sessionId]);
+  // Record critical step-up with a valid TOTP code (G1: code verified in SQL).
+  await db.query("SELECT public.record_step_up($1, 'critical', $2)", [sessionId, computeTotp(totpSecret)]);
 
   // Now cleanup with dry_run=false and the session — should work.
   const { rows } = await db.query(
