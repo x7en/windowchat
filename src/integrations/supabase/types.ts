@@ -467,7 +467,7 @@ export type Database = {
       start_admin_session: { Args: { p_room_id: string }; Returns: string }
       touch_admin_session: { Args: { p_session_id: string }; Returns: string }
       end_admin_session: { Args: { p_session_id: string }; Returns: boolean }
-      record_step_up: { Args: { p_session_id: string; p_tier: string }; Returns: boolean }
+      record_step_up: { Args: { p_session_id: string; p_tier: string; p_code: string }; Returns: boolean }
       check_step_up: { Args: { p_session_id: string; p_tier: string }; Returns: boolean }
       join_room: {
         Args: { p_password: string; p_room_id: string; p_totp_code?: string | null }

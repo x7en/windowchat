@@ -6,6 +6,22 @@ import { strict as assert } from "node:assert";
 import crypto from "node:crypto";
 import { createTestDb, setCurrentUser } from "./testDbHelper.mjs";
 
+// G1: record_step_up now verifies the TOTP code inside SQL (3-arg).
+function computeTotp(secretHex, digits = 8) {
+  const key = Buffer.from(secretHex, "hex");
+  const counter = Math.floor(Date.now() / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeBigInt64BE(BigInt(counter), 0);
+  const hash = crypto.createHmac("sha1", key).update(buf).digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  const binary =
+    ((hash[offset] & 0x7f) << 24) |
+    ((hash[offset + 1] & 0xff) << 16) |
+    ((hash[offset + 2] & 0xff) << 8) |
+    (hash[offset + 3] & 0xff);
+  return String(binary % (digits === 8 ? 100000000 : 100000)).padStart(digits, "0");
+}
+
 async function setupUser(db, userId, displayName) {
   await db.query(`INSERT INTO auth.users (id) VALUES ($1::uuid) ON CONFLICT DO NOTHING`, [userId]);
   await db.query(
@@ -227,6 +243,9 @@ test("O-3: record_step_up and check_step_up work for sensitive tier", async () =
   const roomId = await setupRoom(db, adminId, "TSTSES4");
 
   await setCurrentUser(db, adminId);
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp($1, $2, $3)", [roomId, totpSecret, computeTotp(totpSecret)]);
   const r = await db.query("SELECT public.start_admin_session($1) AS session_id", [roomId]);
   const sessionId = r.rows[0].session_id;
 
@@ -237,8 +256,8 @@ test("O-3: record_step_up and check_step_up work for sensitive tier", async () =
   assert.equal(r2.rows[0].ok, false);
 
   // Record step-up
-  const r3 = await db.query("SELECT public.record_step_up($1::uuid, 'sensitive') AS ok", [
-    sessionId,
+  const r3 = await db.query("SELECT public.record_step_up($1::uuid, 'sensitive', $2) AS ok", [
+    sessionId, computeTotp(totpSecret),
   ]);
   assert.equal(r3.rows[0].ok, true);
 
@@ -256,11 +275,14 @@ test("O-3: critical step-up is separate from sensitive", async () => {
   const roomId = await setupRoom(db, adminId, "TSTSES5");
 
   await setCurrentUser(db, adminId);
+  // G1: Enable TOTP so record_step_up can verify the code.
+  const totpSecret = crypto.randomBytes(20).toString("hex");
+  await db.query("SELECT public.enable_room_totp($1, $2, $3)", [roomId, totpSecret, computeTotp(totpSecret)]);
   const r = await db.query("SELECT public.start_admin_session($1) AS session_id", [roomId]);
   const sessionId = r.rows[0].session_id;
 
   // Record sensitive step-up only
-  await db.query("SELECT public.record_step_up($1::uuid, 'sensitive') AS ok", [sessionId]);
+  await db.query("SELECT public.record_step_up($1::uuid, 'sensitive', $2) AS ok", [sessionId, computeTotp(totpSecret)]);
 
   // Critical check should still be false
   const r2 = await db.query("SELECT public.check_step_up($1::uuid, 'critical') AS ok", [
@@ -268,8 +290,9 @@ test("O-3: critical step-up is separate from sensitive", async () => {
   ]);
   assert.equal(r2.rows[0].ok, false, "Critical should not be satisfied by sensitive step-up");
 
-  // Record critical step-up
-  await db.query("SELECT public.record_step_up($1::uuid, 'critical') AS ok", [sessionId]);
+  // Record critical step-up (reset replay step first — same 30s window)
+  await db.query("UPDATE public.rooms SET last_totp_step = NULL WHERE id = $1", [roomId]);
+  await db.query("SELECT public.record_step_up($1::uuid, 'critical', $2) AS ok", [sessionId, computeTotp(totpSecret)]);
 
   // Now critical should be true
   const r3 = await db.query("SELECT public.check_step_up($1::uuid, 'critical') AS ok", [

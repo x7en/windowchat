@@ -316,28 +316,18 @@ export const adminVerifyStepUp = createServerFn({ method: "POST" })
     });
     if (allowed !== true) throw new Error("Not authorized");
 
-    // Verify the TOTP code against the room's totp_secret (Key B).
-    // We need the secret — fetch it via the admin client.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: room } = await supabaseAdmin
-      .from("rooms")
-      .select("totp_secret")
-      .eq("id", data.roomId)
-      .single();
-    if (!room?.totp_secret) throw new Error("This room has no password authenticator.");
-
-    const { data: valid, error: verifyErr } = await context.supabase.rpc("verify_totp_code", {
-      p_secret_hex: room.totp_secret,
-      p_code: data.code,
-    });
-    if (verifyErr) throw friendlyError(verifyErr, "Could not verify the code.");
-    if (valid !== true) throw new Error("That code is not valid. Try the current 8-digit code.");
-
-    const { error: recordErr } = await context.supabase.rpc("record_step_up", {
+    // G1: record_step_up now verifies the TOTP code inside SQL (3-arg).
+    // The old flow fetched the secret client-side and called verify_totp_code
+    // separately — a caller could skip that and call record_step_up directly
+    // to self-elevate. Now the code is verified inside the SECURITY DEFINER
+    // function (replay-protected).
+    const { data: ok, error: recordErr } = await context.supabase.rpc("record_step_up", {
       p_session_id: data.sessionId,
       p_tier: data.tier,
+      p_code: data.code,
     });
-    if (recordErr) throw friendlyError(recordErr, "Could not record step-up.");
+    if (recordErr) throw friendlyError(recordErr, "Could not verify the code.");
+    if (ok !== true) throw new Error("That code is not valid. Try the current 8-digit code.");
     return { verified: true };
   });
 
