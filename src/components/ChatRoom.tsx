@@ -199,13 +199,15 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
       });
   }, [userId]);
 
-  // Presence ping — update last_seen_at every 30 seconds while the chat is open.
+  // Presence ping — update last_seen_at every 60 seconds while the chat is open.
+  // G12: reduced from 30s to 60s to halve the RPC calls (the server still
+  // considers a user "online" for 90s after the last ping).
   useEffect(() => {
     if (!userId) return;
     void updatePresence().catch(() => undefined);
     const interval = setInterval(() => {
       void updatePresence().catch(() => undefined);
-    }, 30_000);
+    }, 60_000);
     return () => clearInterval(interval);
   }, [userId]);
 
