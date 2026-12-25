@@ -141,24 +141,18 @@ test("H-4: use_recovery_code works and marks code as used", async () => {
   assert.equal(Number(r4[0].n), 1);
 });
 
-test("H-4: start_phrase_recovery creates a 24h pending alert", async () => {
+test("H-4: send_recovery_alert creates a 24h pending alert for phrase", async () => {
   const db = await createTestDb();
   const adminId = crypto.randomUUID();
   await setupUser(db, adminId, "admin-phrase");
   const roomId = await setupRoom(db, adminId, "TSTRC4", "my-secret-phrase-123");
 
-  const r = await db.query("SELECT public.start_phrase_recovery($1, $2) AS alert_id", [
+  // G7: start_phrase_recovery was dropped; send_recovery_alert is the
+  // internal helper that creates the alert (called by reclaim_admin).
+  const r = await db.query("SELECT public.send_recovery_alert($1, 'phrase', 'pending') AS alert_id", [
     roomId,
-    "my-secret-phrase-123",
   ]);
   assert.ok(r.rows[0].alert_id, "Should return an alert UUID");
-
-  // Wrong phrase should return null
-  const r2 = await db.query("SELECT public.start_phrase_recovery($1, $2) AS alert_id", [
-    roomId,
-    "wrong-phrase",
-  ]);
-  assert.equal(r2.rows[0].alert_id, null);
 
   // Alert should be pending with 24h delay
   const { rows: alerts } = await db.query(
@@ -175,9 +169,9 @@ test("H-4: cancel_recovery cancels a pending alert", async () => {
   await setupUser(db, adminId, "admin-cancel");
   const roomId = await setupRoom(db, adminId, "TSTRC5", "my-secret-phrase-456");
 
-  const r = await db.query("SELECT public.start_phrase_recovery($1, $2) AS alert_id", [
+  // G7: use send_recovery_alert instead of the dropped start_phrase_recovery.
+  const r = await db.query("SELECT public.send_recovery_alert($1, 'phrase', 'pending') AS alert_id", [
     roomId,
-    "my-secret-phrase-456",
   ]);
   const alertId = r.rows[0].alert_id;
 
