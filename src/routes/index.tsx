@@ -118,6 +118,7 @@ function Index() {
         <h1 className="sr-only">Choose your screen name</h1>
         <ScreenNameDialog
           userId={userId}
+          firstRun
           onSubmit={(name) => {
             localStorage.setItem(NAME_KEY, name);
             setScreenName(name);
