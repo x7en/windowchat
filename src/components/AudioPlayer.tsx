@@ -36,6 +36,24 @@ export function AudioPlayer({
     }
   }, [knownDuration, mediaDuration]);
 
+  // G11: Self-heal — if we have no duration and the user starts playing,
+  // Chrome updates `duration` during playback (it corrects the estimate as
+  // it decodes). Listen for durationchange events to catch this.
+  useEffect(() => {
+    const node = audioRef.current;
+    if (!node) return;
+    const audio = node;
+    function onDurationChange() {
+      const value = audio.duration;
+      if (isPlausibleDuration(value)) {
+        setMediaDuration(value);
+        confirmedRef.current = true;
+      }
+    }
+    audio.addEventListener("durationchange", onDurationChange);
+    return () => audio.removeEventListener("durationchange", onDurationChange);
+  }, [src]);
+
   function toggle() {
     const node = audioRef.current;
     if (!node) return;
