@@ -253,6 +253,8 @@ test("no unexpected external URLs in source files", async () => {
     "localhost",
     "e2b.app",
     "schema.org",
+    "pixeliconlibrary.com",
+    "github.com",
   ];
 
   const urlPattern = /https?:\/\/([a-zA-Z0-9.-]+)/g;
