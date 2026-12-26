@@ -1,14 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import {
-  createRoom,
-  getRoomEncryption,
-  joinRoom,
-  listMyRooms,
-  reclaimAdmin,
-  roomHasIdentityTotp,
-  roomHasTotp,
-} from "@/lib/rooms";
+import { createRoom, getRoomEncryption, joinRoom, listMyRooms, reclaimAdmin } from "@/lib/rooms";
 import { generateRoomKey, importRoomKey, readRoomKey, storeRoomKey } from "@/lib/roomCrypto";
 
 import type { RoomSummary } from "@/types";
@@ -35,8 +27,6 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [recoveryPhrase, setRecoveryPhrase] = useState("");
   const [joinKey, setJoinKey] = useState("");
   const [totpCode, setTotpCode] = useState("");
-  const [hasTotp, setHasTotp] = useState(false);
-  const [hasIdentityTotp, setHasIdentityTotp] = useState(false);
   const [roomName, setRoomName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRecoveryPhrase, setNewRecoveryPhrase] = useState("");
@@ -98,24 +88,9 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     }
   }
 
-  // Check whether the room has TOTP enabled whenever the room ID changes.
-  // Also checks for dynamic identity TOTP (rotating room ID suffix).
-  async function checkTotp(id: string) {
-    const trimmed = id.trim();
-    if (!trimmed) {
-      setHasTotp(false);
-      setHasIdentityTotp(false);
-      return;
-    }
-    try {
-      const [pw, ident] = await Promise.all([roomHasTotp(trimmed), roomHasIdentityTotp(trimmed)]);
-      setHasTotp(pw);
-      setHasIdentityTotp(ident);
-    } catch {
-      setHasTotp(false);
-      setHasIdentityTotp(false);
-    }
-  }
+  // H13: No server lookups while typing. The join form shows the same fields
+  // for every room. The only thing that reacts to typing is whether the Room
+  // ID ends in a 5-digit suffix (masked when blurred).
 
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
@@ -155,18 +130,19 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
           "Recovery started. For security, you must wait 24 hours before the recovery completes. Try again tomorrow.",
         );
       } else {
-        setError(
-          hasIdentityTotp && !id.match(/-\d{5}$/)
-            ? "This room uses a dynamic identity. Enter the room name with its current 5-digit suffix (e.g. polaris-72943)."
-            : hasTotp && !code
-              ? "This room requires an authenticator code."
-              : recovering
-                ? "Incorrect recovery phrase."
-                : "Room not found, or the password is incorrect.",
-        );
+        // H13: One generic error for every kind of join failure. The page
+        // must not reveal whether the room exists, whether it uses TOTP,
+        // or whether the password vs the code was wrong.
+        setPassword("");
+        setTotpCode("");
+        setRecoveryPhrase("");
+        setError("Couldn't join. Check the Room ID, password and code, then try again.");
       }
     } catch {
-      setError("Something went wrong. Please try again.");
+      setPassword("");
+      setTotpCode("");
+      setRecoveryPhrase("");
+      setError("Couldn't join. Check the Room ID, password and code, then try again.");
     } finally {
       setBusy(false);
     }
@@ -359,19 +335,15 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       type="text"
                       value={roomId}
                       autoComplete="off"
-                      onChange={(event) => {
-                        setRoomId(event.target.value);
-                        void checkTotp(event.target.value);
-                      }}
+                      onChange={(event) => setRoomId(event.target.value)}
                       required
                     />
-                  </div>
-                  {hasIdentityTotp ? (
-                    <p className="win-hint" style={{ margin: "4px 0", fontStyle: "italic" }}>
-                      🔒 This room uses a dynamic identity. Enter the room name with its current
-                      5-digit suffix from your authenticator (e.g. polaris-72943).
+                    {/* H13: Static hint — same for every room. No server lookup. */}
+                    <p className="win-hint" style={{ margin: "4px 0 0" }}>
+                      For example ABCD1234. If you were given a 5-digit code, add it after a dash:
+                      ABCD1234-12345.
                     </p>
-                  ) : null}
+                  </div>
                   {recovering ? (
                     <div className="field-row-stacked" style={{ width: "100%" }}>
                       <label htmlFor="room-recovery">Recovery Phrase:</label>
@@ -394,23 +366,22 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                       />
                     </div>
                   )}
-                  {hasTotp ? (
-                    <div className="field-row-stacked" style={{ width: "100%" }}>
-                      <label htmlFor="totp-code">Authenticator Code (8 digits):</label>
-                      <input
-                        id="totp-code"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={8}
-                        placeholder="00000000"
-                        value={totpCode}
-                        onChange={(event) =>
-                          setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))
-                        }
-                      />
-                    </div>
-                  ) : null}
+                  {/* H13: Always visible — the page must not reveal which rooms use TOTP. */}
+                  <div className="field-row-stacked" style={{ width: "100%" }}>
+                    <label htmlFor="totp-code">Authenticator Code (8 digits):</label>
+                    <input
+                      id="totp-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={8}
+                      placeholder="Leave empty if your room does not use one"
+                      value={totpCode}
+                      onChange={(event) =>
+                        setTotpCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))
+                      }
+                    />
+                  </div>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-key">Encryption Key (if the room uses one):</label>
                     <input
@@ -445,10 +416,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                     </p>
                   ) : null}
                   <div className="win-dialog-actions">
-                    <button
-                      type="submit"
-                      disabled={busy || !roomId.trim() || (hasTotp && totpCode.length !== 8)}
-                    >
+                    <button type="submit" disabled={busy || !roomId.trim()}>
                       {busy ? "Connecting..." : "OK"}
                     </button>
                     <button
