@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { Listbox } from "@/components/ui/Listbox";
 import { avatarUrl, getProfile, saveProfile, uploadAvatar, THEME_COLORS } from "@/lib/profiles";
 import { STATUS_PRESETS } from "@/lib/profileHelpers";
 
@@ -106,6 +107,115 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel, firstRun }: Scree
     }
   }
 
+  // H12: Render helpers for the advanced fields (status, bio, color, privacy).
+  const statusOptions = [
+    ...STATUS_PRESETS.map((s) => ({ value: s, label: s || "— None —" })),
+    { value: "__custom__", label: "Custom…" },
+  ];
+
+  function renderStatusField() {
+    return (
+      <div className="field-row-stacked" style={{ width: "100%" }}>
+        <label htmlFor="screen-status">Status:</label>
+        <Listbox
+          id="screen-status"
+          labelId="screen-status"
+          options={statusOptions}
+          value={status}
+          onChange={setStatus}
+        />
+        {status === "__custom__" ? (
+          <input
+            type="text"
+            className="win-status-custom"
+            value={statusCustom}
+            maxLength={40}
+            placeholder="Type a custom status…"
+            onChange={(event) => setStatusCustom(event.target.value)}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
+  function renderBioField() {
+    return (
+      <div className="field-row-stacked" style={{ width: "100%" }}>
+        <label htmlFor="screen-bio">Bio:</label>
+        <textarea
+          id="screen-bio"
+          rows={3}
+          maxLength={300}
+          value={bio}
+          placeholder="Say something about yourself (optional)"
+          onChange={(event) => setBio(event.target.value)}
+        />
+      </div>
+    );
+  }
+
+  function renderColorField() {
+    return (
+      <div className="field-row-stacked" style={{ width: "100%" }}>
+        <label>Theme color:</label>
+        <div className="win-color-grid">
+          <button
+            type="button"
+            className={`win-color-swatch ${themeColor === null ? "win-color-active" : ""}`}
+            title="No color"
+            onClick={() => setThemeColor(null)}
+          >
+            <span className="win-color-none" />
+          </button>
+          {THEME_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`win-color-swatch ${themeColor === c ? "win-color-active" : ""}`}
+              style={{ background: c }}
+              title={c}
+              onClick={() => setThemeColor(c)}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderPrivacyFields() {
+    return (
+      <>
+        <div className="field-row" style={{ marginTop: 6 }}>
+          <input
+            id="hide-presence"
+            type="checkbox"
+            checked={hidePresence}
+            onChange={(event) => setHidePresence(event.target.checked)}
+          />
+          <label htmlFor="hide-presence" style={{ fontSize: 12 }}>
+            Hide my online status
+          </label>
+        </div>
+        <div className="field-row" style={{ marginTop: 4 }}>
+          <input
+            id="prevent-deletion"
+            type="checkbox"
+            checked={preventDeletion}
+            onChange={(event) => setPreventDeletion(event.target.checked)}
+          />
+          <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
+            Keep my account — don&apos;t auto-delete after inactivity
+          </label>
+        </div>
+        {/* H9: Fix wording — cleanup is manual, not automatic. */}
+        <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
+          Accounts nobody has used for 90 days may be removed by the site admin to free up names.
+          Check this to keep yours.
+        </p>
+      </>
+    );
+  }
+
   return (
     <div className="desktop">
       <div className="window win-dialog">
@@ -187,105 +297,42 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel, firstRun }: Scree
               />
             </div>
 
-            {firstRun ? null : (
-              <div className="field-row-stacked" style={{ width: "100%" }}>
-                <label htmlFor="screen-status">Status:</label>
-                <select
-                  id="screen-status"
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value)}
-                >
-                  {STATUS_PRESETS.map((s) => (
-                    <option key={s} value={s}>
-                      {s || "— None —"}
-                    </option>
-                  ))}
-                  <option value="__custom__">Custom…</option>
-                </select>
-                {status === "__custom__" ? (
-                  <input
-                    type="text"
-                    className="win-status-custom"
-                    value={statusCustom}
-                    maxLength={40}
-                    placeholder="Type a custom status…"
-                    onChange={(event) => setStatusCustom(event.target.value)}
-                  />
-                ) : null}
-              </div>
-            )}
-
-            {firstRun ? null : (
-              <div className="field-row-stacked" style={{ width: "100%" }}>
-                <label htmlFor="screen-bio">Bio:</label>
-                <textarea
-                  id="screen-bio"
-                  rows={3}
-                  maxLength={300}
-                  value={bio}
-                  placeholder="Say something about yourself (optional)"
-                  onChange={(event) => setBio(event.target.value)}
-                />
-              </div>
-            )}
-
-            {firstRun ? null : (
-              <div className="field-row-stacked" style={{ width: "100%" }}>
-                <label>Theme color:</label>
-                <div className="win-color-grid">
-                  <button
-                    type="button"
-                    className={`win-color-swatch ${themeColor === null ? "win-color-active" : ""}`}
-                    title="No color"
-                    onClick={() => setThemeColor(null)}
-                  >
-                    <span className="win-color-none" />
-                  </button>
-                  {THEME_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`win-color-swatch ${themeColor === c ? "win-color-active" : ""}`}
-                      style={{ background: c }}
-                      title={c}
-                      onClick={() => setThemeColor(c)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {firstRun ? null : (
-              <div className="field-row" style={{ marginTop: 6 }}>
-                <input
-                  id="hide-presence"
-                  type="checkbox"
-                  checked={hidePresence}
-                  onChange={(event) => setHidePresence(event.target.checked)}
-                />
-                <label htmlFor="hide-presence" style={{ fontSize: 12 }}>
-                  Hide my online status
-                </label>
-              </div>
-            )}
-
-            {firstRun ? null : (
+            {/* H12: Advanced fields — in a collapsible <details> on first run,
+                in visible fieldsets on edit profile. */}
+            {firstRun ? (
+              <details className="wc-more">
+                <summary>
+                  More options <small>status, bio, colour, privacy</small>
+                </summary>
+                <fieldset className="wc-fieldset">
+                  <legend>About you</legend>
+                  {renderStatusField()}
+                  {renderBioField()}
+                </fieldset>
+                <fieldset className="wc-fieldset">
+                  <legend>Look</legend>
+                  {renderColorField()}
+                </fieldset>
+                <fieldset className="wc-fieldset">
+                  <legend>Privacy</legend>
+                  {renderPrivacyFields()}
+                </fieldset>
+              </details>
+            ) : (
               <>
-                <div className="field-row" style={{ marginTop: 4 }}>
-                  <input
-                    id="prevent-deletion"
-                    type="checkbox"
-                    checked={preventDeletion}
-                    onChange={(event) => setPreventDeletion(event.target.checked)}
-                  />
-                  <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
-                    Keep my account — don&apos;t auto-delete after inactivity
-                  </label>
-                </div>
-                <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
-                  Accounts inactive for 90 days are automatically deleted and their #tag recycled.
-                  Check this to keep yours.
-                </p>
+                <fieldset className="wc-fieldset">
+                  <legend>About you</legend>
+                  {renderStatusField()}
+                  {renderBioField()}
+                </fieldset>
+                <fieldset className="wc-fieldset">
+                  <legend>Look</legend>
+                  {renderColorField()}
+                </fieldset>
+                <fieldset className="wc-fieldset">
+                  <legend>Privacy</legend>
+                  {renderPrivacyFields()}
+                </fieldset>
               </>
             )}
 
