@@ -2,6 +2,110 @@
    Profile features: pixel loader, presence, status, theme color
    ═══════════════════════════════════════════════════════════════════ */
 
+/* H12: Light color scheme — stops Android dark mode from painting
+   native controls black. */
+:root {
+  color-scheme: light;
+}
+
+/* ── H12: Custom listbox dropdown ────────────────────────────────────── */
+.wc-select {
+  position: relative;
+  width: 100%;
+}
+.wc-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid #808080;
+  background: #fff;
+  color: #000;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.wc-select-btn:focus {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+.wc-select-arrow {
+  margin-left: 8px;
+  font-size: 10px;
+  color: #808080;
+}
+.wc-listbox {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #808080;
+  border-top: none;
+  max-height: 200px;
+  overflow-y: auto;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+.wc-listbox:focus {
+  outline: none;
+}
+.wc-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: #000;
+  cursor: pointer;
+}
+.wc-opt:focus {
+  background: #000080;
+  color: #fff;
+  outline: none;
+}
+.wc-opt-selected {
+  font-weight: bold;
+}
+.wc-opt-check {
+  margin-left: 8px;
+  color: #000;
+}
+.wc-opt:focus .wc-opt-check {
+  color: #fff;
+}
+
+/* ── H12: Fieldset and details styling ───────────────────────────────── */
+.wc-fieldset {
+  border: 1px solid #c0c0c0;
+  margin: 8px 0;
+  padding: 8px;
+}
+.wc-fieldset legend {
+  padding: 0 4px;
+  font-size: 12px;
+  color: #404040;
+}
+.wc-more {
+  margin: 8px 0;
+}
+.wc-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.wc-more > summary small {
+  color: #808080;
+  margin-left: 4px;
+}
+.wc-more[open] > summary {
+  margin-bottom: 4px;
+}
+
 /* ── Pixel loading animation ────────────────────────────────────────── */
 /* Retro Windows-style block loading animation. Renders inside the avatar
    slot while a picture is uploading. Eight pixel blocks scroll left-to-right

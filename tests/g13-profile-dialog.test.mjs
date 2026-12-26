@@ -18,17 +18,17 @@ test("G13: ScreenNameDialog has a firstRun prop", async () => {
     "firstRun must be destructured in component params");
 });
 
-test("G13: first-run dialog hides advanced fields with firstRun ? null : (...)", async () => {
+test("G13: first-run dialog wraps advanced fields in <details> (H12 extension)", async () => {
   const src = await readFile(
     new URL("../src/components/ScreenNameDialog.tsx", import.meta.url),
     "utf8",
   );
-  // Status select should be guarded.
-  assert.match(src, /firstRun \? null/,
-    "advanced fields must be guarded with firstRun ? null : (...)");
-  // Count occurrences — at least 4 (status, bio, theme color, hide presence + prevent deletion).
-  const count = (src.match(/firstRun \? null/g) || []).length;
-  assert.ok(count >= 4, `expected ≥4 firstRun ? null guards, got ${count}`);
+  // H12: advanced fields are in a collapsible <details> on first run
+  // (previously hidden with firstRun ? null).
+  assert.match(src, /details className="wc-more"/,
+    "first-run must wrap advanced fields in a <details>");
+  assert.match(src, /More options/,
+    "first-run must have a 'More options' summary");
 });
 
 test("G13: index.tsx passes firstRun on first-run dialog", async () => {
