@@ -284,3 +284,14 @@
   background: oklch(0 0 0 / 45%);
 }
 
+
+/* ── H14: Pixel Icon Library icons ───────────────────────────────────── */
+.pixel-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.pixel-icon svg path,
+.pixel-icon svg rect,
+.pixel-icon svg polygon {
+  fill: currentColor;
+}
