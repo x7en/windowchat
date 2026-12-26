@@ -1,29 +1,32 @@
 /**
  * Toolbar icon component.
  *
- * Renders the user-provided Noun Project line-art icons (black on transparent)
- * at a consistent size for the chat toolbar buttons. The icons live in
- * /public/icons/ as processed PNGs (content-cropped, square-padded).
- *
- * For icons without a provided PNG (send, announce), falls back to inline SVG.
- *
- * G14: If the icon image fails to load (missing file, 404, etc.), the
- * component now shows a text/emoji fallback instead of hiding entirely.
- * This keeps toolbar buttons usable even when icon assets are missing.
+ * H14: Now uses Pixel Icon Library SVGs (CC BY 4.0, HackerNoon) rendered
+ * inline with fill: currentColor. Falls back to emoji if the SVG is missing.
  */
 
-import { useState } from "react";
+import { PixelIcon } from "@/components/PixelIcon";
 
 interface ToolbarIconProps {
-  /** Icon file name in /icons/ (e.g. "emoji.png", "announce.svg") */
+  /** Pixel icon name (e.g. "emoji", "attach") or legacy PNG name (e.g. "emoji.png") */
   name: string;
-  /** Display size in pixels. */
+  /** Display size in pixels. Use 24 or 48 for pixel icons. */
   size?: number;
   alt?: string;
   className?: string;
-  /** G14: Text/emoji shown if the icon image fails to load. */
+  /** Text/emoji shown if the icon fails to load. */
   fallback?: string;
 }
+
+// Map old PNG names to pixel icon names.
+const PNG_TO_PIXEL: Record<string, string> = {
+  "emoji.png": "emoji",
+  "attach.png": "attach",
+  "snapshot.png": "camera",
+  "record.png": "record",
+  "send.png": "send",
+  "announce.svg": "announce",
+};
 
 export function ToolbarIcon({
   name,
@@ -32,42 +35,8 @@ export function ToolbarIcon({
   className = "",
   fallback,
 }: ToolbarIconProps) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed && fallback) {
-    return (
-      <span
-        className={`win-toolbar-icon-fallback ${className}`}
-        aria-label={alt}
-        role="img"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: size,
-          height: size,
-          fontSize: Math.floor(size * 0.7),
-          lineHeight: 1,
-        }}
-      >
-        {fallback}
-      </span>
-    );
-  }
-
+  const pixelName = PNG_TO_PIXEL[name] ?? name.replace(/\.(png|svg)$/, "");
   return (
-    <img
-      src={`/icons/${name}`}
-      alt={alt}
-      width={size}
-      height={size}
-      decoding="async"
-      className={`win-toolbar-icon ${className}`}
-      style={{
-        display: "block",
-        imageRendering: "auto",
-      }}
-      onError={() => setFailed(true)}
-    />
+    <PixelIcon name={pixelName} size={size} alt={alt} className={className} fallback={fallback} />
   );
 }

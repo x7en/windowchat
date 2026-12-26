@@ -23,6 +23,7 @@ import { ToolbarIcon } from "@/components/ToolbarIcon";
 import { MediaPreviewModal } from "@/components/MediaPreviewModal";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { VoiceRecorderModal } from "@/components/VoiceRecorderModal";
+import { CreditsDialog } from "@/components/CreditsDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MAX_FILE_BYTES,
@@ -130,6 +131,7 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
   const [invitePwDraft, setInvitePwDraft] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [memberProfiles, setMemberProfiles] = useState<Record<string, Profile>>({});
   const [memberAvatars, setMemberAvatars] = useState<Record<string, string>>({});
@@ -1300,6 +1302,11 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
               </button>
             </p>
           ) : null}
+          <p className="status-bar-field">
+            <button type="button" className="win-link" onClick={() => setCreditsOpen(true)}>
+              Credits
+            </button>
+          </p>
         </div>
       </div>
 
@@ -1494,6 +1501,8 @@ export function ChatRoom({ roomId, userId, screenName, onSignOut, onChangeName }
           onClose={() => setInviteText(null)}
         />
       ) : null}
+
+      {creditsOpen ? <CreditsDialog onClose={() => setCreditsOpen(false)} /> : null}
     </div>
   );
 }
