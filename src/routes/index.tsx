@@ -88,12 +88,15 @@ function Index() {
 
       if (validRoom) {
         try {
-          const isAdmin = await isSiteAdminRoom(validRoom);
+          // H15: Run admin check and room fetch in parallel instead of sequential.
+          const [isAdmin, room] = await Promise.all([
+            isSiteAdminRoom(validRoom),
+            getRoom(validRoom),
+          ]);
           if (!active) return;
           setSiteAdmin(isAdmin);
-          if (isAdmin) {
-            const room = await getRoom(validRoom);
-            if (active) setRoomDisplayName(room?.name ?? validRoom);
+          if (isAdmin && room) {
+            setRoomDisplayName(room.name ?? validRoom);
           }
         } catch {
           // If the check fails, render as a regular chat room.
@@ -143,11 +146,11 @@ function Index() {
     setSiteAdmin(false);
     setRoomDisplayName("");
     try {
-      const isAdmin = await isSiteAdminRoom(id);
+      // H15: Run admin check and room fetch in parallel.
+      const [isAdmin, room] = await Promise.all([isSiteAdminRoom(id), getRoom(id)]);
       setSiteAdmin(isAdmin);
-      if (isAdmin) {
-        const room = await getRoom(id);
-        setRoomDisplayName(room?.name ?? id);
+      if (isAdmin && room) {
+        setRoomDisplayName(room.name ?? id);
       }
     } catch {
       // Render as a regular chat room.
