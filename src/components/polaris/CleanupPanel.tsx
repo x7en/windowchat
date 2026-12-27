@@ -30,9 +30,9 @@ export function CleanupPanel({
         Auto-Delete Inactive Users
       </div>
       <p className="win-hint">
-        Users inactive for 90+ days are automatically deleted and their #tags recycled — unless they
+        Users inactive for 90+ days may be removed by the site admin to free up names — unless they
         checked &ldquo;Keep my account&rdquo; in their profile. Room admins and site admins are
-        never auto-deleted.
+        never removed.
       </p>
       {inactiveCount ? (
         <div className="polaris-metrics-grid" style={{ marginTop: 6 }}>

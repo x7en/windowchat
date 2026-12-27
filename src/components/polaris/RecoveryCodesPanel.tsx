@@ -11,6 +11,8 @@ interface RecoveryCodesPanelProps {
   recoveryCodesConfirmed: boolean;
   recoveryError: string | null;
   recoveryAlerts: RecoveryAlert[];
+  alertError: string | null;
+  onRetryAlerts: () => void;
   onConfirmCodeChange: (value: string) => void;
   onGenerate: () => void;
   onConfirm: () => void;
@@ -25,6 +27,8 @@ export function RecoveryCodesPanel({
   recoveryCodesConfirmed,
   recoveryError,
   recoveryAlerts,
+  alertError,
+  onRetryAlerts,
   onConfirmCodeChange,
   onGenerate,
   onConfirm,
@@ -115,6 +119,23 @@ export function RecoveryCodesPanel({
           )}
         </div>
       )}
+
+      {/* H8: Show alert-load errors with Retry button */}
+      {alertError ? (
+        <div style={{ marginTop: 8 }}>
+          <p role="alert" className="win-error" style={{ display: "inline" }}>
+            {alertError}
+          </p>
+          <button
+            type="button"
+            className="polaris-btn"
+            style={{ marginLeft: 8 }}
+            onClick={onRetryAlerts}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
 
       {/* Pending recovery alerts */}
       {recoveryAlerts.filter((a) => a.status === "pending").length > 0 ? (

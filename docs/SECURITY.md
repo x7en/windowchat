@@ -137,3 +137,12 @@ protection, but the server does not enforce it.
 - **M-4** — CAPTCHA: **removed** in PR #81. The owner does not want a
   third-party CAPTCHA. The Edge Function, client components, CSS, and
   `captcha_verifications` table are all gone.
+
+- **Recovery alert email (H7):** The `recovery-alert` Edge Function sends an
+  email when a recovery attempt is made. It is wired through a database
+  trigger (`trigger_recovery_alert_webhook`, migration `20270203`) that calls
+  the Edge Function via `pg_net` on INSERT to `polaris_recovery_alerts`. The
+  function checks the `x-webhook-secret` header and fails closed (HTTP 500)
+  when email secrets are missing. The owner must configure the webhook
+  secrets and Edge Function secrets before `enforce_recovery_delay` is turned
+  on. See `docs/BREAK-GLASS.md` section 3 for the setup steps.
