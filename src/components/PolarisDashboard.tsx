@@ -89,6 +89,7 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
   const [recoveryCodeBusy, setRecoveryCodeBusy] = useState(false);
   const [recoveryCodesConfirmed, setRecoveryCodesConfirmed] = useState(false);
   const [recoveryAlerts, setRecoveryAlerts] = useState<RecoveryAlert[]>([]);
+  const [alertError, setAlertError] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   // O-2: Admin session
@@ -193,10 +194,11 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
     try {
       const { alerts } = await adminListRecoveryAlerts({ data: { roomId } });
       setRecoveryAlerts(alerts);
+      setAlertError(null);
     } catch {
-      // G4: show the error instead of silently swallowing it.
-      // An alarm that fails silently is worse than none.
+      // H8: show the error instead of silently swallowing it.
       setRecoveryAlerts([]);
+      setAlertError("Could not load recovery alerts.");
     }
   }
 
@@ -567,6 +569,8 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
             recoveryCodesConfirmed={recoveryCodesConfirmed}
             recoveryError={recoveryError}
             recoveryAlerts={recoveryAlerts}
+            alertError={alertError}
+            onRetryAlerts={() => void loadRecoveryAlerts()}
             onConfirmCodeChange={setRecoveryConfirmCode}
             onGenerate={() => void handleGenerateRecoveryCodes()}
             onConfirm={() => void handleConfirmRecoveryCodes()}

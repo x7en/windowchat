@@ -70,6 +70,19 @@ bypasses all app-level auth.
 
 ## 3. How to read recovery alerts
 
+> **H7 note:** The alert email is wired through a database trigger
+> (`trigger_recovery_alert_webhook`) that calls the `recovery-alert` Edge
+> Function via `pg_net`. For the email to fire, the owner must:
+> 1. Set `supabase_functions_url` in `app_settings` (the project's Edge
+>    Function base URL).
+> 2. Set `recovery_webhook_secret` in `app_settings` (a random string that
+>    matches the `RECOVERY_WEBHOOK_SECRET` Edge Function secret).
+> 3. Set the Edge Function secrets: `RECOVERY_ALERT_EMAIL`,
+>    `RESEND_API_KEY`, `RECOVERY_ALERT_FROM`, `RECOVERY_WEBHOOK_SECRET`.
+> 4. Run migration `20270203` (creates the trigger).
+> Until all four are done, nobody is emailed — check `polaris_recovery_alerts`
+> manually (below).
+
 Recovery attempts (code or phrase) are logged in `polaris_recovery_alerts`:
 
 ```sql
