@@ -45,6 +45,7 @@ export default defineConfig(({ command }) => ({
   // of its default `true`, so we spell out mangle/codegen to keep full
   // minification. The app's error-level logging routes through a dedicated
   // capture module, so losing raw console calls in prod is desirable.
+  // H15: manualChunks splits the 191 KB emoticons data into its own chunk.
   rollupOptions: {
     output: {
       minify:
@@ -54,6 +55,11 @@ export default defineConfig(({ command }) => ({
               mangle: true,
             }
           : undefined,
+      // H15: Split the 191 KB emoticons data into its own chunk so it loads
+      // on demand, not in the main bundle.
+      manualChunks: {
+        msnEmoticons: ["./src/lib/msnEmoticons.ts"],
+      },
     },
   },
   plugins: [
