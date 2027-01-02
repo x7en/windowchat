@@ -153,6 +153,14 @@
   align-items: center;
   gap: 4px;
   padding: 3px 6px !important;
+  /* I1: 98.css sets button { color: transparent } so PixelIcon's
+     fill: currentColor renders nothing inside a button. Give toolbar
+     buttons an explicit dark colour so the icons are visible. */
+  color: #000;
+}
+
+.win-tool-btn:disabled {
+  color: #808080;
 }
 
 .win-tool-btn span {
