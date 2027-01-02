@@ -32,8 +32,7 @@ import {
   disableRoomTotp,
   enableIdentityTotp,
   enableRoomTotp,
-  roomHasIdentityTotp,
-  roomHasTotp,
+  adminSecurityStatus,
   setRoomRecoveryPhrase,
 } from "@/lib/rooms";
 import { readRoomKey } from "@/lib/roomCrypto";
@@ -179,9 +178,17 @@ export function PolarisDashboard({ roomId, roomName, onSignOut }: PolarisDashboa
     setTotpLoading(true);
     setTotpError(null);
     try {
-      const [hasPw, hasId] = await Promise.all([roomHasTotp(roomId), roomHasIdentityTotp(roomId)]);
-      setPasswordTotpEnabled(hasPw);
-      setIdentityTotpEnabled(hasId);
+      // I4: Call admin_security_status instead of room_has_totp +
+      // room_has_identity_totp. The new function only answers for the
+      // room's admin with an active session — a stranger gets nothing.
+      const status = await adminSecurityStatus(roomId);
+      if (status) {
+        setPasswordTotpEnabled(status.hasPasswordTotp);
+        setIdentityTotpEnabled(status.hasIdentityTotp);
+      } else {
+        // No rows — not the admin, or no active session.
+        setTotpError("Could not load TOTP status. Refresh to try again.");
+      }
     } catch {
       // B-3: Don't silently show OFF — the lookup may have failed.
       setTotpError("Could not load TOTP status. Refresh to try again.");

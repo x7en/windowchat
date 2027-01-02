@@ -37,6 +37,10 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [inviteText, setInviteText] = useState("");
   const [copied, setCopied] = useState(false);
+  // I4: Show/hide toggles for sensitive fields.
+  const [showRoomId, setShowRoomId] = useState(false);
+  const [showJoinKey, setShowJoinKey] = useState(false);
+  const [roomIdMasked, setRoomIdMasked] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -88,9 +92,24 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
     }
   }
 
-  // H13: No server lookups while typing. The join form shows the same fields
-  // for every room. The only thing that reacts to typing is whether the Room
-  // ID ends in a 5-digit suffix (masked when blurred).
+  // H13/I4: No server lookups while typing. The join form shows the same fields
+  // for every room. The Room ID is masked (type=password) when blurred if it
+  // ends in a 5-digit suffix, with an eye button to toggle visibility.
+  // After Join (success or failure), every secret field and the invite box
+  // are emptied.
+
+  // I4: Clear every secret field and the invite box after a Join attempt
+  // (success or failure). The Room ID is NOT cleared — it's not a secret,
+  // and the user may want to see which room they tried.
+  function clearSecrets() {
+    setPassword("");
+    setTotpCode("");
+    setRecoveryPhrase("");
+    setJoinKey("");
+    setInviteText("");
+    setJoinRoomName("");
+    setShowJoinKey(false);
+  }
 
   async function handleJoin(event: FormEvent) {
     event.preventDefault();
@@ -103,6 +122,7 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         try {
           await importRoomKey(key);
         } catch {
+          clearSecrets();
           setError("That encryption key isn't valid. Copy it exactly as the admin shared it.");
           return;
         }
@@ -119,13 +139,17 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
       if (result && result !== "PENDING") {
         const state = await getRoomEncryption(result);
         if (state?.enabled && !key && !readRoomKey(result)) {
+          clearSecrets();
           setError("This room needs an encryption key. Ask the room admin for it.");
           return;
         }
         if (key) storeRoomKey(result, key);
+        // I4: Clear all secrets after a successful join.
+        clearSecrets();
         onSuccess(result);
       } else if (result === "PENDING") {
         // G6: recovery was started but is delayed 24h (flag is ON).
+        clearSecrets();
         setError(
           "Recovery started. For security, you must wait 24 hours before the recovery completes. Try again tomorrow.",
         );
@@ -133,15 +157,11 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
         // H13: One generic error for every kind of join failure. The page
         // must not reveal whether the room exists, whether it uses TOTP,
         // or whether the password vs the code was wrong.
-        setPassword("");
-        setTotpCode("");
-        setRecoveryPhrase("");
+        clearSecrets();
         setError("Couldn't join. Check the Room ID, password and code, then try again.");
       }
     } catch {
-      setPassword("");
-      setTotpCode("");
-      setRecoveryPhrase("");
+      clearSecrets();
       setError("Couldn't join. Check the Room ID, password and code, then try again.");
     } finally {
       setBusy(false);
@@ -330,14 +350,40 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
 
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-id">Room ID:</label>
-                    <input
-                      id="room-id"
-                      type="text"
-                      value={roomId}
-                      autoComplete="off"
-                      onChange={(event) => setRoomId(event.target.value)}
-                      required
-                    />
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <input
+                        id="room-id"
+                        type={roomIdMasked && !showRoomId ? "password" : "text"}
+                        value={roomId}
+                        autoComplete="off"
+                        data-lpignore="true"
+                        data-1p-ignore="true"
+                        data-bwignore="true"
+                        onChange={(event) => {
+                          setRoomId(event.target.value);
+                          // While typing, always show.
+                          setShowRoomId(false);
+                          setRoomIdMasked(false);
+                        }}
+                        onBlur={() => {
+                          // I4: Mask the Room ID when blurred if it ends in
+                          // a dash and five digits (contains a Key A suffix).
+                          setRoomIdMasked(/-[0-9]{5}$/.test(roomId.trim()));
+                        }}
+                        onFocus={() => setShowRoomId(true)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="win-tool-btn"
+                        style={{ padding: "2px 6px", minWidth: "auto" }}
+                        aria-label={showRoomId || !roomIdMasked ? "Hide Room ID" : "Show Room ID"}
+                        onClick={() => setShowRoomId((v) => !v)}
+                        tabIndex={-1}
+                      >
+                        {showRoomId || !roomIdMasked ? "🙈" : "👁"}
+                      </button>
+                    </div>
                     {/* H13: Static hint — same for every room. No server lookup. */}
                     <p className="win-hint" style={{ margin: "4px 0 0" }}>
                       For example ABCD1234. If you were given a 5-digit code, add it after a dash:
@@ -384,13 +430,28 @@ export function LoginModal({ onSuccess, onEditProfile }: LoginModalProps) {
                   </div>
                   <div className="field-row-stacked" style={{ width: "100%" }}>
                     <label htmlFor="room-key">Encryption Key (if the room uses one):</label>
-                    <input
-                      id="room-key"
-                      type="text"
-                      autoComplete="off"
-                      value={joinKey}
-                      onChange={(event) => setJoinKey(event.target.value)}
-                    />
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <input
+                        id="room-key"
+                        type={showJoinKey ? "text" : "password"}
+                        autoComplete="off"
+                        data-lpignore="true"
+                        data-1p-ignore="true"
+                        data-bwignore="true"
+                        value={joinKey}
+                        onChange={(event) => setJoinKey(event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="win-tool-btn"
+                        style={{ padding: "2px 6px", minWidth: "auto" }}
+                        aria-label={showJoinKey ? "Hide Encryption Key" : "Show Encryption Key"}
+                        onClick={() => setShowJoinKey((v) => !v)}
+                        tabIndex={-1}
+                      >
+                        {showJoinKey ? "🙈" : "👁"}
+                      </button>
+                    </div>
                   </div>
                   <p className="win-hint" style={{ marginTop: 0 }}>
                     Only encrypted rooms need a key — ask the room admin. Leave it blank for a plain
