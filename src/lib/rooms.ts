@@ -93,6 +93,25 @@ export async function roomHasTotp(roomId: string): Promise<boolean> {
   return Boolean(data);
 }
 
+/**
+ * I4: Get the Key A / Key B security status for the POLARIS dashboard.
+ * Calls admin_security_status, which only answers for the room's admin
+ * with an active admin session. For anybody else it returns null.
+ */
+export async function adminSecurityStatus(
+  roomId: string,
+): Promise<{ hasPasswordTotp: boolean; hasIdentityTotp: boolean } | null> {
+  const { data, error } = await supabase.rpc("admin_security_status", {
+    p_room_id: roomId,
+  });
+  if (error || !data || data.length === 0) return null;
+  const row = data[0];
+  return {
+    hasPasswordTotp: Boolean(row.has_password_totp),
+    hasIdentityTotp: Boolean(row.has_identity_totp),
+  };
+}
+
 /** Enable TOTP on a room (admin only). The code must verify before storing. */
 export async function enableRoomTotp(
   roomId: string,

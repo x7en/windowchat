@@ -407,6 +407,13 @@ export type Database = {
         Args: { p_room_id: string }
         Returns: boolean
       }
+      admin_security_status: {
+        Args: { p_room_id: string }
+        Returns: {
+          has_password_totp: boolean
+          has_identity_totp: boolean
+        }[]
+      }
       enable_room_totp: {
         Args: { p_room_id: string; p_secret_hex: string; p_code: string }
         Returns: boolean
