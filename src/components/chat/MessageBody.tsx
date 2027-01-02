@@ -7,7 +7,6 @@ import { memo, useEffect, useState } from "react";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { InlineEmoticon } from "@/components/EmoticonImg";
 import { formatFileSize, resolveMediaUrl, splitEmoticons, splitLinks } from "@/lib/chat";
-import { msnImageUrl } from "@/lib/msnEmoticons";
 import type { ChatMessage } from "@/types";
 
 const MIME_BY_TYPE: Record<string, string> = {
@@ -115,14 +114,13 @@ export const MessageBody = memo(function MessageBody({
               </a>
             ) : (
               <span key={index}>
-                {splitEmoticons(part.text).map((emo, ei) => {
-                  const imgUrl = emo.msnId ? msnImageUrl(emo.msnId) : null;
-                  return imgUrl ? (
-                    <InlineEmoticon key={ei} id={emo.msnId!} alt={emo.text} />
+                {splitEmoticons(part.text).map((emo, ei) =>
+                  emo.msnId ? (
+                    <InlineEmoticon key={ei} id={emo.msnId} alt={emo.text} />
                   ) : (
                     <span key={ei}>{emo.text}</span>
-                  );
-                })}
+                  ),
+                )}
               </span>
             ),
           )}

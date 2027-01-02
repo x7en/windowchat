@@ -88,15 +88,21 @@ function Index() {
 
       if (validRoom) {
         try {
-          // H15: Run admin check and room fetch in parallel instead of sequential.
-          const [isAdmin, room] = await Promise.all([
-            isSiteAdminRoom(validRoom),
-            getRoom(validRoom),
-          ]);
+          // I7: Check admin first. Only fetch the room name if it's the admin
+          // room (getRoom is unnecessary for ordinary rooms). Use allSettled
+          // so a failed getRoom doesn't hide the admin dashboard.
+          const isAdmin = await isSiteAdminRoom(validRoom);
           if (!active) return;
           setSiteAdmin(isAdmin);
-          if (isAdmin && room) {
-            setRoomDisplayName(room.name ?? validRoom);
+          if (isAdmin) {
+            try {
+              const room = await getRoom(validRoom);
+              if (active && room) {
+                setRoomDisplayName(room.name ?? validRoom);
+              }
+            } catch {
+              // getRoom failed — admin dashboard still shows, just no display name.
+            }
           }
         } catch {
           // If the check fails, render as a regular chat room.
@@ -146,11 +152,18 @@ function Index() {
     setSiteAdmin(false);
     setRoomDisplayName("");
     try {
-      // H15: Run admin check and room fetch in parallel.
-      const [isAdmin, room] = await Promise.all([isSiteAdminRoom(id), getRoom(id)]);
+      // I7: Check admin first. Only fetch room name if admin room.
+      const isAdmin = await isSiteAdminRoom(id);
       setSiteAdmin(isAdmin);
-      if (isAdmin && room) {
-        setRoomDisplayName(room.name ?? id);
+      if (isAdmin) {
+        try {
+          const room = await getRoom(id);
+          if (room) {
+            setRoomDisplayName(room.name ?? id);
+          }
+        } catch {
+          // getRoom failed — admin dashboard still shows.
+        }
       }
     } catch {
       // Render as a regular chat room.
