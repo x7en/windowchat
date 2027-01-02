@@ -1,4 +1,4 @@
-import { useState } from "react";
+// PixelIcon renders Pixel Icon Library SVGs inline. No React state needed.
 
 /**
  * H14: Renders a Pixel Icon Library SVG inline with fill: currentColor.
@@ -48,10 +48,11 @@ interface PixelIconProps {
 }
 
 export function PixelIcon({ name, size = 18, alt = "", className = "", fallback }: PixelIconProps) {
-  const [failed, setFailed] = useState(false);
   const svg = ICONS[name];
 
-  if (failed || !svg) {
+  // I10: The emoji fallback only shows for an unknown icon name (!svg).
+  // The old onError handler on the span never fired.
+  if (!svg) {
     if (fallback) {
       return (
         <span
@@ -87,7 +88,8 @@ export function PixelIcon({ name, size = 18, alt = "", className = "", fallback 
         color: "currentColor",
       }}
       dangerouslySetInnerHTML={{ __html: svg }}
-      onError={() => setFailed(true)}
+      /* I10: onError on a span never fires. The emoji fallback above only
+         shows for an unknown icon name (!svg), not for a render error. */
     />
   );
 }
