@@ -70,18 +70,47 @@ bypasses all app-level auth.
 
 ## 3. How to read recovery alerts
 
-> **H7 note:** The alert email is wired through a database trigger
-> (`trigger_recovery_alert_webhook`) that calls the `recovery-alert` Edge
-> Function via `pg_net`. For the email to fire, the owner must:
-> 1. Set `supabase_functions_url` in `app_settings` (the project's Edge
->    Function base URL).
-> 2. Set `recovery_webhook_secret` in `app_settings` (a random string that
->    matches the `RECOVERY_WEBHOOK_SECRET` Edge Function secret).
-> 3. Set the Edge Function secrets: `RECOVERY_ALERT_EMAIL`,
->    `RESEND_API_KEY`, `RECOVERY_ALERT_FROM`, `RECOVERY_WEBHOOK_SECRET`.
-> 4. Run migration `20270203` (creates the trigger).
-> Until all four are done, nobody is emailed — check `polaris_recovery_alerts`
-> manually (below).
+> **Alert email setup (H7 + I2 + I3).** The alert email is wired through a
+> database trigger (`trigger_recovery_alert_webhook`) that calls the
+> `recovery-alert` Edge Function via `pg_net` on INSERT to
+> `polaris_recovery_alerts`. The trigger never blocks a recovery: if the
+> email call fails, it logs a WARNING and the alert row is still saved.
+>
+> **Setup steps (in this order):**
+>
+> 1. **Turn on pg_net** (Supabase dashboard → Database → Extensions →
+>    search `pg_net` → enable). Without this, no email is sent and the
+>    migration prints a NOTICE.
+> 2. **Run migrations** `20270203` then `20270205` (creates the trigger;
+>    `20270205` adds the exception handler so a failed email never blocks
+>    recovery).
+> 3. **Set two `app_settings` rows** (SQL editor):
+>    ```sql
+>    INSERT INTO app_settings (key, value) VALUES
+>      ('supabase_functions_url', 'https://YOURPROJECT.supabase.co/functions/v1'),
+>      ('recovery_webhook_secret', 'a-random-string-you-choose');
+>    ```
+> 4. **Set Edge Function secrets** (Project Settings → Edge Functions →
+>    Secrets):
+>    - `RECOVERY_ALERT_EMAIL` — the address to receive alerts. For testing
+>      with Resend's shared domain, this **must** be your Resend account
+>      address (the shared domain only delivers to the account owner).
+>    - `RESEND_API_KEY` — your Resend API key (free at resend.com).
+>    - `RECOVERY_ALERT_FROM` — the sender. For testing:
+>      `WindowChat Alerts <onboarding@resend.dev>`. For real use, verify a
+>      domain in Resend and use an address on that domain.
+>    - `RECOVERY_WEBHOOK_SECRET` — the **same** random string as step 3.
+>      This is **mandatory** — the function refuses (HTTP 500) without it.
+> 5. **Turn off Verify JWT** for the `recovery-alert` function (Functions →
+>    recovery-alert → Settings → "Verify JWT" = OFF). The trigger cannot
+>    attach a JWT; with the default `verify_jwt = true` Supabase rejects the
+>    call before it reaches the function. The function checks the webhook
+>    secret itself.
+> 6. **Test the email**: run `WindowChat alert email test.sql` (Blocks 1
+>    and 2 → status 200 and a mail; Block 3 → a second mail; a call without
+>    the secret header → 401).
+>
+> `enforce_recovery_delay` stays OFF until you have received a real test mail.
 
 Recovery attempts (code or phrase) are logged in `polaris_recovery_alerts`:
 

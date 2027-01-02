@@ -138,11 +138,15 @@ protection, but the server does not enforce it.
   third-party CAPTCHA. The Edge Function, client components, CSS, and
   `captcha_verifications` table are all gone.
 
-- **Recovery alert email (H7):** The `recovery-alert` Edge Function sends an
-  email when a recovery attempt is made. It is wired through a database
-  trigger (`trigger_recovery_alert_webhook`, migration `20270203`) that calls
-  the Edge Function via `pg_net` on INSERT to `polaris_recovery_alerts`. The
-  function checks the `x-webhook-secret` header and fails closed (HTTP 500)
-  when email secrets are missing. The owner must configure the webhook
-  secrets and Edge Function secrets before `enforce_recovery_delay` is turned
-  on. See `docs/BREAK-GLASS.md` section 3 for the setup steps.
+- **Recovery alert email (H7 + I2 + I3):** The `recovery-alert` Edge
+  Function sends an email when a recovery attempt is made. It is wired
+  through a database trigger (`trigger_recovery_alert_webhook`, migrations
+  `20270203` + `20270205`) that calls the Edge Function via `pg_net` on
+  INSERT to `polaris_recovery_alerts`. The trigger never blocks a recovery:
+  if the email call fails, it logs a WARNING and the alert row is saved
+  (I2). The Edge Function has `verify_jwt = false` (the trigger cannot
+  attach a JWT) and checks the mandatory `x-webhook-secret` header in
+  constant time, refusing (HTTP 401) without it (I3). The owner must
+  configure pg_net, two `app_settings` rows, four Edge Function secrets,
+  and turn off Verify JWT before `enforce_recovery_delay` is turned on.
+  See `docs/BREAK-GLASS.md` section 3 for the full setup order.
