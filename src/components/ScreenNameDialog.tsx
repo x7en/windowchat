@@ -204,10 +204,10 @@ export function ScreenNameDialog({ userId, onSubmit, onCancel, firstRun }: Scree
             onChange={(event) => setPreventDeletion(event.target.checked)}
           />
           <label htmlFor="prevent-deletion" style={{ fontSize: 12 }}>
-            Keep my account — don&apos;t auto-delete after inactivity
+            Keep my account even if I am inactive
           </label>
         </div>
-        {/* H9: Fix wording — cleanup is manual, not automatic. */}
+        {/* H9/I10: Fix wording — cleanup is manual, not automatic. */}
         <p className="win-hint" style={{ margin: "2px 0 0 22px", fontSize: 10 }}>
           Accounts nobody has used for 90 days may be removed by the site admin to free up names.
           Check this to keep yours.
