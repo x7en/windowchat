@@ -12,3 +12,13 @@ file_size_limit = "12MiB"
 
 [db.seed]
 enabled = false
+
+# I3: The recovery-alert Edge Function is called by a database trigger
+# (pg_net) which cannot attach a JWT. Supabase's default is verify_jwt = true,
+# which would reject the trigger's call before it reaches the function.
+# Set verify_jwt = false for this function only — the function checks the
+# x-webhook-secret header itself (mandatory, constant-time comparison).
+# In the Supabase dashboard: Functions → recovery-alert → Settings →
+# "Verify JWT" = OFF.
+[functions.recovery-alert]
+verify_jwt = false

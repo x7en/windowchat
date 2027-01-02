@@ -50,8 +50,10 @@ test("G8: sender address is configurable via RECOVERY_ALERT_FROM", async () => {
   const src = await readFunction();
   assert.match(src, /RECOVERY_ALERT_FROM/,
     "Must read RECOVERY_ALERT_FROM env for sender address");
-  assert.match(src, /alerts@resend\.dev/,
-    "Must fall back to Resend shared domain");
+  // I3: default changed from alerts@resend.dev (probably refused) to
+  // onboarding@resend.dev (Resend's shared test domain).
+  assert.match(src, /onboarding@resend\.dev/,
+    "Must fall back to Resend shared test domain (onboarding@resend.dev)");
 });
 
 test("G8: old 'fail-open' logging is removed", async () => {
