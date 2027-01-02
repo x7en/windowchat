@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 
 // H15: Speed items left from G12.
 // (1) msnEmoticons.ts (191 KB) split into its own chunk via manualChunks.
-// (5) Startup checks (isSiteAdminRoom + getRoom) run in parallel.
+// (5) Startup: admin check first, then getRoom only if admin (I7 revision:
+//     Promise.all was replaced because a failed getRoom hid the dashboard).
 
 test("H15: vite.config splits msnEmoticons into its own chunk", async () => {
   const src = await readFile(
@@ -17,24 +18,20 @@ test("H15: vite.config splits msnEmoticons into its own chunk", async () => {
     "manualChunks must split msnEmoticons into its own chunk");
 });
 
-test("H15: index.tsx runs admin check and room fetch in parallel (finishRestore)", async () => {
+test("H15/I7: index.tsx checks admin first, fetches room only if admin", async () => {
   const src = await readFile(
     new URL("../src/routes/index.tsx", import.meta.url),
     "utf8",
   );
-  // Must use Promise.all for the admin check + room fetch.
-  assert.match(src, /Promise\.all\(\[.*isSiteAdminRoom.*getRoom/s,
-    "finishRestore must run isSiteAdminRoom and getRoom in parallel");
-  // Must NOT have the old sequential pattern.
-  const restoreBlock = src.slice(
-    src.indexOf("if (validRoom)"),
-    src.indexOf("} catch {", src.indexOf("if (validRoom)")),
-  );
-  assert.doesNotMatch(restoreBlock, /await isSiteAdminRoom.*\n.*if \(isAdmin\).*\n.*await getRoom/s,
-    "must not have sequential isSiteAdminRoom then getRoom");
+  // I7: Check admin first, then only getRoom if admin (not Promise.all).
+  assert.match(src, /isSiteAdminRoom.*\n.*if \(isAdmin\)/s,
+    "finishRestore must check admin first, then fetch room only if admin");
+  // Must NOT use Promise.all that bundles getRoom with the admin check.
+  assert.doesNotMatch(src, /Promise\.all\(\[.*isSiteAdminRoom.*getRoom/s,
+    "must NOT use Promise.all with isSiteAdminRoom + getRoom (I7: failed getRoom hides dashboard)");
 });
 
-test("H15: handleRoomJoin runs admin check and room fetch in parallel", async () => {
+test("H15/I7: handleRoomJoin checks admin first, fetches room only if admin", async () => {
   const src = await readFile(
     new URL("../src/routes/index.tsx", import.meta.url),
     "utf8",
@@ -43,6 +40,8 @@ test("H15: handleRoomJoin runs admin check and room fetch in parallel", async ()
     src.indexOf("async function handleRoomJoin"),
     src.indexOf("if (!roomId)"),
   );
-  assert.match(joinBlock, /Promise\.all\(\[.*isSiteAdminRoom.*getRoom/s,
-    "handleRoomJoin must run isSiteAdminRoom and getRoom in parallel");
+  assert.match(joinBlock, /isSiteAdminRoom.*\n.*if \(isAdmin\)/s,
+    "handleRoomJoin must check admin first, then fetch room only if admin");
+  assert.doesNotMatch(joinBlock, /Promise\.all\(\[.*isSiteAdminRoom.*getRoom/s,
+    "handleRoomJoin must NOT use Promise.all with isSiteAdminRoom + getRoom");
 });

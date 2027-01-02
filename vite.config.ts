@@ -55,8 +55,10 @@ export default defineConfig(({ command }) => ({
               mangle: true,
             }
           : undefined,
-      // H15: Split the 191 KB emoticons data into its own chunk so it loads
-      // on demand, not in the main bundle.
+      // I7: Split the 191 KB emoticons data into its own chunk. It loads
+      // on demand (dynamic import in msnEmoticonLookup.ts), not in the
+      // main bundle and not when a room opens — only when an emoticon
+      // renders or the emoji picker opens.
       manualChunks: {
         msnEmoticons: ["./src/lib/msnEmoticons.ts"],
       },

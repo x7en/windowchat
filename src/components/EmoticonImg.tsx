@@ -14,7 +14,8 @@
  * The flex-wrap grid handles layout without overlap.
  */
 
-import { msnEmoticon, msnImageUrl } from "@/lib/msnEmoticons";
+import { useState, useEffect } from "react";
+import { msnEmoticon, msnImageUrl } from "@/lib/msnEmoticonLookup";
 
 interface EmoticonImgProps {
   id: number;
@@ -34,11 +35,22 @@ export function EmoticonImg({
   lazy = true,
   title,
 }: EmoticonImgProps) {
-  const url = msnImageUrl(id);
-  if (!url) return null;
+  const [url, setUrl] = useState<string | null>(null);
+  const [animated, setAnimated] = useState(false);
 
-  const meta = msnEmoticon(id);
-  const animated = meta?.animated ?? false;
+  useEffect(() => {
+    let active = true;
+    Promise.all([msnImageUrl(id), msnEmoticon(id)]).then(([u, meta]) => {
+      if (!active) return;
+      setUrl(u);
+      setAnimated(meta?.animated ?? false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (!url) return null;
 
   return (
     <img
@@ -64,10 +76,22 @@ export function EmoticonImg({
  * Matches MSN Messenger inline rendering.
  */
 export function InlineEmoticon({ id, alt = "" }: { id: number; alt?: string }) {
-  const url = msnImageUrl(id);
+  const [url, setUrl] = useState<string | null>(null);
+  const [animated, setAnimated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([msnImageUrl(id), msnEmoticon(id)]).then(([u, meta]) => {
+      if (!active) return;
+      setUrl(u);
+      setAnimated(meta?.animated ?? false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   if (!url) return null;
-  const meta = msnEmoticon(id);
-  const animated = meta?.animated ?? false;
   return (
     <img
       src={url}
